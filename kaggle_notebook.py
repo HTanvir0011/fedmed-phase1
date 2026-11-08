@@ -20,6 +20,9 @@ scheduler runs on GitHub Actions (.github/workflows/scheduler.yml): one pass eve
     python kaggle_notebook.py tick                        # one scheduler pass (GitHub Actions runs this every hour)
     python kaggle_notebook.py build E3_dual_s0 E0_frozen  # write one session notebook (for inspection or a local test)
     python kaggle_notebook.py status                      # what is done, running and waiting
+    python kaggle_notebook.py logs                        # the last lines of every running session
+
+Only one scheduler runs per computer (results/phase1/scheduler.lock); `run` appends its output to scheduler.log.
 
 A local test of a session notebook: set NB_INPUT to a folder laid out like /kaggle/input, NB_WORKING to an output
 folder, NB_EXTRA to extra config overrides, NB_EVAL_VOLUMES and NB_SESSION_HOURS to small numbers, then execute it.
@@ -966,6 +969,8 @@ def finish_session(st, user, token):
     kg(token, 'kernels', 'output', f"{user}/{run['kernel']}", '-p', str(tmp), '--file-pattern', r'^results/(?!.*(state\.pt|\.pth)$)',
        check=False)
     log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in tmp.glob('*.log')) if tmp.exists() else ''
+    if not log:  # the CLI fetches the session log last: without it the download broke off and must not read as lost work
+        raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")
     end = min(time.time(), run['pushed'] + (run.get('hours', 12.0) + 0.5) * 3600)  # a late finish (scheduler down) is not GPU time
     acc['gpu_log'] = [span for span in acc.get('gpu_log', []) if span[1] > time.time() - 8 * 86400] + [[run['pushed'], end]]
     if s != 'COMPLETE' and 'quota' in log.lower() and time.time() - run['pushed'] < 3600:
@@ -1014,11 +1019,33 @@ def guarded(st, step, *args):
         return False
 
 
+def single_scheduler():
+    """An exclusive lock on results/phase1/scheduler.lock for as long as this process runs: a second scheduler (from
+    VS Code, a terminal or another session) would start duplicate Kaggle sessions. The OS frees it when the process ends."""
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    f = open(RESULTS / 'scheduler.lock', 'a+')
+    try:
+        if os.name == 'nt':
+            import msvcrt
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        raise SystemExit('another scheduler is already running on this computer (results/phase1/scheduler.lock)')
+    return f
+
+
 def schedule(once=False):
     """Finish ended sessions and start new ones, every 5 minutes until all experiments are done (once: one pass)."""
+    lock = single_scheduler()  # held until the process ends
     toks = accounts()
     if not toks:
         raise SystemExit('set FEDMED_ACCOUNTS=user1=token1;user2=token2')
+    if not once:
+        print(time.strftime('%F %T'), 'scheduler started:', ', '.join(toks), flush=True)
     while True:
         st, ok = load_state(), True
         for user, token in toks.items():  # first every finished session, so that nnU-Net sees which accounts are free
@@ -1044,6 +1071,47 @@ def schedule(once=False):
         time.sleep(300)
 
 
+def show_logs(lines=25):
+    """The last lines of every account's running session (Kaggle streams a running session's log only with -f)."""
+    st = load_state()
+    for user, token in accounts().items():
+        run = (st['accounts'].get(user) or {}).get('running')
+        if not run:
+            print(f'== {user}: no session')
+            continue
+        try:  # -f streams from the start of the session, then follows: keep what arrives in 60 s
+            out = subprocess.run(['kaggle', '-W', 'kernels', 'logs', '-f', f"{user}/{run['kernel']}"], capture_output=True,
+                                 text=True, encoding='utf-8', errors='replace', timeout=60,
+                                 env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1'}).stdout
+        except subprocess.TimeoutExpired as ex:
+            out = ex.stdout.decode('utf-8', 'replace') if isinstance(ex.stdout, bytes) else (ex.stdout or '')
+        text = []
+        for line in out.splitlines():
+            try:
+                text += json.loads(line.rstrip(',')).get('data', '').splitlines()
+            except (ValueError, AttributeError):
+                text.append(line)
+        text = [t for t in text if t.strip() and 'Warning: Looks like' not in t]
+        print(f"== {user}/{run['kernel']} {status(token, user, run['kernel'])}")
+        print('\n'.join(text[-lines:]), flush=True)
+
+
+class Tee:
+    """Writes to several streams: `run` keeps its record in scheduler.log whatever terminal it runs in."""
+
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, s):
+        for x in self.streams:
+            x.write(s)
+            x.flush()
+
+    def flush(self):
+        for x in self.streams:
+            x.flush()
+
+
 def show_status():
     st = load_state()
     for e in PRIORITY:
@@ -1059,13 +1127,19 @@ def show_status():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('action', choices=['setup', 'run', 'tick', 'build', 'status', 'push-code', 'nnunet-setup'])
+    ap.add_argument('action', choices=['setup', 'run', 'tick', 'build', 'status', 'logs', 'push-code', 'nnunet-setup'])
     ap.add_argument('names', nargs='*', help='setup / push-code: account; build: experiments (GPU 0, then GPU 1)')
     a = ap.parse_args()
+    if a.action == 'run':
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        log = open(RESULTS / 'scheduler.log', 'a', encoding='utf-8')
+        sys.stdout, sys.stderr = Tee(sys.stdout, log), Tee(sys.stderr, log)
     if a.action in ('run', 'tick'):
         return schedule(once=a.action == 'tick')
     if a.action == 'status':
         return show_status()
+    if a.action == 'logs':
+        return show_logs()
     if a.action == 'build':
         exps = {e: dict(gpu=k % 2, set=resolve_sets(e), state='new') for k, e in enumerate(a.names)}
         return print(write_job('local', 'fedmed-test', exps, []) / 'notebook.ipynb')

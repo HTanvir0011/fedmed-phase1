@@ -63,11 +63,12 @@ def test_short_sessions_skip_experiments_that_wait_for_a_full_evaluation(tmp_pat
 def test_a_session_that_ended_in_an_error_has_its_state_carried_over(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
 
-    def kg(token, *args, **kw):  # the session's output: E3's status.json, written by that session
+    def kg(token, *args, **kw):  # the session's output: E3's status.json, written by that session, and the session log
         if args[:2] == ('kernels', 'output'):
-            d = Path(args[args.index('-p') + 1]) / 'results' / 'E3_dual_s0'
-            d.mkdir(parents=True)
-            (d / 'status.json').write_text(json.dumps({'sessions': ['fedmed-s004'], 'done': False}))
+            out = Path(args[args.index('-p') + 1])
+            (out / 'results' / 'E3_dual_s0').mkdir(parents=True)
+            (out / 'results' / 'E3_dual_s0' / 'status.json').write_text(json.dumps({'sessions': ['fedmed-s004'], 'done': False}))
+            (out / 'fedmed-s004.log').write_text('[]')
         return ''
     monkeypatch.setattr(kn, 'kg', kg)
     st = state('A')
@@ -82,6 +83,12 @@ def test_a_session_that_ended_in_an_error_has_its_state_carried_over(tmp_path, m
     kn.finish_session(st, 'B', 'token')  # finished 3 days late (scheduler down): the ledger keeps the session's length
     a, b = st['accounts']['B']['gpu_log'][-1]
     assert b - a == pytest.approx(12.5 * H)
+
+    monkeypatch.setattr(kn, 'kg', lambda token, *args, **kw: '')  # the download breaks off: nothing arrives
+    st['accounts']['B']['running'] = dict(kernel='fedmed-s005', exps=['E3_dual_s0'], pushed=time.time() - H, hours=12.0)
+    before = json.loads(json.dumps(st))
+    assert not kn.guarded(st, kn.finish_session, 'B', 'token')  # retried next round, not counted as lost work
+    assert st == before
 
 
 def test_start_session_carries_states_that_cannot_be_attached(tmp_path, monkeypatch):
@@ -108,6 +115,14 @@ def test_start_session_carries_states_that_cannot_be_attached(tmp_path, monkeypa
     assert kn.start_session(st, 'B', 'b', toks)  # E3 waits; the session runs other experiments, with no copy attached
     assert 'E3_dual_s0' not in st['accounts']['B']['running']['exps'] and st['exps']['E3_dual_s0']['carry_failed']
     assert 'B/fedmed-state' not in meta('fedmed-s003')['dataset_sources']
+
+
+def test_only_one_scheduler_runs_at_a_time(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    first = kn.single_scheduler()
+    with pytest.raises(SystemExit, match='already running'):
+        kn.single_scheduler()
+    first.close()
 
 
 def test_tokens_come_from_the_token_file_text_or_user_token_pairs(monkeypatch):

@@ -17,5 +17,6 @@
 *.pth
 *.state
 *.tmp
+*.lock
 __pycache__/
 .pytest_cache/
