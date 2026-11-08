@@ -20,3 +20,4 @@
 11-08 04:22 sabikunnaharshorna fedmed-s002 ['E3_dual_s2', 'S1_fedavg_s0'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s002
 11-08 08:38 jahidhashan10 fedmed-s002 COMPLETE nnUNet active
 11-08 08:38 jahidhashan10 fedmed-s003 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s003
+set FEDMED_ACCOUNTS=user1=token1;user2=token2
