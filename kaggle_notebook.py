@@ -966,7 +966,8 @@ def finish_session(st, user, token):
     kg(token, 'kernels', 'output', f"{user}/{run['kernel']}", '-p', str(tmp), '--file-pattern', r'^results/(?!.*(state\.pt|\.pth)$)',
        check=False)
     log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in tmp.glob('*.log')) if tmp.exists() else ''
-    acc['gpu_log'] = [span for span in acc.get('gpu_log', []) if span[1] > time.time() - 8 * 86400] + [[run['pushed'], time.time()]]
+    end = min(time.time(), run['pushed'] + (run.get('hours', 12.0) + 0.5) * 3600)  # a late finish (scheduler down) is not GPU time
+    acc['gpu_log'] = [span for span in acc.get('gpu_log', []) if span[1] > time.time() - 8 * 86400] + [[run['pushed'], end]]
     if s != 'COMPLETE' and 'quota' in log.lower() and time.time() - run['pushed'] < 3600:
         print(time.strftime('%m-%d %H:%M'), user, 'GPU quota used up; next try in 6 h', flush=True)
         acc['cooldown'] = time.time() + 6 * 3600

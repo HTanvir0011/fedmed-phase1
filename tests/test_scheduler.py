@@ -78,6 +78,10 @@ def test_a_session_that_ended_in_an_error_has_its_state_carried_over(tmp_path, m
         x = st['exps']['E3_dual_s0']
         assert (x['kernel'], x['kernel_user'], x['carry'], x['status']) == ('fedmed-s004', 'B', carry, 'active')
     assert len(st['accounts']['B']['gpu_log']) == 2
+    st['accounts']['B']['running'] = dict(kernel='fedmed-s004', exps=['E3_dual_s0'], pushed=time.time() - 3 * 86400, hours=12.0)
+    kn.finish_session(st, 'B', 'token')  # finished 3 days late (scheduler down): the ledger keeps the session's length
+    a, b = st['accounts']['B']['gpu_log'][-1]
+    assert b - a == pytest.approx(12.5 * H)
 
 
 def test_start_session_carries_states_that_cannot_be_attached(tmp_path, monkeypatch):
