@@ -1034,7 +1034,9 @@ def schedule(once=False):
         if not left and not any(a['running'] for a in st['accounts'].values()):
             print('all experiments finished:', {e: x['status'] for e, x in st['exps'].items()}, flush=True)
             return
-        if once:
+        if once:  # a heartbeat in scheduler.log: the pass ran and saw every account
+            print(time.strftime('%m-%d %H:%M'), 'pass:', '; '.join(
+                f"{u} {(st['accounts'][u]['running'] or {}).get('kernel', 'idle')}" for u in toks), flush=True)
             if not ok:  # the GitHub Actions run fails, and GitHub emails the repository owner
                 raise SystemExit('a scheduler step failed (see above); the next pass tries it again')
             return
