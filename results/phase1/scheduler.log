@@ -1,0 +1,22 @@
+11-07 15:41 shadmanshahriarmahi fedmed-s001 ['E3_dual_s0', 'E3_dual_s1'] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s001
+2026-11-07 17:22:39 scheduler restarted with 3 accounts
+11-07 17:23 sabikunnaharshorna fedmed-s001 ['E3_dual_s2', 'E0_frozen', 'MedSAM'] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s001
+11-07 17:23 jahidhashan10 fedmed-s001 ['TotalSeg'] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s001
+2026-11-07 17:49:57 scheduler restarted after the label-path fix
+11-07 21:39 jahidhashan10 fedmed-s001 ERROR TotalSeg pending
+11-07 21:39 jahidhashan10 fedmed-s002 ['nnUNet'] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s002
+2026-11-07 22:25:58 TotalSeg done by hand: jahidhashan10/fedmed-s001 predicted and evaluated all 109 test scans; only its results-table cell crashed ('nan' text in nsd), fixed; tables and figures redone by jahidhashan10/fedmed-totalseg-final (CPU)
+2026-11-07 22:25:58 scheduler restarted after the results-table fix
+2026-11-08 00:29:20 scheduler: sessions sized to the GPU quota (7-day windows); nnU-Net may move between accounts with its data; gpu_log seeded with this week's runs outside the scheduler
+2026-11-08 00:29:28 scheduler restarted (quota-sized sessions, nnU-Net hand-off)
+2026-11-08 00:41:06 scheduler restarted (states of sessions that ended in an error are carried over; figure cells cannot fail a session)
+2026-11-08 01:26:20 scheduler restarted (a failing step is logged and retried; the scheduler keeps running)
+11-08 03:18 shadmanshahriarmahi fedmed-s001 COMPLETE E3_dual_s0 active
+11-08 03:18 shadmanshahriarmahi fedmed-s001 COMPLETE E3_dual_s1 active
+11-08 03:18 shadmanshahriarmahi fedmed-s002 ['E3_dual_s0', 'E3_dual_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s002
+11-08 04:22 sabikunnaharshorna fedmed-s001 COMPLETE E3_dual_s2 active
+11-08 04:22 sabikunnaharshorna fedmed-s001 COMPLETE E0_frozen done
+11-08 04:22 sabikunnaharshorna fedmed-s001 COMPLETE MedSAM done
+11-08 04:22 sabikunnaharshorna fedmed-s002 ['E3_dual_s2', 'S1_fedavg_s0'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s002
+11-08 08:38 jahidhashan10 fedmed-s002 COMPLETE nnUNet active
+11-08 08:38 jahidhashan10 fedmed-s003 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s003

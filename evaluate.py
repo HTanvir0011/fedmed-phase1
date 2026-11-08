@@ -1,0 +1,298 @@
+"""Held-out evaluation with explicit prompt provenance. No prompt mode below is automatic segmentation.
+
+    python evaluate.py --run runs/E3_dual --split test            # every test scan, all five prompt modes
+    python evaluate.py --pred-dir preds/totalseg --pred-name totalseg --out runs/totalseg/eval --set data.root=... data.prepared=...
+
+Prompt modes (all derived from the reference masks):
+  oracle   per-slice tight box per structure, each side grown by U(0, prompt.expand_px) px: the paper's setting, an upper bound
+  shiftN   per-slice box whose 4 coordinates each move by U(-N, N) px: imperfect localisation (prompt robustness, E5)
+  box3d    one 3D box per structure, as if drawn once by a clinician; every slice in its z-range gets that box
+--pred-dir scores label maps <subject>.nii.gz from an automatic method instead (class ids as in classes.json), for
+example TotalSegmentator or nnU-Net, with exactly the same metrics.
+Metrics: Dice, IoU, precision, recall, HD95 and NSD at --nsd-tol mm (TotalSegmentator's 3 mm), per 3D volume and per
+(slice, structure) pair. Writes metrics_volume.csv, metrics_pairs.csv and summary.json into --out (default
+<run>/eval_<split>) and appends one row per mode to the results table (default: next to the run, or to --out).
+"""
+import argparse
+import csv
+import itertools
+import json
+import multiprocessing
+import time
+import zlib
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import SimpleITK as sitk
+import torch
+from PIL import Image
+from scipy import ndimage
+
+from fedmed_lora import data
+from fedmed_lora import model as M
+from fedmed_lora.metrics import bootstrap_ci, boundary, overlap
+from fedmed_lora.utils import amp_dtype, apply_overrides, load_config
+from train import assign_sites
+
+PROMPTS = ['oracle', 'shift10', 'shift20', 'shift40', 'box3d']
+
+
+def slice_prompts(mode, lab_z, boxes3d, z, hw, pcfg, rng):
+    """(class ids, (K, 4) boxes in the 1024 frame) for one slice and one prompt mode."""
+    if mode == 'box3d':
+        ids = [c for c, (z0, z1, _) in boxes3d.items() if z0 <= z <= z1]
+        boxes = [data.to_sam_box(boxes3d[c][2], lab_z.shape, hw) for c in ids]
+    else:
+        tight = data.class_boxes(lab_z)
+        ids = sorted(tight)
+        kw = dict(expand=pcfg['expand_px']) if mode == 'oracle' else dict(shift=float(mode[5:]))
+        boxes = [data.to_sam_box(tight[c], lab_z.shape, hw, rng, **kw) for c in ids]
+    return ids, (torch.from_numpy(np.stack(boxes)) if ids else None)
+
+
+def overlay(hu, lab, palette):
+    g = np.clip((hu + 160) / 400, 0, 1)[..., None].repeat(3, -1) * 255  # soft-tissue window
+    a = (lab > 0)[..., None] * 0.45
+    return (g * (1 - a) + palette[lab] * a).astype(np.uint8)
+
+
+@torch.no_grad()
+def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
+    """Label map per prompt mode: one encoder pass per slice serves every mode; overlapping boxes go to the highest logit."""
+    boxes3d = {c + 1: (s[0].start, s[0].stop - 1, (s[2].start, s[1].start, s[2].stop - 1, s[1].stop - 1))
+               for c, s in enumerate(ndimage.find_objects(lab)) if s is not None}
+    preds = {m: np.zeros_like(lab) for m in modes}
+    for z in range(len(lab)):
+        hw = data.resized_hw(*lab[z].shape, sp[1:])
+        # one generator per (subject, slice, mode): a mode's boxes do not depend on which other modes are run
+        prompts = {m: slice_prompts(m, lab[z], boxes3d, z, hw, p, np.random.default_rng([j, z, zlib.crc32(m.encode())]))
+                   for m in modes}
+        if not any(ids_ for ids_, _ in prompts.values()):
+            continue
+        image = data.sam_image(ct[z], d['windows'], hw, d.get('pixel_norm', 'imagenet')).to(dev)
+        with amp():
+            emb = M.embed(sam, image[None])
+            for m, (cls, boxes) in prompts.items():
+                if not cls:
+                    continue
+                logits = torch.cat([M.to_original(M.decode(sam, emb, b), hw, lab[z].shape) for b in boxes.to(dev).split(16)])
+                best, arg = logits.max(0)
+                preds[m][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
+    return preds
+
+
+def crop(shape, *boxes):
+    """Union of find_objects boxes (None = absent) plus a 1-voxel margin, clipped to the array: the metrics of a
+    structure on this crop equal those on the whole array (boundary() itself works on the same box)."""
+    boxes = [b for b in boxes if b is not None]
+    return tuple(slice(max(min(b[i].start for b in boxes) - 1, 0), min(max(b[i].stop for b in boxes) + 1, n))
+                 for i, n in enumerate(shape))
+
+
+def score_volume(sid, site, lab, preds, sp, names, tol):
+    """3D rows per (mode, structure) and per-mode slice-pair sums [n, dice, hd95, hd95 n, nsd, missed] for one scan.
+    Each structure is scored on its crop: the same numbers as on whole slices and volumes, twice as fast."""
+    rows, pairs = [], {m: {} for m in preds}
+    box = lambda boxes, c: boxes[c - 1] if c <= len(boxes) else None
+    gt_slices, gt_vol = [ndimage.find_objects(s) for s in lab], ndimage.find_objects(lab)  # every structure's box
+    for m, pred in preds.items():
+        for z, bg in enumerate(gt_slices):
+            bp = ndimage.find_objects(pred[z])
+            for c in [i + 1 for i, b in enumerate(bg) if b is not None]:  # paper-style (slice, structure) pairs
+                cut = crop(lab[z].shape, bg[c - 1], box(bp, c))
+                pr, gt = pred[z][cut] == c, lab[z][cut] == c
+                h, n = boundary(pr, gt, sp[1:], tol)
+                acc = pairs[m].setdefault(int(c), [0, 0.0, 0.0, 0, 0.0, 0])
+                acc[0] += 1
+                acc[1] += overlap(pr, gt)['dice']
+                acc[2] += 0 if np.isnan(h) else h
+                acc[3] += 0 if np.isnan(h) else 1
+                acc[4] += n
+                acc[5] += 0 if pr.any() else 1
+        bp = ndimage.find_objects(pred)
+        for c in sorted({i + 1 for boxes in (gt_vol, bp) for i, b in enumerate(boxes) if b is not None}):
+            cut = crop(lab.shape, box(gt_vol, c), box(bp, c))
+            pr, gt = pred[cut] == c, lab[cut] == c
+            h, n = boundary(pr, gt, sp, tol)
+            rows.append(dict(mode=m, subject=sid, site=site, class_id=int(c), structure=names[int(c)],
+                             gt_voxels=int(gt.sum()), pred_voxels=int(pr.sum()), **overlap(pr, gt), hd95_mm=h, nsd=n))
+    return rows, pairs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--run', help='training output folder (config.json + best.pt); not needed with --pred-dir')
+    ap.add_argument('--ckpt', default='best.pt')
+    ap.add_argument('--split', default='test', choices=['val', 'test'])
+    ap.add_argument('--prompts', nargs='+', default=PROMPTS)
+    ap.add_argument('--pred-dir', help='label maps <subject>.nii.gz from an automatic method, scored instead of SAM')
+    ap.add_argument('--pred-name', default='auto', help='mode name for the --pred-dir results')
+    ap.add_argument('--nsd-tol', type=float, default=3.0, help='NSD tolerance in mm (TotalSegmentator uses 3 mm)')
+    ap.add_argument('--max-volumes', type=int, default=0, help='0 = whole split; otherwise a fixed site-balanced subset')
+    ap.add_argument('--save-nifti', type=int, default=2, help='save predicted label maps for the first N subjects')
+    ap.add_argument('--overlays', type=int, default=3, help='save PNG overlays for the first N subjects')
+    ap.add_argument('--workers', type=int, default=2, help='processes computing metrics while the GPU predicts')
+    ap.add_argument('--deadline', type=float, default=0, help='unix time: give up (exit code 3, nothing written) if a scan '
+                    'would start after it, so a time-limited session can rerun the evaluation later')
+    ap.add_argument('--set', nargs='*', default=[], metavar='KEY=VALUE', help='override run config (e.g. data paths)')
+    ap.add_argument('--out', default=None, help='output folder (default <run>/eval_<split>; needed if <run> is read-only)')
+    ap.add_argument('--results', default=None, help='results table to append to (default: next to the run, or to --out)')
+    a = ap.parse_args()
+    if not a.run and not (a.pred_dir and a.out):
+        ap.error('give --run, or --pred-dir with --out')
+    run = Path(a.run) if a.run else None
+    base = (json.loads((run / 'config.json').read_text(encoding='utf-8')) if run
+            else load_config([Path(__file__).parent / 'configs' / 'default.yaml']))
+    cfg = apply_overrides(base, a.set)
+    d, p = cfg['data'], cfg['prompt']
+    out = Path(a.out) if a.out else run / f'eval_{a.split}'
+    (out / 'nifti').mkdir(parents=True, exist_ok=True)
+    (out / 'overlays').mkdir(exist_ok=True)
+    modes = [a.pred_name] if a.pred_dir else a.prompts
+    classes = json.loads((Path(d['prepared']) / 'classes.json').read_text(encoding='utf-8'))
+    names = {v: k for k, v in classes.items()}
+    palette = np.random.default_rng(0).integers(40, 256, (len(classes), 3)).astype(np.float32)
+    palette[0] = 0
+
+    sites = json.loads((run / 'sites.json').read_text(encoding='utf-8')) if run and (run / 'sites.json').exists() else None
+    with open(Path(d['prepared']) / 'subjects.csv', encoding='utf-8') as fh:
+        subjects = {r['id']: r for r in csv.DictReader(fh)}
+    f = cfg['federated']  # centralised runs get the same sites, so every model is scored on the same volumes
+    site_of = sites['site_of'] if sites else assign_sites(subjects, f['client_key'], f['num_clients'], f['min_test'],
+                                                          cfg['train']['seed'])[0]
+    per_site = sites is not None and not sites['aggregate']  # local-only runs keep one model per site
+    dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    sam, amp = None, None
+    if not a.pred_dir:
+        sam, _ = M.build_model(dict(cfg['model'], grad_checkpointing=False))
+        if not per_site:
+            M.load_trainable(sam, torch.load(run / a.ckpt, map_location='cpu'))
+        sam.to(dev).eval()
+        dtype = amp_dtype(cfg['train']['amp'])
+        amp = lambda: torch.autocast(dev.type, dtype=dtype, enabled=dtype is not None)
+
+    ids, items = data.split_items(d['root'], d['prepared'], a.split)
+    order = np.random.default_rng(0).permutation(len(ids))  # same subset for every model
+    if a.max_volumes:  # round-robin over sites so every site is equally represented
+        by_site = {}
+        for j in order:
+            by_site.setdefault(site_of.get(ids[j], '?'), []).append(j)
+        order = [j for row in itertools.zip_longest(*by_site.values()) for j in row if j is not None][:a.max_volumes]
+    vol_rows, pairs = [], {m: {} for m in modes}
+    t0, pending = time.time(), []
+    pool = ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context('spawn')) if a.workers else None
+
+    def collect(job):
+        rows, prs = job.result() if pool else job
+        vol_rows.extend(rows)
+        for m, per in prs.items():
+            for c, acc in per.items():
+                tot = pairs[m].setdefault(c, [0, 0.0, 0.0, 0, 0.0, 0])
+                for i, v in enumerate(acc):
+                    tot[i] += v
+
+    for k, j in enumerate(order):
+        if a.deadline and time.time() > a.deadline:
+            if pool:
+                pool.shutdown(cancel_futures=True)
+            print(f'deadline reached after {k} of {len(order)} scans; nothing written', flush=True)
+            raise SystemExit(3)
+        sid, (ct_path, lab_path) = ids[j], items[j]
+        site = site_of.get(sid, '')
+        ct, img = data.read_lps(ct_path)
+        lab, _ = data.read_lps(lab_path)
+        sp = data.spacing_zyx(img)
+        if a.pred_dir:
+            pr, _ = data.read_lps(Path(a.pred_dir) / f'{sid}.nii.gz')
+            assert pr.shape == lab.shape, f'{sid}: prediction {pr.shape} vs reference {lab.shape}'
+            preds = {a.pred_name: pr.astype(lab.dtype)}
+        else:
+            if per_site:
+                if site not in sites['files'] or not (run / 'sites' / sites['files'][site]).exists():
+                    print(f'skipping {sid}: no model for site {site!r}', flush=True)
+                    continue
+                M.load_trainable(sam, torch.load(run / 'sites' / sites['files'][site], map_location='cpu'))
+            preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp)
+        args = (sid, site, lab, preds, sp, names, a.nsd_tol)
+        pending.append(pool.submit(score_volume, *args) if pool else score_volume(*args))
+        while len(pending) > a.workers:  # bounded queue: at most `workers` scans waiting for metrics
+            collect(pending.pop(0))
+        for m in modes:
+            if k < a.save_nifti:
+                o = sitk.GetImageFromArray(preds[m])
+                o.CopyInformation(img)
+                sitk.WriteImage(o, str(out / 'nifti' / f'{sid}_{m}.nii.gz'), True)
+            if k < a.overlays:
+                zs = data.labelled_slices(lab)
+                rows = [np.concatenate([overlay(ct[z], lab[z], palette), overlay(ct[z], preds[m][z], palette)], 1)
+                        for z in zs[[len(zs) // 4, len(zs) // 2, 3 * len(zs) // 4]]]
+                Image.fromarray(np.concatenate(rows, 0)).save(out / 'overlays' / f'{sid}_{m}_gt-left_pred-right.png')
+        print(f'{k + 1}/{len(order)} {sid}: {len(lab)} slices, {time.time() - t0:.0f}s', flush=True)
+    for job in pending:
+        collect(job)
+    if pool:
+        pool.shutdown()
+    if not vol_rows:
+        raise SystemExit('no scan was evaluated')
+
+    order_of = {ids[j]: k for k, j in enumerate(order)}
+    vol_rows.sort(key=lambda r: (order_of[r['subject']], r['mode'], r['class_id']))
+    with open(out / 'metrics_volume.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = csv.DictWriter(fh, fieldnames=list(vol_rows[0]))
+        w.writeheader()
+        w.writerows(vol_rows)
+    with open(out / 'metrics_pairs.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = csv.writer(fh)
+        w.writerow(['mode', 'class_id', 'structure', 'pairs', 'dice_mean', 'hd95_mm_mean', 'nsd_mean', 'missed'])
+        for m, per in pairs.items():
+            for c, (n, ds, hs, hn, ns, miss) in sorted(per.items()):
+                w.writerow([m, c, names[c], n, ds / n, hs / hn if hn else float('nan'), ns / n, miss])
+
+    meta = json.loads((run / 'summary.json').read_text(encoding='utf-8')) if run and (run / 'summary.json').exists() else {}
+    summary, table = {}, []
+    for m in modes:
+        rows = [r for r in vol_rows if r['mode'] == m and r['gt_voxels'] > 0]
+        per_class, per_subject = {}, {}
+        for r in rows:
+            per_class.setdefault(r['structure'], []).append(r)
+            per_subject.setdefault(r['subject'], []).append(r)
+        subj = [np.mean([r['dice'] for r in v]) for v in per_subject.values()]
+        subj_nsd = [np.mean([r['nsd'] for r in v]) for v in per_subject.values()]
+        acc = pairs[m].values()
+        n = sum(v[0] for v in acc)
+        macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
+        s = dict(volumes=len(per_subject), dice_volume_macro=macro('dice'), nsd_volume_macro=macro('nsd'),
+                 hd95_volume_macro_mm=macro('hd95_mm'),
+                 dice_subject_mean=float(np.mean(subj)), dice_subject_std=float(np.std(subj)),
+                 dice_subject_ci95=bootstrap_ci(subj), nsd_subject_mean=float(np.mean(subj_nsd)),
+                 missed_volumes=sum(r['pred_voxels'] == 0 for r in rows),
+                 false_positive_volumes=sum(1 for r in vol_rows if r['mode'] == m and r['gt_voxels'] == 0),
+                 dice_pairs=sum(v[1] for v in acc) / n, nsd_pairs=sum(v[4] for v in acc) / n,
+                 hd95_pairs_mm=sum(v[2] for v in acc) / max(1, sum(v[3] for v in acc)),
+                 per_structure_dice={c: round(float(np.mean([r['dice'] for r in v])), 4) for c, v in sorted(per_class.items())},
+                 per_structure_nsd={c: round(float(np.mean([r['nsd'] for r in v])), 4) for c, v in sorted(per_class.items())},
+                 subjects=sorted(per_subject))
+        summary[m] = s
+        table.append(dict(run=run.name if run else a.pred_name, lora=cfg['model']['lora'] if run else '',
+                          rank=cfg['model']['rank'] if run else '', mode=m, split=a.split, volumes=s['volumes'],
+                          trainable_params=meta.get('trainable_params'), train_hours=meta.get('hours'),
+                          peak_gpu_gb=meta.get('peak_gpu_gb'), dice_volume_macro=round(s['dice_volume_macro'], 4),
+                          dice_subject_mean=round(s['dice_subject_mean'], 4), dice_pairs=round(s['dice_pairs'], 4),
+                          nsd_volume_macro=round(s['nsd_volume_macro'], 4), nsd_pairs=round(s['nsd_pairs'], 4),
+                          hd95_volume_macro_mm=round(s['hd95_volume_macro_mm'], 2), hd95_pairs_mm=round(s['hd95_pairs_mm'], 2)))
+        print(m, {k: v for k, v in s.items() if not k.startswith('per_structure') and k != 'subjects'}, flush=True)
+    (out / 'summary.json').write_text(json.dumps(dict(prompt_provenance=__doc__, ckpt=a.ckpt if run else None,
+                                                      pred_dir=a.pred_dir, split=a.split, nsd_tol_mm=a.nsd_tol,
+                                                      modes=summary), indent=1), encoding='utf-8')
+    res = Path(a.results) if a.results else (out.parent if a.out else run.parent) / 'results.csv'
+    new = not res.exists()
+    with open(res, 'a', newline='', encoding='utf-8') as fh:
+        w = csv.DictWriter(fh, fieldnames=list(table[0]))
+        if new:
+            w.writeheader()
+        w.writerows(table)
+
+
+if __name__ == '__main__':
+    main()

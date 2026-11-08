@@ -1,0 +1,42 @@
+
+Upload successful: class_stats.csv (4KB)
+Starting upload for file labels.zip
+Upload successful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/sabikunnaharshorna/fedmed-prepared
+
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-ct-0
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-ct-1
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-ct-2
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-ct-3
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-code
+s.csv
+Upload successful: class_stats.csv (4KB)
+Starting upload for file labels.zip
+Upload successful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/jahidhashan10/fedmed-prepared
+
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-ct-0
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-ct-1
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-ct-2
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-ct-3
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-code
+16:58 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:01 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:03 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:05 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:08 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:10 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:12 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'RUNNING'} prepared listed
+17:14 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+17:17 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+17:19 sabikunnaharshorna {'fedmed-code': 'RUNNING', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+17:21 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+17:21 jahidhashan10 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed

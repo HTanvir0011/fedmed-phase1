@@ -1,0 +1,13 @@
+{
+ "experiment": "E3_dual_s0",
+ "steps": 49750,
+ "best validation Dice": 0.8907,
+ "trained": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": false,
+ "sessions": [
+  "fedmed-s001"
+ ],
+ "error": null
+}

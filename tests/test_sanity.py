@@ -1,0 +1,343 @@
+"""Sanity tests on synthetic data with a tiny randomly initialised SAM (CPU, no downloads).
+
+    python -m pytest tests -q
+"""
+import copy
+import csv
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import SimpleITK as sitk
+import torch
+from transformers import SamConfig, SamModel
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from fedmed_lora import data, model as M  # noqa: E402
+from fedmed_lora.metrics import boundary, hd95, overlap  # noqa: E402
+from train import fedavg, seg_loss  # noqa: E402
+
+D, LAYERS, MLP, R = 64, 2, 128, 4
+MCFG = dict(lora='dual', rank=R, alpha=R, train_decoder=False, grad_checkpointing=False)
+DCFG = dict(windows=[[-160, 240], [-1350, 150], [-500, 1300]], slices_per_volume=2, augment=True)
+PCFG = dict(expand_px=20, max_prompts=16, min_pixels_train=1)
+
+
+def tiny_sam():
+    torch.manual_seed(0)
+    return SamModel(SamConfig(vision_config=dict(hidden_size=D, num_hidden_layers=LAYERS, num_attention_heads=2,
+                                                 mlp_dim=MLP, global_attn_indexes=[1], initializer_range=0.02)))
+
+
+@pytest.mark.parametrize('variant,n_hits,per_layer', [
+    ('none', 0, 0), ('attn', LAYERS, 2 * R * (D + D)), ('mlp', 2 * LAYERS, R * (D + MLP) * 2),
+    ('dual', 3 * LAYERS, 2 * R * (D + D) + 2 * R * (D + MLP))])
+def test_injection_locations_frozen_weights_and_counts(variant, n_hits, per_layer):
+    sam, hits = M.build_model(dict(MCFG, lora=variant), sam=tiny_sam())
+    assert len(hits) == n_hits
+    trainable = [n for n, p in sam.named_parameters() if p.requires_grad]
+    assert all('lora' in n for n in trainable)  # everything original is frozen
+    assert M.param_counts(sam)[1] == LAYERS * per_layer  # r * (d_in + d_out) per adapted projection
+    if variant in ('attn', 'dual'):
+        assert all(isinstance(layer.attn.qkv, M.LoRAQV) for layer in sam.vision_encoder.layers)
+    if variant in ('mlp', 'dual'):
+        assert all(isinstance(layer.mlp.lin1, M.LoRALinear) and isinstance(layer.mlp.lin2, M.LoRALinear)
+                   for layer in sam.vision_encoder.layers)
+
+
+def test_full_finetuning_trains_encoder_and_decoder_only():
+    sam, hits = M.build_model(dict(MCFG, lora='full'), sam=tiny_sam())
+    trainable = {n.split('.')[0] for n, p in sam.named_parameters() if p.requires_grad}
+    assert trainable == {'vision_encoder', 'mask_decoder'} and len(hits) == 2
+    assert not any(p.requires_grad for p in sam.prompt_encoder.parameters())
+
+
+def test_zero_init_matches_pretrained():
+    base = tiny_sam().eval()
+    sam, _ = M.build_model(MCFG, sam=copy.deepcopy(base))
+    x = torch.randn(1, 3, 1024, 1024)
+    with torch.no_grad():
+        assert torch.allclose(M.embed(base, x), M.embed(sam.eval(), x), atol=1e-6)
+
+
+def synthetic_slice(h=40, w=48):
+    hu = np.full((h, w), -1000, np.float32)
+    lab = np.zeros((h, w), np.uint8)
+    hu[5:30, 6:40] = 40
+    lab[8:20, 10:22] = 1
+    lab[22:28, 25:38] = 2
+    return hu, lab
+
+
+def test_forward_backward_shapes_loss_and_gradients():
+    sam, _ = M.build_model(MCFG, sam=tiny_sam())
+    hu, lab = synthetic_slice()
+    s = data.make_sample(hu, lab, (1.5, 1.0), DCFG, PCFG, np.random.default_rng(0), train=True)
+    assert s['image'].shape == (3, 1024, 1024) and s['boxes'].shape == (2, 4)
+    logits = M.to_original(M.decode(sam, M.embed(sam, s['image'][None]), s['boxes']), s['hw'], s['orig'])
+    assert logits.shape == (2, 40, 48)
+    loss, ce, dice = seg_loss(logits, s['masks'], 1.0, 1.0)
+    assert torch.isfinite(loss)
+    loss.backward()
+    for n, p in sam.named_parameters():
+        assert (p.grad is not None) == ('lora' in n), n
+    assert any(p.grad.abs().sum() > 0 for n, p in sam.named_parameters() if n.endswith('.A'))
+
+
+def test_boxes_prompts_and_geometry():
+    hu, lab = synthetic_slice()
+    boxes = data.class_boxes(lab)
+    assert boxes == {1: (10, 8, 21, 19), 2: (25, 22, 37, 27)}
+    assert data.class_boxes(np.zeros((5, 5), np.uint8)) == {}
+    hw = data.resized_hw(40, 48, (1.5, 1.0))  # physical 60 x 48 mm -> 1024 x 819
+    assert hw == (1024, 819)
+    rng = np.random.default_rng(0)
+    tight = data.to_sam_box(boxes[1], lab.shape, hw)
+    for _ in range(50):
+        e = data.to_sam_box(boxes[1], lab.shape, hw, rng, expand=20)
+        assert e[0] <= tight[0] and e[1] <= tight[1] and e[2] >= tight[2] and e[3] >= tight[3]
+        s = data.to_sam_box(boxes[1], lab.shape, hw, rng, shift=200)
+        assert 0 <= s[0] <= s[2] <= hw[1] - 1 and 0 <= s[1] <= s[3] <= hw[0] - 1
+    a_hu, a_lab = data.random_affine(hu, lab, rng)
+    assert set(np.unique(a_lab)) <= {0, 1, 2} and a_hu.min() >= -1024.001
+
+
+def test_fedavg_is_factorwise_weighted_mean():
+    a = {'x.A': torch.ones(2, 2), 'x.B': torch.zeros(3)}
+    b = {'x.A': torch.full((2, 2), 5.0), 'x.B': torch.ones(3)}
+    g = fedavg([a, b], [1, 3])
+    assert torch.allclose(g['x.A'], torch.full((2, 2), 4.0)) and torch.allclose(g['x.B'], torch.full((3,), 0.75))
+    with pytest.raises(AssertionError):
+        fedavg([a, {'x.A': torch.ones(2, 2)}], [1, 1])
+
+
+def test_assign_sites_merges_small_sites_and_falls_back():
+    from train import assign_sites
+    subjects = {f's{i}': dict(split=['train', 'test'][i % 2], meta_institute='ABC'[i % 3]) for i in range(18)}
+    subjects['x'] = dict(split='excluded', meta_institute='A')
+    subjects['s1']['meta_institute'] = 'D'  # D has a single test patient -> merged into "other"
+    site, _ = assign_sites(subjects, 'institute', 4, 2, 0)
+    assert 'x' not in site and site['s1'] == 'other' and {site[s] for s in subjects if s != 'x'} == {'A', 'B', 'C', 'other'}
+    flat = {s: dict(r, meta_institute='') for s, r in subjects.items()}  # no usable column -> seeded random partition
+    site, note = assign_sites(flat, 'institute', 3, 2, 0)
+    assert set(site.values()) == {'site0', 'site1', 'site2'} and 'random' in note
+
+
+def test_make_splits_holds_out_validation_per_institute():
+    from prepare_data import make_splits
+    recs = [dict(id=f's{i}', error='', mismatch=[], labelled_slices=5) for i in range(40)]
+    meta = {f's{i}': dict(split='test' if i % 10 == 0 else 'train', institute='AB'[i % 2]) for i in range(40)}
+    splits, note, _, leaks = make_splits(recs, meta, 0)  # official split without validation scans
+    assert len(splits['test']) == 4 and not leaks and 'no validation' in note
+    assert splits['val'] and not set(splits['val']) & set(splits['train'])
+    for inst in 'AB':
+        n_train = sum(meta[s]['institute'] == inst for s in splits['train'] + splits['val'])
+        assert sum(meta[s]['institute'] == inst for s in splits['val']) == round(0.1 * n_train)
+
+
+def write_sheared_nifti(path):
+    """Minimal NIfTI-1 file whose sform has a shear, i.e. non-orthonormal direction cosines (qform unset)."""
+    import struct
+    hdr = bytearray(348)
+    struct.pack_into('<i', hdr, 0, 348)
+    struct.pack_into('<8h', hdr, 40, 3, 4, 5, 6, 1, 1, 1, 1)
+    struct.pack_into('<hh', hdr, 70, 4, 16)  # int16
+    struct.pack_into('<8f', hdr, 76, 1, 1.5, 1.5, 1.5, 0, 0, 0, 0)
+    struct.pack_into('<ff', hdr, 108, 352, 1)  # vox_offset, scl_slope
+    struct.pack_into('<hh', hdr, 252, 0, 1)  # qform_code 0, sform_code 1
+    for off, row in ((280, (1.5, 0.3, 0, 0)), (296, (0, 1.5, 0, 0)), (312, (0, 0, 1.5, 0))):
+        struct.pack_into('<4f', hdr, off, *row)
+    hdr[344:348] = b'n+1\0'
+    path.write_bytes(bytes(hdr) + bytes(4) + np.zeros((6, 5, 4), '<i2').tobytes())
+
+
+def test_non_orthonormal_header_is_readable(tmp_path):
+    write_sheared_nifti(tmp_path / 'sheared.nii')
+    assert sitk.ReadImage(str(tmp_path / 'sheared.nii')).GetSize() == (4, 5, 6)  # data.py sets the permissive reader
+
+
+def test_pixel_norm_unit_scales_to_zero_one():
+    hu, _ = synthetic_slice()
+    x = data.sam_image(hu, DCFG['windows'], (40, 48), 'unit')
+    assert 0 <= x.min() and x.max() <= 1 and x.max() > 0
+    with pytest.raises(ValueError):
+        data.sam_image(hu, DCFG['windows'], (40, 48), 'bogus')
+
+
+def brute_hd95(p, g, sp):
+    from scipy import ndimage
+    pts = lambda m: np.argwhere(m & ~ndimage.binary_erosion(m)) * np.asarray(sp)
+    a, b = pts(p), pts(g)
+    dist = np.sqrt(((a[:, None] - b[None]) ** 2).sum(-1))
+    return np.percentile(np.concatenate([dist.min(1), dist.min(0)]), 95)
+
+
+def brute_nsd(p, g, sp, tol):
+    from scipy import ndimage
+    pts = lambda m: np.argwhere(m & ~ndimage.binary_erosion(m)) * np.asarray(sp)
+    a, b = pts(p), pts(g)
+    dist = np.sqrt(((a[:, None] - b[None]) ** 2).sum(-1))
+    return ((dist.min(1) <= tol).sum() + (dist.min(0) <= tol).sum()) / (len(a) + len(b))
+
+
+def test_metrics():
+    m = np.zeros((30, 30), bool)
+    m[5:15, 5:15] = True
+    assert overlap(m, m)['dice'] == 1 and hd95(m, m, (1, 1)) == 0
+    e = overlap(np.zeros_like(m), m)
+    assert e['dice'] == 0 and np.isnan(e['precision']) and np.isnan(hd95(np.zeros_like(m), m, (1, 1)))
+    rng = np.random.default_rng(1)
+    for _ in range(5):
+        p = np.zeros((12, 25, 25), bool)
+        g = np.zeros_like(p)
+        p[rng.integers(0, 4):rng.integers(6, 12), 2:rng.integers(8, 20), 3:20] = True
+        g[2:9, rng.integers(0, 6):18, rng.integers(0, 10):24] = True
+        assert np.isclose(hd95(p, g, (2.5, 0.8, 1.2)), brute_hd95(p, g, (2.5, 0.8, 1.2)))
+        assert np.isclose(boundary(p, g, (2.5, 0.8, 1.2), 3.0)[1], brute_nsd(p, g, (2.5, 0.8, 1.2), 3.0))
+    assert boundary(m, m, (1, 1), 3.0) == (0.0, 1.0) and boundary(np.zeros_like(m), m, (1, 1), 3.0)[1] == 0.0
+    assert np.isnan(boundary(m, np.zeros_like(m), (1, 1), 3.0)[1])  # empty reference: not evaluable
+
+
+def test_score_volume_crops_match_whole_arrays():
+    """Scoring each structure on its crop gives exactly the metrics of the whole slices and volume."""
+    from evaluate import score_volume
+    lab = np.zeros((6, 30, 32), np.uint8)
+    lab[0:4, 0:9, 0:12], lab[2:6, 20:30, 25:32], lab[1:5, 10:18, 5:20] = 1, 2, 3  # 1 and 2 touch the borders
+    pred = np.roll(lab, (0, 2, -1), (0, 1, 2))  # wraps around: structures split across opposite borders
+    pred[3][pred[3] == 3] = 0  # structure 3 missed on one slice
+    pred[5, :3, :3] = 4  # a false positive absent from the reference
+    sp, preds = (2.0, 0.8, 1.1), {'shifted': pred, 'perfect': lab}
+    rows, pairs = score_volume('s', 'A', lab, preds, sp, {c: f'c{c}' for c in range(5)}, 1.5)
+    want = []
+    for m, p in preds.items():
+        for c in sorted((set(np.unique(lab)) | set(np.unique(p))) - {0}):
+            want.append((m, c, *overlap(p == c, lab == c).values(), *boundary(p == c, lab == c, sp, 1.5)))
+        assert set(pairs[m]) == {1, 2, 3}
+        for c, acc in pairs[m].items():
+            zs = [z for z in range(len(lab)) if (lab[z] == c).any()]
+            per = [(overlap(p[z] == c, lab[z] == c)['dice'], *boundary(p[z] == c, lab[z] == c, sp[1:], 1.5)) for z in zs]
+            assert acc == [len(zs), sum(d for d, _, _ in per), sum(h for _, h, _ in per if not np.isnan(h)),
+                           sum(not np.isnan(h) for _, h, _ in per), sum(n for _, _, n in per),
+                           sum(not (p[z] == c).any() for z in zs)]
+    got = [(r['mode'], r['class_id'], r['dice'], r['iou'], r['precision'], r['recall'], r['hd95_mm'], r['nsd']) for r in rows]
+    np.testing.assert_equal(got, want)
+
+
+def write_nii(arr, path, spacing, direction):
+    img = sitk.GetImageFromArray(arr)
+    img.SetSpacing(spacing)
+    img.SetDirection(direction)
+    sitk.WriteImage(img, str(path), True)
+
+
+@pytest.fixture(scope='module')
+def dataset(tmp_path_factory):
+    """8 tiny TotalSegmentator-style subjects (one stored RAS, one with a mask on the wrong grid) + meta.csv."""
+    root = tmp_path_factory.mktemp('ts')
+    rng = np.random.default_rng(0)
+    rows = ['image_id;split;institute']
+    for i in range(8):
+        sid = f's{i:04d}'
+        (root / sid / 'segmentations').mkdir(parents=True)
+        ct = rng.normal(0, 30, (6, 40, 48)).astype(np.int16)
+        ct[:, :, :4] = -1024
+        direction = (-1, 0, 0, 0, -1, 0, 0, 0, 1) if i == 1 else (1, 0, 0, 0, 1, 0, 0, 0, 1)
+        write_nii(ct, root / sid / 'ct.nii.gz', (1.0, 1.5, 2.5), direction)
+        for name, (zs, ys, xs) in {'liver': ((1, 5), (8, 20), (10, 22)), 'spleen': ((0, 3), (22, 28), (25, 38)),
+                                   'aorta': ((2, 6), (2, 6), (40, 46))}.items():
+            mk = np.zeros(ct.shape, np.uint8)
+            mk[slice(*zs), slice(*ys), slice(*xs)] = 1
+            if i == 7 and name == 'aorta':
+                mk = mk[:, :, :-1]  # wrong grid -> subject must be excluded
+            write_nii(mk, root / sid / 'segmentations' / f'{name}.nii.gz', (1.0, 1.5, 2.5), direction)
+        rows.append(f'{sid};{["train", "train", "train", "train", "val", "test", "test", "train"][i]};{"AB"[i % 2]}')
+    (root / 'meta.csv').write_text('\n'.join(rows) + '\n')
+    prep = root.parent / 'prep'
+    subprocess.run([sys.executable, 'prepare_data.py', '--root', str(root), '--out', str(prep), '--workers', '2'],
+                   cwd=ROOT, check=True)
+    return root, prep
+
+
+def test_prepare_alignment_label_ids_and_no_leakage(dataset):
+    root, prep = dataset
+    classes = json.loads((prep / 'classes.json').read_text())
+    assert classes == {'background': 0, 'aorta': 1, 'liver': 2, 'spleen': 3}
+    splits = json.loads((prep / 'splits.json').read_text())['splits']
+    assert 's0007' not in sum(splits.values(), [])  # mask grid mismatch -> excluded
+    assert not (set(splits['train']) & set(splits['val']) | set(splits['train']) & set(splits['test'])
+                | set(splits['val']) & set(splits['test']))
+    for sid in ('s0000', 's0001'):  # s0001 is stored RAS: masks and labels must still line up after reorientation
+        lab, _ = data.read_lps(prep / 'labels' / f'{sid}.nii.gz')
+        liver, _ = data.read_lps(root / sid / 'segmentations' / 'liver.nii.gz')
+        ct, _ = data.read_lps(root / sid / 'ct.nii.gz')
+        assert lab.shape == ct.shape and set(np.unique(lab)) <= {0, 1, 2, 3}
+        assert np.array_equal(lab == 2, liver > 0)
+    with open(prep / 'subjects.csv') as f:
+        rows = {r['id']: r for r in csv.DictReader(f)}
+    assert rows['s0007']['split'] == 'excluded' and rows['s0000']['meta_institute'] == 'A'
+    assert '# Dataset audit' in (prep / 'audit.md').read_text()
+
+
+def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
+    root, prep = dataset
+    ck = tmp_path / 'sam'
+    tiny_sam().save_pretrained(ck)
+    common = ['--set', f'data.root={root.as_posix()}', f'data.prepared={prep.as_posix()}', f'model.checkpoint={ck.as_posix()}',
+              'model.revision=null', f'model.rank={R}', 'train.max_steps=2', 'train.val_every=1', 'train.val_slices=2',
+              'train.val_slices_per_volume=1', 'train.num_workers=0', 'train.log_every=1', 'train.amp=none',
+              'federated.local_steps=1', 'federated.min_test=1', 'federated.mu=0.01']
+    for mode in ('central', 'federated', 'local'):
+        run = tmp_path / 'runs' / mode
+        subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', mode, *common], cwd=ROOT, check=True)
+        assert json.loads((run / 'summary.json').read_text())['steps'] >= 1
+        assert (run / 'best.pt').exists() == (mode != 'local')
+    for mode in ('federated', 'local'):
+        sites = json.loads((tmp_path / 'runs' / mode / 'sites.json').read_text())
+        assert set(sites['site_of'].values()) == {'A', 'B'} and sites['aggregate'] == (mode == 'federated')
+    assert all((tmp_path / 'runs' / 'local' / 'sites' / f).exists() for f in ('A.pt', 'B.pt'))  # one model per site
+    per_site = json.loads((tmp_path / 'runs' / 'local' / 'summary.json').read_text())['per_site']
+    assert {s: v['steps'] for s, v in per_site.items()} == {'A': 2, 'B': 2}  # every site trains its own full budget
+    # pause at the deadline, then resume from state.pt with the same --out
+    run = tmp_path / 'runs' / 'paused'
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), *common, 'train.max_steps=4', 'train.max_hours=1e-9'],
+                   cwd=ROOT, check=True)
+    assert (run / 'state.pt').exists() and not (run / 'summary.json').exists()
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), *common, 'train.max_steps=4'], cwd=ROOT, check=True)
+    resumed = json.loads((run / 'summary.json').read_text())
+    assert resumed['steps'] == 4 and resumed['resumes'] == 1
+    local = tmp_path / 'runs' / 'local'  # per-site models on a site-balanced subset: both test sites must appear
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(local), '--split', 'test', '--prompts', 'oracle',
+                    '--max-volumes', '2', '--save-nifti', '0', '--overlays', '0'], cwd=ROOT, check=True)
+    with open(local / 'eval_test' / 'metrics_volume.csv') as f:
+        assert {r['site'] for r in csv.DictReader(f)} == {'A', 'B'}
+    run = tmp_path / 'runs' / 'central'
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'oracle', 'shift20',
+                    'box3d', '--max-volumes', '1', '--save-nifti', '1', '--overlays', '1'], cwd=ROOT, check=True)
+    summary = json.loads((run / 'eval_test' / 'summary.json').read_text())['modes']
+    assert set(summary) == {'oracle', 'shift20', 'box3d'}
+    assert all(0 <= s['dice_pairs'] <= 1 and s['volumes'] == 1 for s in summary.values())
+    assert (tmp_path / 'runs' / 'results.csv').read_text().count('\n') == 5  # header + 1 local row + 3 central rows
+    # an automatic method's label maps are scored with the same metrics: the references themselves score 1
+    preds = tmp_path / 'preds'
+    preds.mkdir()
+    for sid in json.loads((prep / 'splits.json').read_text())['splits']['test']:
+        shutil.copy(prep / 'labels' / f'{sid}.nii.gz', preds / f'{sid}.nii.gz')
+    subprocess.run([sys.executable, 'evaluate.py', '--pred-dir', str(preds), '--pred-name', 'reference', '--out',
+                    str(tmp_path / 'ref_eval'), '--save-nifti', '0', '--overlays', '0', '--set',
+                    f'data.root={root.as_posix()}', f'data.prepared={prep.as_posix()}'], cwd=ROOT, check=True)
+    ref = json.loads((tmp_path / 'ref_eval' / 'summary.json').read_text())['modes']['reference']
+    assert ref['dice_pairs'] == 1 and ref['nsd_pairs'] == 1 and ref['dice_volume_macro'] == 1
+    # user-box inference: a world-coordinate box around s0005's liver must yield liver labels only
+    ct = sitk.ReadImage(str(root / 's0005' / 'ct.nii.gz'))
+    p0, p1 = ct.TransformIndexToPhysicalPoint((10, 8, 1)), ct.TransformIndexToPhysicalPoint((21, 19, 4))
+    (tmp_path / 'boxes.json').write_text(json.dumps({'liver': [*p0, *p1]}))
+    out = tmp_path / 'pred.nii.gz'
+    subprocess.run([sys.executable, 'predict.py', '--run', str(run), '--ct', str(root / 's0005' / 'ct.nii.gz'),
+                    '--boxes', str(tmp_path / 'boxes.json'), '--out', str(out)], cwd=ROOT, check=True)
+    assert set(np.unique(sitk.GetArrayFromImage(sitk.ReadImage(str(out))))) <= {0, 2}

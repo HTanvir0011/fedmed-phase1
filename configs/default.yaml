@@ -1,0 +1,47 @@
+# FedMed-LoRA on TotalSegmentator v3 (CT, all 117 structures).
+# [paper] = reported in the FedMed-LoRA article. Everything else is an implementation choice made for this
+# reproduction (the article's supplement S1-S6 was not available), so tune it on validation and report it.
+data:
+  root: data/TotalSegmentator_v3            # folder holding <id>/ct.nii.gz, <id>/segmentations/*.nii.gz, meta.csv
+  prepared: data/prepared                   # output of prepare_data.py (merged labels, splits, audit)
+  windows: [[-160, 240], [-1350, 150], [-500, 1300]]   # HU windows -> SAM's 3 input channels: soft tissue, lung, bone
+  pixel_norm: imagenet                      # SAM's pixel statistics; 'unit' (0-1) for MedSAM checkpoints
+  slices_per_volume: 8                      # training slices drawn from each loaded volume
+  augment: true                             # paired rotation +-10 deg and scale 0.9-1.1; no flips (left/right classes)
+  max_train_subjects: 0                     # 0 = all training subjects; small values for smoke tests
+model:
+  checkpoint: checkpoints/sam-vit-base      # local folder, or the Hugging Face id facebook/sam-vit-base
+  revision: 70c1a07f894ebb5b307fd9eaaee97b9dfc16068f   # HF commit; model.safetensors sha256 892c410e...c579
+  lora: dual                                # none (E0) | attn (E1) | mlp (E2) | dual (E3, [paper] method)
+  rank: 8                                   # E4 searches 4 / 8 / 16; not a paper value
+  alpha: 8                                  # LoRA scale s = alpha / rank
+  train_decoder: false                      # [paper] only the LoRA factors are trained
+  grad_checkpointing: true                  # recompute encoder activations to fit 1024 x 1024 inputs in GPU memory
+prompt:
+  expand_px: 20                             # [paper] GT boxes perturbed / expanded by up to 20 px (1024 frame)
+  max_prompts: 16                           # boxes per training slice; random subset when more structures are present
+  min_pixels_train: 10                      # no training box for specks smaller than this (original pixels)
+train:
+  seed: 0
+  max_steps: 100000                         # [paper] 100 epochs at batch 1; here early stopping decides, this is only a cap
+  max_hours: 0                              # 0 = no limit; sessions pass train.deadline (unix time) to pause and resume
+  lr: 1.0e-4                                # [paper] AdamW, 1e-4; constant (no scheduler reported)
+  weight_decay: 0.01
+  lambda_ce: 1.0                            # [paper] weighted CE + Dice; the weights are not reported
+  lambda_dice: 1.0
+  grad_clip: 1.0
+  amp: auto                                 # bf16 on Ampere+, fp16 + loss scaling on T4/P100 ([paper]: INT4 backbone, BF16 LoRA)
+  num_workers: 2
+  log_every: 50
+  val_every: 2000
+  val_slices: 0                             # 0 = every validation scan (178), val_slices_per_volume slices from each
+  val_slices_per_volume: 4
+  select_metric: dice_pairs                 # predeclared: mean Dice over validation (slice, structure) pairs
+  patience: 5                               # validations without a gain of min_delta before early stopping
+  min_delta: 0.001                          # gain over the last reference point that counts as progress
+federated:                                  # train.py --mode federated (FedAvg / FedProx) or --mode local (local-only, every site to convergence)
+  client_key: institute                     # meta.csv column that defines sites; random partition if unusable
+  num_clients: 4                            # number of sites for the random-partition fallback
+  min_test: 20                              # sites with fewer test patients are merged into one "other" site
+  local_steps: 100                          # FedAvg: steps per site per round; training length as centralised (train.*)
+  mu: 0.0                                   # 0 = FedAvg; 0.01 = FedProx as in the paper's comparison

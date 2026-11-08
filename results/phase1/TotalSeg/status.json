@@ -1,0 +1,15 @@
+{
+ "experiment": "TotalSeg",
+ "steps": 0,
+ "best validation Dice": NaN,
+ "trained": true,
+ "predicted": true,
+ "evaluated": true,
+ "predictions": 109,
+ "done": true,
+ "sessions": [
+  "fedmed-s001",
+  "fedmed-totalseg-final2"
+ ],
+ "error": null
+}

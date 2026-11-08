@@ -1,0 +1,14 @@
+{
+ "experiment": "nnUNet",
+ "steps": "time:",
+ "best validation Dice": NaN,
+ "trained": false,
+ "predicted": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": false,
+ "sessions": [
+  "fedmed-s002"
+ ],
+ "error": null
+}

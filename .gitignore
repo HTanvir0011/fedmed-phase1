@@ -1,0 +1,21 @@
+# Whitelist: only code, configs, tests and small results are tracked. Data, the Kaggle token file and model weights
+# stay on this PC (the weights also stay in the Kaggle session outputs).
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/requirements.txt
+!/*.py
+!/configs/
+!/fedmed_lora/
+!/tests/
+!/results/
+/results/*
+!/results/phase1/
+/results/phase1/_*/
+*.pt
+*.pth
+*.state
+*.tmp
+__pycache__/
+.pytest_cache/

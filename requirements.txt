@@ -1,0 +1,9 @@
+torch>=2.4
+transformers==5.21.0
+SimpleITK>=2.3
+numpy
+scipy
+pyyaml
+pillow
+pytest
+remotezip

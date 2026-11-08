@@ -1,0 +1,45 @@
+# Phase 1 scheduler on GitHub's machines: one pass every hour (kaggle_notebook.py tick) finishes the Kaggle sessions
+# that ended and starts the next ones; the pass's state and results are committed back here. The Kaggle tokens come
+# from the repository secret FEDMED_ACCOUNTS (the text of the token file, one 'label: KGAT_...' per line).
+name: scheduler
+on:
+  schedule:
+    - cron: '17 * * * *'  # hourly, off the top of the hour, when GitHub delays scheduled runs most
+  workflow_dispatch:
+concurrency:
+  group: scheduler
+  cancel-in-progress: false  # never cut a pass short: it may have started a session it has not recorded yet
+permissions:
+  contents: write
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150  # a state carried to another account waits up to an hour for Kaggle to process it
+    env:
+      TZ: Asia/Dhaka  # log times as on the user's PC
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -q kaggle==2.2.4
+      - name: One scheduler pass
+        shell: bash
+        env:
+          FEDMED_ACCOUNTS: ${{ secrets.FEDMED_ACCOUNTS }}
+        run: |
+          for t in $(grep -oE 'KGAT_[0-9A-Za-z]+' <<< "$FEDMED_ACCOUNTS"); do echo "::add-mask::$t"; done
+          python kaggle_notebook.py tick 2>&1 | tee -a results/phase1/scheduler.log
+      - name: Commit the scheduler state
+        if: always()
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A results/phase1
+          git diff --cached --quiet && exit 0
+          git commit -q -m "scheduler pass $(date '+%m-%d %H:%M')"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 15; done
+          exit 1
