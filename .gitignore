@@ -6,6 +6,7 @@
 !/README.md
 !/requirements.txt
 !/*.py
+!/run_scheduler.ps1
 !/configs/
 !/fedmed_lora/
 !/tests/
@@ -15,6 +16,7 @@
 /results/phase1/_*/
 *.pt
 *.pth
+*.nii.gz
 *.state
 *.tmp
 *.lock

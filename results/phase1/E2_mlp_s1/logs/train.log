@@ -1,0 +1,8 @@
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  62%|██████▏   | 194/314 [00:00<00:00, 1931.59it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2324.59it/s]
+24 adapted modules; trainable 737,280 of 94,473,008 parameters; amp torch.float16
+step 2000: val dice pairs 0.8482, macro 0.8326 (best 0.8482, no gain 0/5)
+step 4000: val dice pairs 0.8550, macro 0.8403 (best 0.8550, no gain 0/5)
+step 6000: val dice pairs 0.8607, macro 0.8444 (best 0.8607, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/E2_mlp_s1/run to continue

@@ -190,6 +190,31 @@ Each evaluation appends a row to `runs/results.csv` with trainable parameters, t
 volume-level macro Dice and NSD (3 mm), per-patient mean Dice, slice-pair Dice and NSD, and HD95. Every trained model
 runs with seeds 0, 1 and 2 (`train.seed`); report mean ± SD.
 
+## Phase 2: FedCLASP (federated, partial labels, automatic)
+
+Design and rationale: `docs/FedCLASP_Proposal.pdf`. Every option is off by default, so Phase 1 runs are unchanged.
+
+| Option | Effect |
+|---|---|
+| `model.class_tokens=117`, `model.decoder_lora_rank=4` | one learnable token per structure, appended to its prompt; LoRA on Q/V of the 7 decoder attentions |
+| `prompt.mix={tight: .4, shift: .2, loose: .2, none: .2}`, `prompt.shift_px=20` | training prompts of mixed quality: tight, shifted, the structure's 3D box, or none (token alone) |
+| `federated.label_sets=configs/label_sets/sa_p1.yaml` | partial labels: each site trains and validates only on the structures it annotates (any `--mode`) |
+| `federated.aggregate=label_aware` | each class token averaged over the sites that annotate that class only |
+| `federated.reweight=true` | each class's loss scaled by 1 / its annotated share (unbiased shared update) |
+| `federated.distill=0.5` | the round's global model distils the structures a site does not annotate |
+| `federated.local=["*.A"]`, `model.freeze=["*.B"]` | factors kept at each site (personalised models: FedSA-LoRA, IAT) or frozen at a seeded value (FFA-LoRA) |
+| `prompt.absent_per_slice=4` | naive baseline: unannotated structures trained as absent |
+| `evaluate.py --prompts auto` | automatic segmentation (self-prompting); needs class tokens |
+
+The S-A run matrix (every arm, seed and evaluation) is `configs/phase2_sa_runs.yaml`; label protocols and anatomical
+groups are in `configs/label_sets/`. For example, FedCLASP on S-A, seed 0:
+
+    python train.py --out runs/SA_fedclasp_s0 --mode federated --set model.class_tokens=117 model.decoder_lora_rank=4 \
+        "prompt.mix={tight: 0.4, shift: 0.2, loose: 0.2, none: 0.2}" prompt.shift_px=20 \
+        federated.label_sets=configs/label_sets/sa_p1.yaml federated.aggregate=label_aware federated.reweight=true \
+        federated.distill=0.5 train.seed=0
+    python evaluate.py --run runs/SA_fedclasp_s0 --prompts auto oracle box3d
+
 ## What the paper states vs. what this implementation chose
 
 | Item | Paper | Here (implementation choice unless marked) |

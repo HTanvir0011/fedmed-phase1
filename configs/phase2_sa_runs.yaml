@@ -1,0 +1,29 @@
+# Phase 2 (FedCLASP), scenario S-A: TotalSegmentator v3 sites (J, other, unknown = the paediatric group) with the
+# clinical partial-label protocol P1. Every arm = train.py --mode <mode> --set <common> <its own sets> train.seed=<s>,
+# evaluated with evaluate.py --prompts auto oracle box3d (auto is the primary, automatic setting). Prompt-mix shares
+# and the distillation weight are provisional: the pilots choose them on validation before the protocol is frozen.
+common:
+  - model.class_tokens=117
+  - model.decoder_lora_rank=4
+  - "prompt.mix={tight: 0.4, shift: 0.2, loose: 0.2, none: 0.2}"
+  - prompt.shift_px=20
+  - federated.label_sets=configs/label_sets/sa_p1.yaml
+seeds: [0, 1, 2]
+eval_prompts: [auto, oracle, box3d]
+arms:
+  SA_local: {mode: local, sets: []}                                      # every site alone, own labels
+  SA_central: {mode: central, sets: []}                                  # pooled scans, each with its own site's labels
+  SA_fedavg: {mode: federated, sets: []}                                 # FedMed-LoRA + class tokens: primary comparator
+  SA_fedprox: {mode: federated, sets: [federated.mu=0.01]}
+  SA_naive: {mode: federated, sets: [prompt.absent_per_slice=4]}         # unannotated structures trained as absent
+  SA_menu: {mode: federated, sets: [federated.aggregate=label_aware]}    # per-class aggregation only (Fed-MENU idea)
+  SA_condist: {mode: federated, sets: [federated.distill=0.5]}           # distillation only (ConDistFL idea)
+  SA_fedsa: {mode: federated, sets: ['federated.local=["*.A"]']}         # FedSA-LoRA: output-side factor stays local
+  SA_ffa: {mode: federated, sets: ['model.freeze=["*.B"]']}              # FFA-LoRA: input-side factor frozen, shared
+  SA_iat: {mode: federated, sets: ['federated.local=["vision_encoder.*.B", "mask_decoder.*.A"]']}  # IAT split, no regulariser
+  SA_fedclasp: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5]}
+pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
+  SA_central_pilot: {mode: central, sets: [train.max_steps=20000]}       # RQ1: does the prompt mix close the box gap?
+  SA_fedavg_pilot: {mode: federated, sets: [train.max_steps=20000]}
+  SA_fedclasp_pilot: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                              federated.reweight=true, federated.distill=0.5]}

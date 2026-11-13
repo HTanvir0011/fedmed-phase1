@@ -26,6 +26,23 @@ def test_session_hours_keep_every_7_day_window_under_the_quota():
     assert kn.session_hours(acc((NOW - WEEK - 5 * H, NOW - WEEK + 20 * H)), NOW) == 12.0
 
 
+def test_session_hours_follow_the_hours_kaggle_reports_left():
+    full = acc((NOW - 29 * H, NOW))  # our own count: no session
+    assert kn.session_hours(dict(full, kaggle_left=30.0), NOW) == 12.0  # Kaggle's week has just reset
+    assert kn.session_hours(dict(full, kaggle_left=4.3), NOW) == 3.75  # 4.3 h - 0.5 h margin, in 5-minute steps
+    assert kn.session_hours(dict(full, kaggle_left=2.3), NOW) == 0.0  # under 2 h after the margin
+    assert kn.session_hours(dict(acc(), kaggle_left=None), NOW) == 12.0  # the quota API failed: our own count
+
+
+def test_a_used_up_account_is_asked_again_right_at_the_weekly_reset():
+    sat = 1_794_614_400.0  # Saturday 2026-11-14 00:00 UTC
+    assert time.gmtime(sat).tm_wday == 5 and sat % 86400 == 0
+    assert kn.quota_recheck(sat - 10 * 60) == sat  # 10 min before the reset: at the reset, not 20 min after it
+    assert kn.quota_recheck(sat - 2 * H) == sat - 1.5 * H  # long before it: in 30 min
+    assert kn.quota_recheck(sat + 10 * 60) == sat + 15 * 60  # just after it: every 5 min, Kaggle may be a little late
+    assert kn.quota_recheck(sat + 2 * H) == sat + 2.5 * H
+
+
 def state(home):
     st = {'accounts': {u: acc(nnunet_ready=u != 'C') for u in 'ABC'},
           'exps': {e: dict(account=None, kernel=None, status='pending', errors=0, sessions=0) for e in kn.EXPS}}
@@ -48,6 +65,53 @@ def test_nnunet_continues_at_home_and_moves_only_when_home_cannot_run_it(tmp_pat
     st['exps']['nnUNet']['carry_failed'] = 0
     st['accounts']['A']['running'] = dict(kernel='fedmed-s003', exps=['nnUNet'], pushed=NOW)
     assert 'nnUNet' not in kn.pick(st, 'B', now=NOW)  # already running
+
+
+def test_an_account_kept_for_nnunet_runs_nothing_else(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    st = state('A')
+    st['accounts']['A']['running'] = dict(kernel='fedmed-s003', exps=['nnUNet'], pushed=NOW)
+    assert kn.pick(st, 'B', now=NOW)  # B runs other experiments while nnU-Net runs in A
+    st['accounts']['B']['nnunet_only_until'] = NOW + H
+    assert kn.pick(st, 'B', now=NOW) == {}
+    st['accounts']['A']['running'] = None
+    st['accounts']['A']['gpu_log'] = [[NOW - 29 * H, NOW]]  # A is out of quota: nnU-Net moves to B
+    assert kn.pick(st, 'B', now=NOW) == {'nnUNet': 0}
+    assert kn.pick(st, 'B', now=NOW + 2 * H) == {'nnUNet': 0} and kn.pick(st, 'C', now=NOW)  # C is not kept
+
+
+def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    pilots = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2]
+    assert pilots and all('--split' in kn.EXPS[e]['eval_args'] and 'val' in kn.EXPS[e]['eval_args'] for e in pilots)
+    st = state('A')
+    for e, x in st['exps'].items():
+        if kn.EXPS[e]['phase'] == 1:
+            x['status'] = 'done'
+    st['exps']['E3_dual_s0'].update(status='active', account='B')  # B still runs a Phase 1 experiment
+    assert kn.pick(st, 'A', now=NOW) == {} and kn.needs_code(st, 'A', NOW)  # A is idle but holds old code
+    assert not kn.needs_code(st, 'B', NOW)  # Phase 1 runs keep the code they started with
+    st['accounts']['C']['nnunet_only_until'] = NOW + H
+    assert not kn.needs_code(st, 'C', NOW)  # C's quota is kept for nnU-Net
+    st['accounts']['A']['code'] = kn.CODE_VERSION
+    assert set(kn.pick(st, 'A', now=NOW)) == set(pilots[:2]) and not kn.needs_code(st, 'A', NOW)
+    st['exps']['E3_dual_s0']['status'] = 'done'
+    st['accounts']['B']['code'] = 'old'
+    assert set(kn.pick(st, 'B', now=NOW)) == set() and kn.needs_code(st, 'B', NOW)  # now B may be updated
+
+
+def test_phase2_notebooks_evaluate_on_validation_with_their_own_prompts(tmp_path, monkeypatch):
+    import ast
+
+    def payload(e):
+        nb = kn.notebook('fedmed-s099', {e: dict(gpu=0, set=kn.EXPS[e]['set'], state='new')}, kn.COMMON_SETS)
+        code = '\n'.join(''.join(c['source']) for c in nb['cells'])
+        i = code.find('EXPS = {') + len('EXPS = ')
+        return ast.literal_eval(code[i:code.find('  # experiment -> GPU', i)])[e]
+
+    pilot = payload([x for x in kn.PRIORITY if kn.EXPS[x]['phase'] == 2][0])
+    assert pilot['eval_args'][:2] == ['--prompts', 'auto'] and pilot['eval_hours'] == 4.0
+    assert 'eval_args' not in payload('E3_dual_s0')  # Phase 1 notebooks are built exactly as before
 
 
 def test_short_sessions_skip_experiments_that_wait_for_a_full_evaluation(tmp_path, monkeypatch):

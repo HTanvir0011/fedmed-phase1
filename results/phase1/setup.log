@@ -40,3 +40,238 @@ Kernel version 1 successfully pushed.  Please check progress at https://www.kagg
 17:19 sabikunnaharshorna {'fedmed-code': 'RUNNING', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
 17:21 sabikunnaharshorna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
 17:21 jahidhashan10 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+2026-11-08 20:21:32 setup of 3 new accounts: parveztohin tanvirmdmh tipusultanprince12
+udit.md (11KB)
+Starting upload for file classes.json
+Upload successful: classes.json (3KB)
+Starting upload for file class_stats.csv
+Upload successful: class_stats.csv (4KB)
+Starting upload for file labels.zip
+Upload successful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-ct-0
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-ct-1
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-ct-2
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-ct-3
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-code
+udit.md (11KB)
+Starting upload for file classes.json
+Upload successful: classes.json (3KB)
+Starting upload for file class_stats.csv
+Upload successful: class_stats.csv (4KB)
+Starting upload for file labels.zip
+Upload successful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-ct-0
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-ct-1
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-ct-2
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-ct-3
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-code
+udit.md (11KB)
+Starting upload for file classes.json
+Upload successful: classes.json (3KB)
+Starting upload for file class_stats.csv
+Upload successful: class_stats.csv (4KB)
+Starting upload for file labels.zip
+Upload successful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-ct-0
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-ct-1
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-ct-2
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-ct-3
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-code
+2026-11-08 20:41:11 setup rerun after the per-account upload-state fix (the first run's CreateDataset got 400: shared resumable-upload state)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-code
+s]
+100%|██████████| 474M/474M [02:02<00:00, 4.06MB/s]
+
+  0%|          | 0.00/24.3k [00:00<?, ?B/s]
+ 66%|██████▌   | 16.0k/24.3k [00:00<00:00, 162kB/s]
+100%|██████████| 24.3k/24.3k [00:00<00:00, 25.6kB/s]
+
+  0%|          | 0.00/367k [00:00<?, ?B/s]
+  4%|▍         | 16.0k/367k [00:00<00:02, 148kB/s]
+ 52%|█████▏    | 192k/367k [00:00<00:00, 884kB/s] 
+100%|██████████| 367k/367k [00:02<00:00, 186kB/s]
+
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-code
+]
+100%|██████████| 474M/474M [00:46<00:00, 10.7MB/s]
+
+  0%|          | 0.00/24.3k [00:00<?, ?B/s]
+ 66%|██████▌   | 16.0k/24.3k [00:00<00:00, 151kB/s]
+100%|██████████| 24.3k/24.3k [00:00<00:00, 26.3kB/s]
+
+  0%|          | 0.00/367k [00:00<?, ?B/s]
+  4%|▍         | 16.0k/367k [00:00<00:02, 158kB/s]
+ 57%|█████▋    | 208k/367k [00:00<00:00, 1.19MB/s]
+100%|██████████| 367k/367k [00:01<00:00, 198kB/s] 
+
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-code
+20:46 parveztohin {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'RUNNING'} prepared listed
+20:48 parveztohin {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:48 tanvirmdmh {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:49 tipusultanprince12 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:51 tipusultanprince12 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:53 tipusultanprince12 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:55 tipusultanprince12 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+20:57 tipusultanprince12 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+2026-11-10 21:43:02 setup for asirintisarsami atikahamed55 figemini rashidhasina ishtiaqueahmed354 (accounts 7-11)
+labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/asirintisarsami/fedmed-prepared
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-code
+l: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/atikahamed55/fedmed-prepared
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-code
+ssful: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/figemini/fedmed-prepared
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-code
+l: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/rashidhasina/fedmed-prepared
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-code
+bels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/ishtiaqueahmed354/fedmed-prepared
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-code
+21:56 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0':s.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/tanvirhoss22:00 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:03 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:05 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:07 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:09 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:12 asirintisarsami {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:12 atikahamed55 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:14 atikahamed55 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:14 figemini {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:16 figemini {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:17 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'ERROR', 'fedmed-ct-3': 'ERROR'} prepared listed
+rashidhasina: a setup kernel failed: ['COMPLETE', 'COMPLETE', 'COMPLETE', 'ERROR', 'ERROR']
+d: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-code
+22:05 tanvirhossin24231e14 {'fedmed-code': 'RUNNING', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:07 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:09 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:11 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:13 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:16 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:18 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2':Warning: Looks like you're using an outdated `kaggle` v22:20 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:22 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:25 tanvirhossin24231e14 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-code
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Dataset creation error: The requested title "FedMed prepared TotalSegmentator v3" is already in use by a dataset. Please choose another title.
+
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-code
+22:19 rashidhasina {'fedmed-code': 'RUNNING', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:21 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:23 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:25 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:28 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:30 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:32 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:34 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:37 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:39 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:41 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+22:43 rashidhasina {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+22:44 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:46 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:48 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:50 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:53 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:55 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:57 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+22:59 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+23:01 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+23:04 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 

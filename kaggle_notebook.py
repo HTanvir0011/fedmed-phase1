@@ -6,8 +6,9 @@ state, configuration, training and evaluation (two GPUs, one queue of experiment
 figures (7.0 in wide, 300 dpi PNG + PDF) and saved files. Results land in /kaggle/working/results/<experiment>/
 (run/, eval/, tables/, figures/, logs/, status.json); the scheduler copies them to results/phase1/<experiment>/.
 
-Every session is sized to its account's GPU quota (QUOTA_H in every 7-day window, counted from the scheduler's own
-sessions), so Kaggle never stops one for want of quota. nnU-Net, the longest chain of sessions, may move between the
+Every session is sized to its account's GPU quota (the hours Kaggle's quota API reports left this week; if that call
+fails, QUOTA_H in every 7-day window, counted from the scheduler's own sessions), so Kaggle never stops one for want of
+quota. nnU-Net, the longest chain of sessions, may move between the
 accounts that hold its preprocessed data: when its own account is busy or out of quota, the scheduler copies its last
 state (through the machine it runs on) into the next account's private dataset `fedmed-state` (~0.8 GB). Kaggle cannot
 attach the output of a session that ended in an error either, so such states are carried over the same way. The
@@ -28,6 +29,7 @@ A local test of a session notebook: set NB_INPUT to a folder laid out like /kagg
 folder, NB_EXTRA to extra config overrides, NB_EVAL_VOLUMES and NB_SESSION_HOURS to small numbers, then execute it.
 """
 import argparse
+import hashlib
 import json
 import os
 import pprint
@@ -40,6 +42,8 @@ import textwrap
 import time
 import traceback
 from pathlib import Path
+
+import yaml
 
 CODE_KERNEL, CT_KERNELS, PREPARED = 'fedmed-code', [f'fedmed-ct-{k}' for k in range(4)], 'fedmed-prepared'
 STATE = Path('results') / 'phase1' / 'scheduler.json'
@@ -58,9 +62,13 @@ EVAL_HOURS = {'train': 5.0, 'totalseg': 3.0, 'nnunet': 3.0}  # session hours lef
 EXPS = {}  # name -> title, short label, question, kind (train | totalseg | nnunet), mode, overrides, evaluate?, after
 
 
-def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None):
+def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None,
+         phase=1, eval_args=(), eval_hours=None):
+    """phase 2: runs only on accounts whose code kernel holds the current code (see code_version); eval_args are added
+    to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation."""
     EXPS[name] = dict(title=title, short=short, question=question, kind=kind, mode=mode, set=list(sets),
-                      eval=evaluate, after=list(after), account=account)
+                      eval=evaluate, after=list(after), account=account, phase=phase, eval_args=list(eval_args),
+                      eval_hours=eval_hours)
 
 
 _add('E0_frozen', 'E0 Frozen SAM ViT-B (no adaptation)', 'E0 frozen', 'How well does SAM do without any adaptation?',
@@ -94,11 +102,17 @@ for _s in SEEDS:
     _add(f'FT_full_s{_s}', f'SAM full fine-tuning (encoder + decoder), seed {_s}', f'Full FT s{_s}',
          'Reference: every encoder and decoder weight trained', sets=['model.lora=full', 'train.lr=PILOT', f'train.seed={_s}'],
          after=[f'FT_pilot_lr{_lr}' for _lr in FT_LRS])
+PHASE2_RUNS = Path('configs') / 'phase2_sa_runs.yaml'  # Phase 2 (FedCLASP): its pilots, scored on validation scans only
+_plan = yaml.safe_load(PHASE2_RUNS.read_text(encoding='utf-8')) if PHASE2_RUNS.exists() else {'pilots': {}}
+for _name, _arm in _plan['pilots'].items():
+    _add(_name, f'Phase 2 pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-A, validation scans only',
+         mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], 'train.seed=0'], phase=2,
+         eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '60'], eval_hours=4.0)
 PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'MedSAM', 'TotalSeg', 'S1_fedavg_s0', 'S1_local_s0',
             'E1_attn_s0', 'E2_mlp_s0', 'E4_dual_r4_s0', 'E4_dual_r16_s0', *[f'FT_pilot_lr{x}' for x in FT_LRS],
             'S1_fedavg_s1', 'S1_local_s1', 'S1_fedavg_s2', 'S1_local_s2', 'E1_attn_s1', 'E2_mlp_s1', 'E4_dual_r4_s1',
             'E4_dual_r16_s1', 'E1_attn_s2', 'E2_mlp_s2', 'E4_dual_r4_s2', 'E4_dual_r16_s2', 'FT_full_s0', 'FT_full_s1',
-            'FT_full_s2']
+            'FT_full_s2', *_plan['pilots']]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 
@@ -371,7 +385,7 @@ def argv(e, stage):
             if x['kind'] != 'train' else ['--run', str(RES[e] / 'run')])
     return [sys.executable, 'evaluate.py', *what, '--out', str(RES[e] / 'eval'), '--split', 'test', '--deadline', dl,
             '--results', str(RES[e] / 'tables' / 'results.csv'), *(['--max-volumes', str(EVAL_VOLUMES)] if EVAL_VOLUMES else []),
-            '--set', f'data.root={ROOT}', f'data.prepared={PREP}']
+            *x.get('eval_args', []), '--set', f'data.root={ROOT}', f'data.prepared={PREP}']
 
 
 def keep(stage, line):
@@ -416,7 +430,7 @@ while True:
                 finished.add(e)
                 continue
             left = (STOP_AT - time.time()) / 3600
-            need = EVAL_HOURS[x['kind']] if stage == 'eval' else MIN_HOURS
+            need = (x.get('eval_hours') or EVAL_HOURS[x['kind']]) if stage == 'eval' else MIN_HOURS
             if left < need:
                 print(f'[{e}] {stage} waits for the next session: {left:.1f} h left, {need} h needed', flush=True)
                 finished.add(e)
@@ -625,7 +639,9 @@ def notebook(session, exps, common, hours=12.0):
     """Session notebook JSON for a session of `hours`. exps: name -> dict(gpu=..., state='...', expect=the session its
     restored state must come from: '<slug>' of this account, '<user>/<slug>' if carried over, None if new) in GPU order."""
     payload = {e: dict(gpu=x['gpu'], title=EXPS[e]['title'], short=EXPS[e]['short'], kind=EXPS[e]['kind'],
-                       mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'))
+                       mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'),
+                       **({'eval_args': EXPS[e]['eval_args'], 'eval_hours': EXPS[e]['eval_hours']}
+                          if EXPS[e]['phase'] == 2 else {}))
                for e, x in exps.items()}
     rows = '\n'.join(f"| {EXPS[e]['title']} | {x['gpu']} | {x['state']} | {EXPS[e]['question']} | "
                      + (f"`train.py --mode {EXPS[e]['mode']}" + (f" --set {' '.join(x['set'])}" if x['set'] else '') + '`'
@@ -699,6 +715,29 @@ def kg(token, *args, check=True, env=None, timeout=None):
     return r.stdout + r.stderr
 
 
+QUOTA_PROBE = '''
+import datetime
+from kaggle.api.kaggle_api_extended import KaggleApi
+from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest
+api = KaggleApi()
+api.authenticate()
+with api.build_kaggle_client() as c:
+    g = c.kernels.kernels_api_client.get_accelerator_quota_statistics(ApiGetAcceleratorQuotaStatisticsRequest()).gpu_quota
+print((g.total_time_allowed - (g.time_used or datetime.timedelta())).total_seconds() / 3600)
+'''
+
+
+def kaggle_hours_left(token):
+    """GPU hours Kaggle reports this account has left in its quota week (fixed: it resets on Saturday 00:00 UTC; the
+    time of a running session, also one of another project, already counts), or None if the quota API cannot answer."""
+    try:
+        r = subprocess.run([sys.executable, '-c', QUOTA_PROBE], capture_output=True, text=True, timeout=120,
+                           env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1'})
+        return float(r.stdout.strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, IndexError, ValueError):
+        return None
+
+
 def status(token, user, slug):
     out = kg(token, 'kernels', 'status', f'{user}/{slug}', check=False)
     m = re.search(r'KernelWorkerStatus\.([A-Z_]+)', out)
@@ -709,15 +748,18 @@ def setup(user, token):
     """Start giving a new account what the session notebooks attach: the prepared data, the CT kernels and the code
     kernel (wait_ready waits for them). Datasets upload one account after another: they share one metadata file."""
     env = {**os.environ, 'KAGGLE_API_TOKEN': token, 'KAGGLE_USER': user, 'PYTHONUTF8': '1', 'MSYS_NO_PATHCONV': '1'}
-    if f'{user}/{PREPARED}' not in kg(token, 'datasets', 'list', '--mine', check=False):
+    if dataset_version(token, user, PREPARED) is None:  # not `datasets list --mine`: it shows only the first page
         src = Path('data') / 'kaggle_prepared'
         meta = json.loads((src / 'dataset-metadata.json').read_text(encoding='utf-8'))
         (src / 'dataset-metadata.json').write_text(json.dumps(dict(meta, id=f'{user}/{PREPARED}'), indent=1), encoding='utf-8')
-        tmp = Path('data') / '.kaggle_prep_tmp'  # the CLI's resumable-upload state; a Windows path quirk needs it here
+        # the CLI's resumable-upload state (a Windows path quirk needs it here), one per account: resuming another
+        # account's upload makes CreateDataset answer 400 Bad Request
+        tmp = Path('data') / '.kaggle_prep_tmp' / user
         (tmp / '.kaggle' / 'uploads').mkdir(parents=True, exist_ok=True)
-        print(subprocess.run(['kaggle', '-W', 'datasets', 'create', '-p', str(src.resolve()), '-r', 'zip'], capture_output=True,
-                             text=True, encoding='utf-8', errors='replace', env={**env, 'TEMP': str(tmp.resolve()),
-                                                                                  'TMP': str(tmp.resolve())}).stdout[-400:])
+        r = subprocess.run(['kaggle', '-W', 'datasets', 'create', '-p', str(src.resolve()), '-r', 'zip'], capture_output=True,
+                           text=True, encoding='utf-8', errors='replace', env={**env, 'TEMP': str(tmp.resolve()),
+                                                                                'TMP': str(tmp.resolve())})
+        print(r.stdout[-300:], *[line for line in r.stderr.splitlines() if 'Error' in line][-1:])  # stderr: progress bars
     for k in range(4):
         if status(token, user, f'fedmed-ct-{k}') not in ('COMPLETE', 'RUNNING', 'QUEUED'):
             subprocess.run([sys.executable, 'kaggle_run.py', 'push', f'fedmed-ct-{k}', '--cpu', '--no-data', '--', 'python',
@@ -728,7 +770,7 @@ def setup(user, token):
 def wait_ready(user, token):
     while True:  # wait until everything a session attaches is ready
         ready = [status(token, user, k) for k in [CODE_KERNEL, *CT_KERNELS]]
-        listed = f'{user}/{PREPARED}' in kg(token, 'datasets', 'list', '--mine', check=False)
+        listed = (dataset_version(token, user, PREPARED) or ('',))[0] == 'ready'
         print(time.strftime('%H:%M'), user, dict(zip([CODE_KERNEL, *CT_KERNELS], ready)), 'prepared listed' if listed else '', flush=True)
         if any(s in ('ERROR', 'CANCEL_ACKNOWLEDGED') for s in ready):
             raise SystemExit(f'{user}: a setup kernel failed: {ready}')
@@ -771,6 +813,43 @@ def push_code(user, token):
                     '/kaggle/working/code'], env=env, check=True)
 
 
+def code_version():
+    """Hash of the files a code push uploads (kaggle_run.CODE), so the scheduler knows which accounts hold today's code."""
+    from kaggle_run import CODE
+    h = hashlib.sha256()
+    for name in CODE:
+        for f in sorted([Path(name)] if Path(name).is_file() else Path(name).rglob('*')):
+            if f.is_file() and '__pycache__' not in f.parts:
+                h.update(f.as_posix().encode() + b'\0' + f.read_bytes().replace(b'\r\n', b'\n'))
+    return h.hexdigest()[:12]
+
+
+CODE_VERSION = code_version()
+
+
+def needs_code(st, user, now=None):
+    """Whether this account should get today's code now: Phase 2 work waits, the account runs no experiment of its own
+    (Phase 1 runs keep the code they started with) and its quota is not kept for nnU-Net."""
+    now = now or time.time()
+    acc = st['accounts'].get(user, {})
+    return (acc.get('code') != CODE_VERSION and now >= acc.get('nnunet_only_until', 0)
+            and not any(x['account'] == user and x['status'] == 'active' for x in st['exps'].values())
+            and any(EXPS[e]['phase'] == 2 and st['exps'][e]['status'] == 'pending' for e in PRIORITY))
+
+
+def update_code(st, user, token, timeout=3600):
+    """Push today's code to this account's code kernel and wait until the kernel has run, so sessions attach it."""
+    push_code(user, token)
+    time.sleep(90)  # the new version must be the one whose status we read, not the previous, already complete run
+    deadline = time.time() + timeout
+    while (s := status(token, user, CODE_KERNEL)) != 'COMPLETE':
+        if s in ('ERROR', 'CANCEL_ACKNOWLEDGED') or time.time() > deadline:
+            raise RuntimeError(f'{user}/{CODE_KERNEL}: {s} after the code push')
+        time.sleep(30)
+    st['accounts'][user]['code'] = CODE_VERSION
+    print(time.strftime('%m-%d %H:%M'), user, f'code {CODE_VERSION} pushed', flush=True)
+
+
 # ---------------------------------------------------------------- scheduler
 
 def load_state():
@@ -807,11 +886,22 @@ def gpu_hours(acc, now, ahead=0.0):
 
 
 def session_hours(acc, now):
-    """The longest session (up to 12 h, in 5-minute steps; 0 if under 2 h) that keeps every 7-day window under the quota."""
-    k = 0
-    while k < 144 and gpu_hours(acc, now, (k + 1) / 12) + (k + 1) / 12 <= QUOTA_H - 0.5:  # 0.5 h: start-up, polling
-        k += 1
+    """The longest session (up to 12 h, in 5-minute steps; 0 if under 2 h) the quota allows: the hours Kaggle reports
+    left (acc['kaggle_left'], fetched by schedule), else what keeps every 7-day window of our sessions under QUOTA_H."""
+    if acc.get('kaggle_left') is not None:
+        k = min(144, int((acc['kaggle_left'] - 0.5) * 12))  # 0.5 h: start-up, saving the output
+    else:
+        k = 0
+        while k < 144 and gpu_hours(acc, now, (k + 1) / 12) + (k + 1) / 12 <= QUOTA_H - 0.5:  # 0.5 h: start-up, polling
+            k += 1
     return k / 12 if k >= 24 else 0.0
+
+
+def quota_recheck(now):
+    """When to ask Kaggle again about an account whose quota is used up: in 30 min, but at the latest at the weekly reset
+    (Saturday 00:00 UTC), and every 5 min in the hour after it, in case Kaggle applies the reset a little late."""
+    reset = now - now % 86400 + ((5 - time.gmtime(now).tm_wday) % 7 or 7) * 86400  # the next one; tm_wday: Saturday is 5
+    return min(now + (300 if now - (reset - 7 * 86400) < 3600 else 1800), reset)
 
 
 def session_need(e):
@@ -821,7 +911,7 @@ def session_need(e):
     s = json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
     kind = EXPS[e]['kind']
     evaluating = EXPS[e]['eval'] and (s.get('trained') or e in EVAL_ONLY) and (kind != 'nnunet' or s.get('predicted'))
-    return (EVAL_HOURS[kind] if evaluating else 0.5) + 1.1
+    return ((EXPS[e]['eval_hours'] or EVAL_HOURS[kind]) if evaluating else 0.5) + 1.1
 
 
 def nnunet_home(st):
@@ -854,10 +944,14 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     if (nn['status'] in ('pending', 'active') and 'nnUNet' not in running and hours >= nn_need and not waits('nnUNet')
             and (home in (None, user) or not home_can) and nn_ready(st, user, token)):
         return {'nnUNet': 0}
+    if now < st['accounts'].get(user, {}).get('nnunet_only_until', 0):  # this account's quota is kept for nnU-Net
+        return {}
     fits = lambda e: e != 'nnUNet' and session_need(e) <= hours and not waits(e)  # else nothing to do in the session
     mine = [e for e in PRIORITY if fits(e) and st['exps'][e]['account'] == user and st['exps'][e]['status'] == 'active']
     ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and EXPS[e]['account'] in (None, user)
-    free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)]
+    current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
+    free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)
+            and (EXPS[e]['phase'] == 1 or current)]
     chosen, gpus = [], [[], []]
     for e in mine + free:
         for g in gpus:
@@ -870,9 +964,9 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     return {e: k for k, g in enumerate(gpus) for e in g}
 
 
-def dataset_version(token, user):
-    """(status, version number) of this account's STATE_DATASET, or None if it does not exist yet."""
-    m = re.search(r'\{.*\}', kg(token, 'datasets', 'status', f'{user}/{STATE_DATASET}', '--format', 'json', check=False))
+def dataset_version(token, user, slug=STATE_DATASET):
+    """(status, version number) of this account's dataset `slug`, or None if it does not exist yet."""
+    m = re.search(r'\{.*\}', kg(token, 'datasets', 'status', f'{user}/{slug}', '--format', 'json', check=False))
     return (json.loads(m.group(0))['status'], json.loads(m.group(0))['current_version_number']) if m else None
 
 
@@ -916,9 +1010,12 @@ def start_session(st, user, token, toks=None):
     acc = st['accounts'].setdefault(user, dict(next=1, running=None, cooldown=0))
     hours = session_hours(acc, time.time())
     if not hours:
-        acc['cooldown'] = time.time() + 1800  # quota used up: look again when more of the past week has aged out
+        acc['cooldown'] = quota_recheck(time.time())  # quota used up: look again soon, and right at the weekly reset
         return False
     gpu_of = pick(st, user, token, hours, users=toks)
+    if not gpu_of and needs_code(st, user):  # idle, Phase 2 waits: bring this account's code up to date first
+        update_code(st, user, token)
+        gpu_of = pick(st, user, token, hours, users=toks)
     if not gpu_of:
         return False
     slug = f"fedmed-s{acc['next']:03d}"
@@ -1053,10 +1150,11 @@ def schedule(once=False):
             if acc['running']:
                 ok &= guarded(st, finish_session, user, token)
         save_state(st)
-        for user, token in toks.items():
-            acc = st['accounts'][user]
-            if not acc['running'] and time.time() > acc['cooldown']:
-                ok &= guarded(st, start_session, user, token, toks)
+        idle = [u for u in toks if not st['accounts'][u]['running'] and time.time() > st['accounts'][u]['cooldown']]
+        for user in idle:  # before any start: pick() weighs the quota of nnU-Net's own account too
+            st['accounts'][user]['kaggle_left'] = kaggle_hours_left(toks[user])
+        for user in idle:
+            ok &= guarded(st, start_session, user, toks[user], toks)
             save_state(st)
         left = [e for e, x in st['exps'].items() if x['status'] not in ('done', 'failed')]
         if not left and not any(a['running'] for a in st['accounts'].values()):
@@ -1121,7 +1219,8 @@ def show_status():
     for user, acc in st['accounts'].items():
         used = gpu_hours(acc, now) + ((now - acc['running']['pushed']) / 3600 if acc['running'] else 0)
         print(user, 'running', acc['running'], 'cooldown until', time.strftime('%m-%d %H:%M', time.localtime(acc['cooldown'])),
-              f'| GPU hours in the last 7 days {used:.1f} of {QUOTA_H:.0f}', '| nnU-Net data' if acc.get('nnunet_ready') else '')
+              f'| GPU hours in the last 7 days {used:.1f} of {QUOTA_H:.0f}', '| nnU-Net data' if acc.get('nnunet_ready') else '',
+              f"| Kaggle: {acc['kaggle_left']:.1f} h left at the last start" if acc.get('kaggle_left') is not None else '')
     print('nnU-Net state lives in', nnunet_home(st))
 
 

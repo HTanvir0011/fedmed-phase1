@@ -1,12 +1,16 @@
-"""Held-out evaluation with explicit prompt provenance. No prompt mode below is automatic segmentation.
+"""Held-out evaluation with explicit prompt provenance. Only the 'auto' mode is automatic segmentation.
 
     python evaluate.py --run runs/E3_dual --split test            # every test scan, all five prompt modes
+    python evaluate.py --run runs/fedclasp --prompts auto oracle  # class-token models: automatic, plus the oracle bound
     python evaluate.py --pred-dir preds/totalseg --pred-name totalseg --out runs/totalseg/eval --set data.root=... data.prepared=...
 
-Prompt modes (all derived from the reference masks):
+Prompt modes derived from the reference masks:
   oracle   per-slice tight box per structure, each side grown by U(0, prompt.expand_px) px: the paper's setting, an upper bound
   shiftN   per-slice box whose 4 coordinates each move by U(-N, N) px: imperfect localisation (prompt robustness, E5)
   box3d    one 3D box per structure, as if drawn once by a clinician; every slice in its z-range gets that box
+Automatic (models with class tokens only; not in the default list):
+  auto     self-prompting: every class token alone, then token + the box of its own mask; every slice, largest 3D
+           component per structure; the reference is used only for scoring
 --pred-dir scores label maps <subject>.nii.gz from an automatic method instead (class ids as in classes.json), for
 example TotalSegmentator or nnU-Net, with exactly the same metrics.
 Metrics: Dice, IoU, precision, recall, HD95 and NSD at --nsd-tol mm (TotalSegmentator's 3 mm), per 3D volume and per
@@ -57,9 +61,49 @@ def overlay(hu, lab, palette):
     return (g * (1 - a) + palette[lab] * a).astype(np.uint8)
 
 
+AUTO = 'auto'  # self-prompting (FedCLASP deployment): no reference is used, every slice is segmented
+
+
+def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32):
+    """Self-prompting on one slice. Stage 1 decodes every class token alone; a class whose mask has at least min_px
+    pixels gets a box, its mask's bounding box grown by `margin` of its size per side; stage 2 decodes token + box.
+    Returns (class ids, stage-2 logits at original resolution), or ([], None) when nothing is found."""
+    ncls = sam.class_tokens.shape[0] - 1
+    cls = torch.arange(1, ncls + 1, device=dev)
+    nan = torch.full((ncls, 4), float('nan'), device=dev)
+    fg = torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape) > 0 for b, c in zip(nan.split(chunk), cls.split(chunk))])
+    found = (fg.flatten(1).sum(1) >= min_px).nonzero().flatten()
+    if not len(found):
+        return [], None
+    boxes = []
+    for k in found.tolist():
+        ys, xs = fg[k].nonzero(as_tuple=True)
+        x0, x1, y0, y1 = xs.min().item(), xs.max().item(), ys.min().item(), ys.max().item()
+        gx, gy = max(1, round(margin * (x1 - x0 + 1))), max(1, round(margin * (y1 - y0 + 1)))
+        boxes.append(data.to_sam_box((max(0, x0 - gx), max(0, y0 - gy), min(shape[1] - 1, x1 + gx), min(shape[0] - 1, y1 + gy)),
+                                     shape, hw))
+    ids = cls[found]
+    boxes = torch.from_numpy(np.stack(boxes)).to(dev)
+    return ids.tolist(), torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape)
+                                    for b, c in zip(boxes.split(16), ids.split(16))])
+
+
+def largest_components(pred):
+    """Keep each class's largest 3D connected component (removes stray self-prompted detections far from the organ)."""
+    out = np.zeros_like(pred)
+    for c in np.unique(pred[pred > 0]):
+        comp, n = ndimage.label(pred == c)
+        if n:
+            out[comp == np.argmax(np.bincount(comp.ravel())[1:]) + 1] = c
+    return out
+
+
 @torch.no_grad()
 def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
-    """Label map per prompt mode: one encoder pass per slice serves every mode; overlapping boxes go to the highest logit."""
+    """Label map per prompt mode: one encoder pass per slice serves every mode; overlapping boxes go to the highest logit.
+    Mode 'auto' needs a model with class tokens and uses no reference: it runs on every slice (see auto_slice)."""
+    if AUTO in modes and getattr(sam, 'class_tokens', None) is None:
+        raise SystemExit("prompt mode 'auto' needs a model trained with class tokens (model.class_tokens)")
     boxes3d = {c + 1: (s[0].start, s[0].stop - 1, (s[2].start, s[1].start, s[2].stop - 1, s[1].stop - 1))
                for c, s in enumerate(ndimage.find_objects(lab)) if s is not None}
     preds = {m: np.zeros_like(lab) for m in modes}
@@ -67,18 +111,27 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
         hw = data.resized_hw(*lab[z].shape, sp[1:])
         # one generator per (subject, slice, mode): a mode's boxes do not depend on which other modes are run
         prompts = {m: slice_prompts(m, lab[z], boxes3d, z, hw, p, np.random.default_rng([j, z, zlib.crc32(m.encode())]))
-                   for m in modes}
-        if not any(ids_ for ids_, _ in prompts.values()):
+                   for m in modes if m != AUTO}
+        if AUTO not in modes and not any(ids_ for ids_, _ in prompts.values()):
             continue
         image = data.sam_image(ct[z], d['windows'], hw, d.get('pixel_norm', 'imagenet')).to(dev)
         with amp():
             emb = M.embed(sam, image[None])
+            if AUTO in modes:
+                cls, logits = auto_slice(sam, emb, hw, lab[z].shape, dev)
+                if cls:
+                    best, arg = logits.max(0)
+                    preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
             for m, (cls, boxes) in prompts.items():
                 if not cls:
                     continue
-                logits = torch.cat([M.to_original(M.decode(sam, emb, b), hw, lab[z].shape) for b in boxes.to(dev).split(16)])
+                ids = torch.as_tensor(cls, device=dev)
+                logits = torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, lab[z].shape)
+                                    for b, c in zip(boxes.to(dev).split(16), ids.split(16))])
                 best, arg = logits.max(0)
                 preds[m][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
+    if AUTO in modes:
+        preds[AUTO] = largest_components(preds[AUTO])
     return preds
 
 
@@ -161,7 +214,7 @@ def main():
     f = cfg['federated']  # centralised runs get the same sites, so every model is scored on the same volumes
     site_of = sites['site_of'] if sites else assign_sites(subjects, f['client_key'], f['num_clients'], f['min_test'],
                                                           cfg['train']['seed'])[0]
-    per_site = sites is not None and not sites['aggregate']  # local-only runs keep one model per site
+    per_site = sites is not None and (not sites['aggregate'] or sites.get('personal'))  # one model per site
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     sam, amp = None, None
     if not a.pred_dir:

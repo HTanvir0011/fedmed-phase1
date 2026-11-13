@@ -1,0 +1,31 @@
+1608 training subjects, 178 validation subjects
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  63%|██████▎   | 199/314 [00:00<00:00, 1989.26it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2267.73it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site J: 1050 training scans, 117 validation scans
+step 2000: val dice pairs 0.8624, macro 0.8525 (best 0.8624, no gain 0/5)
+step 4000: val dice pairs 0.8716, macro 0.8594 (best 0.8716, no gain 0/5)
+step 6000: val dice pairs 0.8764, macro 0.8630 (best 0.8764, no gain 0/5)
+step 8000: val dice pairs 0.8810, macro 0.8691 (best 0.8810, no gain 0/5)
+step 10000: val dice pairs 0.8842, macro 0.8716 (best 0.8842, no gain 0/5)
+step 12000: val dice pairs 0.8863, macro 0.8739 (best 0.8863, no gain 0/5)
+step 14000: val dice pairs 0.8892, macro 0.8776 (best 0.8892, no gain 0/5)
+step 16000: val dice pairs 0.8902, macro 0.8783 (best 0.8902, no gain 0/5)
+step 18000: val dice pairs 0.8916, macro 0.8792 (best 0.8916, no gain 0/5)
+step 20000: val dice pairs 0.8924, macro 0.8813 (best 0.8924, no gain 1/5)
+step 22000: val dice pairs 0.8940, macro 0.8832 (best 0.8940, no gain 0/5)
+step 24000: val dice pairs 0.8945, macro 0.8830 (best 0.8945, no gain 1/5)
+step 26000: val dice pairs 0.8955, macro 0.8827 (best 0.8955, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/S1_local_s0/run to continue
+1608 training subjects, 178 validation subjects
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 243/314 [00:00<00:00, 2424.90it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2623.45it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site J: 1050 training scans, 117 validation scans
+resumed from /kaggle/working/results/S1_local_s0/run/sites_runs/J/state.pt at step 26254 (best 0.8955, resume 1)
+step 28000: val dice pairs 0.8961, macro 0.8853 (best 0.8961, no gain 1/5)
+step 30000: val dice pairs 0.8972, macro 0.8842 (best 0.8972, no gain 0/5)
+step 32000: val dice pairs 0.8981, macro 0.8854 (best 0.8981, no gain 1/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/S1_local_s0/run to continue

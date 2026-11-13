@@ -1,0 +1,26 @@
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  76%|███████▌  | 239/314 [00:00<00:00, 2376.37it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2674.76it/s]
+2 adapted modules; trainable 93,729,252 of 93,735,728 parameters; amp torch.float16
+step 2000: val dice pairs 0.8684, macro 0.8526 (best 0.8684, no gain 0/5)
+step 4000: val dice pairs 0.8763, macro 0.8607 (best 0.8763, no gain 0/5)
+step 6000: val dice pairs 0.8790, macro 0.8629 (best 0.8790, no gain 0/5)
+step 8000: val dice pairs 0.8822, macro 0.8652 (best 0.8822, no gain 0/5)
+step 10000: val dice pairs 0.8851, macro 0.8686 (best 0.8851, no gain 0/5)
+step 12000: val dice pairs 0.8890, macro 0.8720 (best 0.8890, no gain 0/5)
+step 14000: val dice pairs 0.8907, macro 0.8755 (best 0.8907, no gain 0/5)
+step 16000: val dice pairs 0.8913, macro 0.8747 (best 0.8913, no gain 1/5)
+step 18000: val dice pairs 0.8943, macro 0.8786 (best 0.8943, no gain 0/5)
+step 20000: val dice pairs 0.8948, macro 0.8787 (best 0.8948, no gain 1/5)
+step 22000: val dice pairs 0.8952, macro 0.8795 (best 0.8952, no gain 2/5)
+step 24000: val dice pairs 0.8967, macro 0.8804 (best 0.8967, no gain 0/5)
+step 26000: val dice pairs 0.8961, macro 0.8815 (best 0.8967, no gain 1/5)
+step 28000: val dice pairs 0.8976, macro 0.8828 (best 0.8976, no gain 2/5)
+step 30000: val dice pairs 0.9002, macro 0.8859 (best 0.9002, no gain 0/5)
+step 32000: val dice pairs 0.8983, macro 0.8825 (best 0.9002, no gain 1/5)
+step 34000: val dice pairs 0.9005, macro 0.8858 (best 0.9005, no gain 2/5)
+step 36000: val dice pairs 0.9011, macro 0.8863 (best 0.9011, no gain 3/5)
+step 38000: val dice pairs 0.9001, macro 0.8853 (best 0.9011, no gain 4/5)
+step 40000: val dice pairs 0.9028, macro 0.8880 (best 0.9028, no gain 0/5)
+step 42000: val dice pairs 0.9015, macro 0.8875 (best 0.9028, no gain 1/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/FT_full_s1/run to continue

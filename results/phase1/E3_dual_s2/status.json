@@ -1,14 +1,15 @@
 {
  "experiment": "E3_dual_s2",
- "steps": 61600,
- "best validation Dice": 0.8916,
- "trained": false,
+ "steps": 80000,
+ "best validation Dice": 0.8931,
+ "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
-  "fedmed-s001"
+  "fedmed-s001",
+  "fedmed-s002"
  ],
  "error": null
 }

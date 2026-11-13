@@ -1,0 +1,44 @@
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  61%|██████▏   | 193/314 [00:00<00:00, 1919.30it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2703.89it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+step 2000: val dice pairs 0.8499, macro 0.8352 (best 0.8499, no gain 0/5)
+step 4000: val dice pairs 0.8570, macro 0.8419 (best 0.8570, no gain 0/5)
+step 6000: val dice pairs 0.8620, macro 0.8452 (best 0.8620, no gain 0/5)
+step 8000: val dice pairs 0.8663, macro 0.8491 (best 0.8663, no gain 0/5)
+step 10000: val dice pairs 0.8692, macro 0.8521 (best 0.8692, no gain 0/5)
+step 12000: val dice pairs 0.8719, macro 0.8565 (best 0.8719, no gain 0/5)
+step 14000: val dice pairs 0.8715, macro 0.8547 (best 0.8719, no gain 1/5)
+step 16000: val dice pairs 0.8763, macro 0.8592 (best 0.8763, no gain 0/5)
+step 18000: val dice pairs 0.8777, macro 0.8614 (best 0.8777, no gain 0/5)
+step 20000: val dice pairs 0.8795, macro 0.8634 (best 0.8795, no gain 0/5)
+step 22000: val dice pairs 0.8800, macro 0.8622 (best 0.8800, no gain 1/5)
+step 24000: val dice pairs 0.8798, macro 0.8628 (best 0.8800, no gain 2/5)
+step 26000: val dice pairs 0.8828, macro 0.8673 (best 0.8828, no gain 0/5)
+step 28000: val dice pairs 0.8824, macro 0.8664 (best 0.8828, no gain 1/5)
+step 30000: val dice pairs 0.8836, macro 0.8689 (best 0.8836, no gain 2/5)
+step 32000: val dice pairs 0.8842, macro 0.8683 (best 0.8842, no gain 0/5)
+step 34000: val dice pairs 0.8837, macro 0.8683 (best 0.8842, no gain 1/5)
+step 36000: val dice pairs 0.8865, macro 0.8707 (best 0.8865, no gain 0/5)
+step 38000: val dice pairs 0.8868, macro 0.8719 (best 0.8868, no gain 1/5)
+step 40000: val dice pairs 0.8873, macro 0.8717 (best 0.8873, no gain 2/5)
+step 42000: val dice pairs 0.8872, macro 0.8715 (best 0.8873, no gain 3/5)
+step 44000: val dice pairs 0.8889, macro 0.8736 (best 0.8889, no gain 0/5)
+step 46000: val dice pairs 0.8888, macro 0.8727 (best 0.8889, no gain 1/5)
+step 48000: val dice pairs 0.8893, macro 0.8744 (best 0.8893, no gain 2/5)
+step 50000: val dice pairs 0.8893, macro 0.8737 (best 0.8893, no gain 3/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/E3_dual_s1/run to continue
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  93%|█████████▎| 291/314 [00:00<00:00, 2906.97it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 3095.98it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+resumed from /kaggle/working/results/E3_dual_s1/run/state.pt at step 50943 (best 0.8893, resume 1)
+step 52000: val dice pairs 0.8906, macro 0.8744 (best 0.8906, no gain 0/5)
+step 54000: val dice pairs 0.8907, macro 0.8765 (best 0.8907, no gain 1/5)
+step 56000: val dice pairs 0.8916, macro 0.8767 (best 0.8916, no gain 0/5)
+step 58000: val dice pairs 0.8905, macro 0.8749 (best 0.8916, no gain 1/5)
+step 60000: val dice pairs 0.8913, macro 0.8760 (best 0.8916, no gain 2/5)
+step 62000: val dice pairs 0.8919, macro 0.8776 (best 0.8919, no gain 3/5)
+step 64000: val dice pairs 0.8916, macro 0.8764 (best 0.8919, no gain 4/5)
+step 66000: val dice pairs 0.8924, macro 0.8774 (best 0.8924, no gain 5/5)
+{'steps': 66000, 'best_val': 0.892392965037263, 'hours': 13.393, 'resumes': 1, 'stopped': 'early', 'trainable_params': 1032192, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.43, 'lora': 'dual', 'rank': 8, 'mode': 'central'}

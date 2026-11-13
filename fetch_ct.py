@@ -11,7 +11,7 @@ import shutil
 import time
 from pathlib import Path
 
-from remotezip import RemoteZip
+from remotezip import RemoteIOError, RemoteZip
 
 URL = ('https://www.dropbox.com/scl/fi/vdk8n2yzdj3tuqvt4k0c2/Totalsegmentator_dataset_v300.zip'
        '?rlkey=cd05lnz5bxw0wm1ecd9eljhx6&dl=1')
@@ -34,8 +34,16 @@ def main():
             size = z.getinfo(name).file_size
             if not (dst.exists() and dst.stat().st_size == size):
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                with z.open(name) as src, open(dst, 'wb') as fh:
-                    shutil.copyfileobj(src, fh, 1 << 22)
+                for attempt in range(1, 9):  # the mirror answers 500 now and then, most often to many parallel readers
+                    try:
+                        with z.open(name) as src, open(dst, 'wb') as fh:
+                            shutil.copyfileobj(src, fh, 1 << 22)
+                        break
+                    except RemoteIOError as err:
+                        if attempt == 8:
+                            raise
+                        print(f'{name}: {err}; retry {attempt} in {30 * attempt} s', flush=True)
+                        time.sleep(30 * attempt)
             done += size
             if k % 25 == 0 or k == len(mine):
                 print(f'{k}/{len(mine)} {done / 1e9:.1f} GB {done / 1e6 / (time.time() - t0):.0f} MB/s', flush=True)

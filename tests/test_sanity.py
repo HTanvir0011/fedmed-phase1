@@ -3,6 +3,7 @@
     python -m pytest tests -q
 """
 import copy
+import fnmatch
 import csv
 import json
 import shutil
@@ -90,6 +91,50 @@ def test_forward_backward_shapes_loss_and_gradients():
     assert any(p.grad.abs().sum() > 0 for n, p in sam.named_parameters() if n.endswith('.A'))
 
 
+def test_class_tokens_and_decoder_lora_add_only_their_own_trainables():
+    sam, hits = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2), sam=tiny_sam())
+    dec = [m for m in sam.mask_decoder.modules() if isinstance(m, M.LoRALinear)]
+    assert len(dec) == 14  # Q and V of SAM's 7 decoder attentions (3 per two-way layer, plus the final one)
+    new = {n for n, p in sam.named_parameters() if p.requires_grad and not n.startswith('vision_encoder')}
+    assert new == {'class_tokens'} | {f'mask_decoder.{n}' for n, p in sam.mask_decoder.named_parameters() if 'lora' in n}
+    assert sam.class_tokens.shape == (6, 256)  # row 0 unused: class ids index it directly
+    assert sum(m.lora.A.numel() + m.lora.B.numel() for m in dec) == sum(2 * (m.base.in_features + m.base.out_features)
+                                                                         for m in dec)
+
+
+def test_class_token_decoding_with_and_without_boxes():
+    plain, _ = M.build_model(MCFG, sam=tiny_sam())
+    sam, _ = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2), sam=tiny_sam())
+    emb = torch.randn(1, 256, 64, 64)
+    boxes = torch.tensor([[100., 120, 400, 380], [float('nan')] * 4, [500., 500, 700, 800]])
+    classes = torch.tensor([1, 4, 2])
+    assert torch.equal(M.decode(plain, emb, boxes[[0]], classes[[0]]), M.decode(plain, emb, boxes[[0]]))  # no tokens: as before
+    out = M.decode(sam, emb, boxes, classes)
+    assert out.shape == (3, 256, 256) and torch.isfinite(out).all()
+    for k in range(3):  # prompts do not interact, whether or not their neighbours have a box
+        assert torch.allclose(out[k], M.decode(sam, emb, boxes[[k]], classes[[k]])[0], atol=1e-5)
+    assert not torch.allclose(out[1], M.decode(sam, emb, boxes[[1]], torch.tensor([3]))[0])  # the token matters
+    out.sum().backward()
+    used = sam.class_tokens.grad.abs().sum(1) > 0
+    assert used.tolist() == [False, True, True, False, True, False]  # only the prompted classes' tokens learn
+
+
+def test_partial_labels_and_prompt_kinds():
+    hu, lab = synthetic_slice()
+    rng = np.random.default_rng(0)
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), PCFG, rng, train=True, allowed={2})
+    assert s['classes'].tolist() == [2] and s['masks'].shape[0] == 1  # class 1 is not annotated here: no prompt, no target
+    assert data.make_sample(hu, lab, (1.0, 1.0), DCFG, PCFG, rng, train=True, allowed={5}) is None
+    loose = {1: (0, 0, 47, 39), 2: (20, 20, 40, 30)}  # in-plane crops of 3D boxes
+    for kind, check in [('none', lambda b: np.isnan(b).all()), ('loose', lambda b: b[0] == 0 and b[2] >= 1000),
+                        ('tight', lambda b: np.isfinite(b).all())]:
+        s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), dict(PCFG, mix={kind: 1.0}), rng, train=True,
+                             box3d=loose)
+        assert s['boxes'].shape == (2, 4) and check(s['boxes'][0].numpy()), kind
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), dict(PCFG, mix={'none': 1.0}), rng, train=False)
+    assert np.isfinite(s['boxes'].numpy()).all()  # validation and test prompts never use the training mix
+
+
 def test_boxes_prompts_and_geometry():
     hu, lab = synthetic_slice()
     boxes = data.class_boxes(lab)
@@ -115,6 +160,78 @@ def test_fedavg_is_factorwise_weighted_mean():
     assert torch.allclose(g['x.A'], torch.full((2, 2), 4.0)) and torch.allclose(g['x.B'], torch.full((3,), 0.75))
     with pytest.raises(AssertionError):
         fedavg([a, {'x.A': torch.ones(2, 2)}], [1, 1])
+
+
+def test_annotation_weights_make_partial_label_updates_unbiased():
+    from train import annotation_weights
+    w = annotation_weights({'A': {1, 2}, 'B': {2, 3}}, {'A': 1, 'B': 3}, 4)
+    pi = np.array([0, 0.25, 1.0, 0.75, 0])  # share of the data annotated for each class
+    effective = pi * w.numpy()  # what each class contributes to the aggregated update, per unit of its own gradient
+    assert np.allclose(effective[1:4], effective[1]) and effective[4] == 0 and w[0] == 0  # every annotated class alike
+    assert np.isclose((pi[1:4] * w.numpy()[1:4]).sum() / pi[1:4].sum(), 1)  # mean weight over annotated data is 1
+
+
+def test_label_aware_rows_average_each_class_over_its_annotators_only():
+    from train import label_aware_rows
+    old = torch.zeros(5, 2)
+    a, b = torch.full((5, 2), 1.0), torch.full((5, 2), 3.0)
+    out = label_aware_rows([a, b], old, {'A': {1, 2}, 'B': {2, 3}}, ['A', 'B'], [1, 3])
+    assert out[1].tolist() == [1, 1] and out[3].tolist() == [3, 3]  # one annotator: its token, undiluted
+    assert out[2].tolist() == [2.5, 2.5] and out[4].tolist() == [0, 0] and out[0].tolist() == [0, 0]
+
+
+def test_label_sets_resolve_patterns_and_groups(tmp_path):
+    from train import resolve_label_sets
+    names = ['background', 'rib_left_1', 'rib_right_1', 'liver', 'aorta']
+    spec = tmp_path / 'sets.yaml'
+    spec.write_text('groups:\n  bones: ["rib_*"]\nsites:\n  A: ["@bones", aorta]\n  B: ["*"]\n')
+    assert resolve_label_sets(str(spec), ['A', 'B'], names) == {'A': {1, 2, 4}, 'B': {1, 2, 3, 4}}
+    with pytest.raises(AssertionError):
+        resolve_label_sets({'A': ['liver']}, ['A', 'B'], names)  # every site needs a label set
+
+
+def test_frozen_factors_are_rebuilt_identically_and_not_trained():
+    torch.manual_seed(1)
+    a, _ = M.build_model(dict(MCFG, freeze=['*.B']), sam=tiny_sam())
+    torch.manual_seed(2)
+    b, _ = M.build_model(dict(MCFG, freeze=['*.B']), sam=tiny_sam())
+    fa, fb = dict(a.named_parameters()), dict(b.named_parameters())
+    frozen = [n for n in fa if n.endswith('.B')]
+    assert frozen and all(torch.equal(fa[n], fb[n]) and not fa[n].requires_grad for n in frozen)  # FFA-LoRA: shared B
+    assert all(p.requires_grad for n, p in fa.items() if n.endswith('.A'))
+
+
+def test_naive_baseline_trains_unannotated_classes_as_absent():
+    hu, lab = synthetic_slice()
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), PCFG, np.random.default_rng(0), train=True,
+                         allowed={1})
+    s = data.add_absent(s, [2])
+    assert s['classes'].tolist() == [1, 2] and s['masks'][1].sum() == 0 and torch.isnan(s['boxes'][1]).all()
+
+
+def test_label_set_files_cover_every_structure():
+    names_file = ROOT / 'data' / 'prepared' / 'classes.json'
+    if not names_file.exists():
+        pytest.skip('needs the prepared TotalSegmentator v3 data')
+    from train import resolve_label_sets
+    names = [n for n, i in sorted(json.loads(names_file.read_text()).items(), key=lambda kv: kv[1])]
+    import yaml
+    g = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'groups.yaml').read_text())
+    member = [[k for k, pats in g.items() if any(fnmatch.fnmatchcase(n, p) for p in pats)] for n in names[1:]]
+    assert all(len(m) == 1 for m in member)  # every structure in exactly one anatomical group
+    for f in ['sa_p1', 'sa_p2', 'sa_p3_rho25', 'sa_p3_rho50']:
+        sets = resolve_label_sets(str(ROOT / 'configs' / 'label_sets' / f'{f}.yaml'), ['J', 'other', 'unknown'], names)
+        assert set().union(*sets.values()) == set(range(1, len(names)))  # every structure annotated somewhere
+
+
+def test_largest_components_keep_one_blob_per_class():
+    from evaluate import largest_components
+    pred = np.zeros((4, 10, 10), np.uint8)
+    pred[0:3, 1:5, 1:5] = 2  # the organ
+    pred[3, 8, 8] = 2  # a stray detection of the same class
+    pred[1, 7:9, 1:3] = 3  # another class stays
+    out = largest_components(pred)
+    assert out[3, 8, 8] == 0 and (out == 2).sum() == 48 and (out == 3).sum() == 4
 
 
 def test_assign_sites_merges_small_sites_and_falls_back():
@@ -155,6 +272,37 @@ def write_sheared_nifti(path):
         struct.pack_into('<4f', hdr, off, *row)
     hdr[344:348] = b'n+1\0'
     path.write_bytes(bytes(hdr) + bytes(4) + np.zeros((6, 5, 4), '<i2').tobytes())
+
+
+def test_fetch_ct_retries_a_failed_read(tmp_path, monkeypatch):
+    import io
+    import fetch_ct
+    calls = []
+
+    class Zip:  # one CT; the mirror's first answer is a 500
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def namelist(self):
+            return ['Totalsegmentator_dataset_v300/s0001/ct.nii.gz']
+
+        def getinfo(self, name):
+            return type('Info', (), {'file_size': 4})()
+
+        def open(self, name):
+            calls.append(name)
+            if len(calls) == 1:
+                raise fetch_ct.RemoteIOError('500 Server Error')
+            return io.BytesIO(b'data')
+
+    monkeypatch.setattr(fetch_ct, 'RemoteZip', lambda url: Zip())
+    monkeypatch.setattr(fetch_ct.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(sys, 'argv', ['fetch_ct.py', '--part', '0', '--parts', '1', '--out', str(tmp_path)])
+    fetch_ct.main()
+    assert len(calls) == 2 and (tmp_path / 's0001' / 'ct.nii.gz').read_bytes() == b'data'
 
 
 def test_non_orthonormal_header_is_readable(tmp_path):
@@ -303,6 +451,41 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
     assert all((tmp_path / 'runs' / 'local' / 'sites' / f).exists() for f in ('A.pt', 'B.pt'))  # one model per site
     per_site = json.loads((tmp_path / 'runs' / 'local' / 'summary.json').read_text())['per_site']
     assert {s: v['steps'] for s, v in per_site.items()} == {'A': 2, 'B': 2}  # every site trains its own full budget
+    # partial labels: A annotates liver + aorta, B spleen + aorta; class tokens, prompt mix, label-aware aggregation,
+    # annotation reweighting and distillation from round 1 on
+    partial = [*common, 'model.class_tokens=3', 'model.decoder_lora_rank=2', 'prompt.mix={tight: 0.5, none: 0.5}',
+               'federated.label_sets={A: [liver, aorta], B: [spleen, aorta]}', 'federated.aggregate=label_aware',
+               'federated.reweight=true', 'federated.distill=0.5', 'federated.distill_after=0', 'federated.mu=0']
+    for mode in ('central', 'federated', 'local'):
+        run = tmp_path / 'runs' / f'partial_{mode}'
+        subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', mode, *partial], cwd=ROOT, check=True)
+        assert json.loads((run / 'summary.json').read_text())['steps'] >= 1
+    sites = json.loads((tmp_path / 'runs' / 'partial_federated' / 'sites.json').read_text())
+    assert sites['label_sets'] == {'A': [1, 2], 'B': [1, 3]}
+    log = [json.loads(x) for x in (tmp_path / 'runs' / 'partial_federated' / 'log.jsonl').read_text().splitlines()]
+    assert any('val_per_site' in r for r in log)  # each site validated on its own labels
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split',
+                    'test', '--prompts', 'auto', 'oracle', '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0'],
+                   cwd=ROOT, check=True)  # every class is scored at every site, also those its own site never labelled
+    auto = json.loads((tmp_path / 'runs' / 'partial_federated' / 'eval_test' / 'summary.json').read_text())['modes']
+    assert set(auto) == {'auto', 'oracle'} and auto['auto']['volumes'] == 1  # automatic: no reference box was used
+    # personalised federated LoRA (FedSA-LoRA style: up-factors A stay at each site) and the naive baseline
+    run = tmp_path / 'runs' / 'personal'
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *common, 'federated.mu=0',
+                    'federated.local=["*.A"]'], cwd=ROOT, check=True)
+    assert json.loads((run / 'sites.json').read_text())['personal'] and (run / 'sites' / 'A.pt').exists()
+    assert not torch.equal(*[torch.load(run / 'sites' / f'{c}.pt')['vision_encoder.layers.0.attn.qkv.lora_q.A']
+                             for c in 'AB'])  # each site its own A
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'oracle',
+                    '--max-volumes', '2', '--save-nifti', '0', '--overlays', '0'], cwd=ROOT, check=True)
+    run = tmp_path / 'runs' / 'naive'
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *partial,
+                    'federated.aggregate=fedavg', 'federated.reweight=false', 'federated.distill=0',
+                    'prompt.absent_per_slice=1'], cwd=ROOT, check=True)
+    assert json.loads((run / 'summary.json').read_text())['steps'] >= 1
+    assert subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'central'), '--split', 'test',
+                           '--prompts', 'auto', '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0'],
+                          cwd=ROOT).returncode != 0  # no class tokens: no automatic mode
     # pause at the deadline, then resume from state.pt with the same --out
     run = tmp_path / 'runs' / 'paused'
     subprocess.run([sys.executable, 'train.py', '--out', str(run), *common, 'train.max_steps=4', 'train.max_hours=1e-9'],
@@ -322,7 +505,10 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
     summary = json.loads((run / 'eval_test' / 'summary.json').read_text())['modes']
     assert set(summary) == {'oracle', 'shift20', 'box3d'}
     assert all(0 <= s['dice_pairs'] <= 1 and s['volumes'] == 1 for s in summary.values())
-    assert (tmp_path / 'runs' / 'results.csv').read_text().count('\n') == 5  # header + 1 local row + 3 central rows
+    with open(tmp_path / 'runs' / 'results.csv') as f:
+        modes = [(r['run'], r['mode']) for r in csv.DictReader(f)]
+    assert [m for r, m in modes if r == 'central'] == ['oracle', 'shift20', 'box3d'] and ('local', 'oracle') in modes
+    assert ('partial_federated', 'auto') in modes and ('personal', 'oracle') in modes  # one row per run and mode
     # an automatic method's label maps are scored with the same metrics: the references themselves score 1
     preds = tmp_path / 'preds'
     preds.mkdir()

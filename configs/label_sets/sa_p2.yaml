@@ -1,0 +1,6 @@
+# Scenario S-A, protocol P2: disjoint label sets (no structure annotated at two sites). Sites as in sa_p1.yaml.
+groups: groups.yaml
+sites:
+  J: ['@musculoskeletal', '@neuro']
+  unknown: ['@abdomen', '@abdominal_vessels']
+  other: ['@thorax', '@thoracic_vessels']

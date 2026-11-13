@@ -21,3 +21,102 @@
 11-08 08:38 jahidhashan10 fedmed-s002 COMPLETE nnUNet active
 11-08 08:38 jahidhashan10 fedmed-s003 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s003
 set FEDMED_ACCOUNTS=user1=token1;user2=token2
+2026-11-08 12:49:28 scheduler restarted on this PC (GitHub workflow disabled at the user's request)
+11-08 12:50 shadmanshahriarmahi fedmed-s002 COMPLETE E3_dual_s0 active
+11-08 12:50 shadmanshahriarmahi fedmed-s002 COMPLETE E3_dual_s1 active
+11-08 12:50 shadmanshahriarmahi fedmed-s003 ['E3_dual_s0', 'E3_dual_s1'] 5.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s003
+another scheduler is already running on this computer (results/phase1/scheduler.lock)
+2026-11-08 13:00:42 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10
+11-08 13:11 shadmanshahriarmahi fedmed-s002 output re-downloaded by hand (the scheduler's download failed): E3_dual_s0, E3_dual_s1 done; fedmed-s003 (a rerun from fedmed-s001 started by that failure) no longer owns any experiment
+11-08 13:22 shadmanshahriarmahi fedmed-s003 deleted with the user's approval (duplicate rerun of E3 from fedmed-s001); its GPU time is in the ledger
+2026-11-08 13:22:42 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10
+11-08 13:22 shadmanshahriarmahi fedmed-s004 ['S1_local_s0', 'E1_attn_s0'] 5.3 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s004
+11-08 19:38 finish_session('shadmanshahriarmahi',) failed; trying again next round
+Traceback (most recent call last):
+  File "C:\RR AA\kaggle_notebook.py", line 1012, in guarded
+    step(st, *args)
+    ~~~~^^^^^^^^^^^
+  File "C:\RR AA\kaggle_notebook.py", line 973, in finish_session
+    raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")
+RuntimeError: shadmanshahriarmahi/fedmed-s004: the output download is incomplete
+11-08 19:43 shadmanshahriarmahi fedmed-s004 COMPLETE S1_local_s0 active
+11-08 19:43 shadmanshahriarmahi fedmed-s004 COMPLETE E1_attn_s0 active
+11-08 19:44 sabikunnaharshorna fedmed-s002 COMPLETE E3_dual_s2 done
+11-08 19:44 sabikunnaharshorna fedmed-s002 COMPLETE S1_fedavg_s0 active
+11-08 19:45 jahidhashan10 fedmed-s003 COMPLETE nnUNet active
+11-08 19:45 sabikunnaharshorna fedmed-s003 ['S1_fedavg_s0', 'E2_mlp_s0'] 5.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s003
+11-08 19:45 jahidhashan10 fedmed-s004 ['nnUNet'] 3.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s004
+2026-11-08 21:00:21 3 accounts added (parveztohin, tanvirmdmh, tipusultanprince12; set up 20:21-20:58, all 1939 CTs on each); their GPU hours used this Kaggle week by another project (11.22, 2.36, 9.63 h, from Kaggle's quota API) put into gpu_log; scheduler restarted with 6 accounts
+2026-11-08 21:00:44 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12
+11-08 21:00 parveztohin fedmed-s001 ['E4_dual_r4_s0', 'E4_dual_r16_s0'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s001
+11-08 21:00 tanvirmdmh fedmed-s001 ['FT_pilot_lr1.0e-5', 'FT_pilot_lr3.0e-5'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s001
+11-08 21:00 tipusultanprince12 fedmed-s001 ['S1_fedavg_s1', 'S1_local_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-s001
+11-08 22:03 jahidhashan10 fedmed-s004 COMPLETE nnUNet active
+11-08 23:28 tanvirmdmh fedmed-s001 COMPLETE FT_pilot_lr1.0e-5 done
+11-08 23:28 tanvirmdmh fedmed-s001 COMPLETE FT_pilot_lr3.0e-5 done
+11-08 23:28 tanvirmdmh fedmed-s002 ['S1_fedavg_s2', 'S1_local_s2'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s002
+11-09 00:30 sabikunnaharshorna fedmed-s003 COMPLETE S1_fedavg_s0 active
+11-09 00:30 sabikunnaharshorna fedmed-s003 COMPLETE E2_mlp_s0 active
+11-09 07:56 tipusultanprince12 fedmed-s001 COMPLETE S1_fedavg_s1 active
+11-09 07:56 tipusultanprince12 fedmed-s001 COMPLETE S1_local_s1 active
+11-09 07:56 tipusultanprince12 fedmed-s002 ['S1_fedavg_s1', 'S1_local_s1'] 8.9 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-s002
+11-09 08:58 parveztohin fedmed-s001 COMPLETE E4_dual_r4_s0 active
+11-09 08:58 parveztohin fedmed-s001 COMPLETE E4_dual_r16_s0 active
+11-09 08:58 parveztohin fedmed-s002 ['E4_dual_r4_s0', 'E4_dual_r16_s0'] 6.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s002
+11-09 10:46 tanvirmdmh fedmed-s002 COMPLETE S1_fedavg_s2 active
+11-09 10:46 tanvirmdmh fedmed-s002 COMPLETE S1_local_s2 active
+11-09 10:46 tanvirmdmh fedmed-s003 ['S1_fedavg_s2', 'S1_local_s2'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s003
+11-09 13:56 parveztohin fedmed-s002 COMPLETE E4_dual_r4_s0 active
+11-09 13:56 parveztohin fedmed-s002 COMPLETE E4_dual_r16_s0 active
+11-09 15:48 tipusultanprince12 fedmed-s002 COMPLETE S1_fedavg_s1 active
+11-09 15:48 tipusultanprince12 fedmed-s002 COMPLETE S1_local_s1 active
+11-09 22:37 tanvirmdmh fedmed-s003 COMPLETE S1_fedavg_s2 done
+11-09 22:37 tanvirmdmh fedmed-s003 COMPLETE S1_local_s2 active
+2026-11-10 02:13:54 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12
+11-10 02:29 shadmanshahriarmahi fedmed-s005 ['S1_local_s0', 'E1_attn_s0'] 2.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s005
+11-10 02:29 sabikunnaharshorna fedmed-s004 ['E2_mlp_s0', 'E1_attn_s1'] 2.9 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s004
+11-10 02:34 parveztohin fedmed-s003 ['E2_mlp_s1', 'E4_dual_r4_s1'] 2.4 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s003
+11-10 02:39 tanvirmdmh fedmed-s004 ['S1_local_s2', 'E4_dual_r16_s1'] 3.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s004
+11-10 03:42 shadmanshahriarmahi fedmed-s005 COMPLETE S1_local_s0 active
+11-10 03:42 shadmanshahriarmahi fedmed-s005 COMPLETE E1_attn_s0 active
+11-10 03:58 parveztohin fedmed-s003 COMPLETE E2_mlp_s1 active
+11-10 03:58 parveztohin fedmed-s003 COMPLETE E4_dual_r4_s1 active
+11-10 04:24 sabikunnaharshorna fedmed-s004 COMPLETE E2_mlp_s0 active
+11-10 04:24 sabikunnaharshorna fedmed-s004 COMPLETE E1_attn_s1 active
+11-10 05:20 tanvirmdmh fedmed-s004 COMPLETE S1_local_s2 active
+11-10 05:20 tanvirmdmh fedmed-s004 COMPLETE E4_dual_r16_s1 active
+2026-11-10 21:30:48 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12
+2026-11-10 23:03:08 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-10 23:03 asirintisarsami fedmed-s001 ['E1_attn_s2', 'E2_mlp_s2'] 3.4 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-s001
+11-10 23:03 atikahamed55 fedmed-s001 ['E4_dual_r4_s2', 'E4_dual_r16_s2'] 10.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-s001
+11-10 23:03 tanvirhossin24231e14 fedmed-s001 ['FT_full_s0', 'FT_full_s1'] 8.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-s001
+2026-11-10 23:32:11 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-10 23:32 rashidhasina fedmed-s001 ['FT_full_s2'] 3.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-s001
+11-11 00:28 figemini carried over: nnUNet from jahidhashan10/fedmed-s004 (0.51 GB, version 1)
+11-11 00:28 figemini fedmed-s001 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-s001
+11-11 01:36 rashidhasina fedmed-s001 COMPLETE FT_full_s2 active
+11-11 02:13 asirintisarsami fedmed-s001 COMPLETE E1_attn_s2 active
+11-11 02:13 asirintisarsami fedmed-s001 COMPLETE E2_mlp_s2 active
+11-11 11:59 atikahamed55 fedmed-s001 COMPLETE E4_dual_r4_s2 active
+11-11 11:59 atikahamed55 fedmed-s001 COMPLETE E4_dual_r16_s2 active
+11-11 11:59 figemini fedmed-s001 COMPLETE nnUNet active
+11-11 12:21 tanvirhossin24231e14 fedmed-s001 COMPLETE FT_full_s0 active
+11-11 12:21 tanvirhossin24231e14 fedmed-s001 COMPLETE FT_full_s1 active
+11-11 12:46 ishtiaqueahmed354 carried over: nnUNet from figemini/fedmed-s001 (0.51 GB, version 1)
+11-11 12:46 ishtiaqueahmed354 fedmed-s001 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-s001
+2026-11-13 13:25:28 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-13 13:25 ishtiaqueahmed354 fedmed-s001 COMPLETE nnUNet active
+11-13 13:26 ishtiaqueahmed354 fedmed-s002 ['nnUNet'] 7.9 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-s002
+2026-11-13 14:47:43 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-13 17:55:16 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+a Kaggle token does not authenticate
+2026-11-13 19:12:32 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-13 20:12:33 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-13 20:23 ishtiaqueahmed354 fedmed-s002 COMPLETE nnUNet active
+2026-11-13 20:42:28 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-13 22:12:38 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-13 22:57:34 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-14 00:04:27 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-14 00:11:46 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-14 01:39:52 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+2026-11-14 01:41:03 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14

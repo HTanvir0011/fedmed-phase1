@@ -1,0 +1,2 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+TotalSeg,totalseg,109,0.8738,0.9242,0.8848 ± 0.1016,0.8652–0.9026,0.9118,0.9468,4.2,107,88,,,

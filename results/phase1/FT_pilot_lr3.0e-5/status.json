@@ -1,0 +1,14 @@
+{
+ "experiment": "FT_pilot_lr3.0e-5",
+ "steps": 6000,
+ "best validation Dice": 0.8797,
+ "trained": true,
+ "predicted": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s001"
+ ],
+ "error": null
+}

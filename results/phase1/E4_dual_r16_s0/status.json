@@ -1,0 +1,15 @@
+{
+ "experiment": "E4_dual_r16_s0",
+ "steps": 78000,
+ "best validation Dice": 0.8981,
+ "trained": true,
+ "predicted": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": false,
+ "sessions": [
+  "fedmed-s001",
+  "fedmed-s002"
+ ],
+ "error": null
+}
