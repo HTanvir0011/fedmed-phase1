@@ -3,7 +3,7 @@
   "shadmanshahriarmahi": {
    "next": 6,
    "running": null,
-   "cooldown": 1794600635.0585098,
+   "cooldown": 1794604357.6501005,
    "gpu_log": [
     [
      1793725860,
@@ -51,7 +51,7 @@
   "sabikunnaharshorna": {
    "next": 5,
    "running": null,
-   "cooldown": 1794600635.0618198,
+   "cooldown": 1794604357.6544926,
    "gpu_log": [
     [
      1794051480,
@@ -79,7 +79,7 @@
   "jahidhashan10": {
    "next": 5,
    "running": null,
-   "cooldown": 1794600635.065096,
+   "cooldown": 1794604357.6568944,
    "gpu_log": [
     [
      1794050580,
@@ -109,7 +109,7 @@
   "parveztohin": {
    "next": 4,
    "running": null,
-   "cooldown": 1794600635.0680733,
+   "cooldown": 1794604357.6591635,
    "gpu_log": [
     [
      1794009600,
@@ -134,7 +134,7 @@
   "tanvirmdmh": {
    "next": 5,
    "running": null,
-   "cooldown": 1794600635.0703387,
+   "cooldown": 1794604357.661359,
    "gpu_log": [
     [
      1794009600,
@@ -163,7 +163,7 @@
   "tipusultanprince12": {
    "next": 3,
    "running": null,
-   "cooldown": 1794600635.0729387,
+   "cooldown": 1794604357.6627417,
    "gpu_log": [
     [
      1794009600,
@@ -184,7 +184,7 @@
   "figemini": {
    "next": 2,
    "running": null,
-   "cooldown": 1794600635.0824206,
+   "cooldown": 1794604357.6691692,
    "nnunet_only_until": 1795219200,
    "kaggle_left": 1.6946233333333334,
    "nnunet_ready": true,
@@ -198,7 +198,7 @@
   "rashidhasina": {
    "next": 2,
    "running": null,
-   "cooldown": 1794600635.0853732,
+   "cooldown": 1794604357.6716082,
    "kaggle_left": 1.6165174999999998,
    "nnunet_ready": false,
    "gpu_log": [
@@ -211,7 +211,7 @@
   "ishtiaqueahmed354": {
    "next": 3,
    "running": null,
-   "cooldown": 1794600966.2224286,
+   "cooldown": 1794604660.2925704,
    "nnunet_only_until": 1794614400,
    "kaggle_left": 1.6203277777777778,
    "nnunet_ready": true,
@@ -229,7 +229,7 @@
   "asirintisarsami": {
    "next": 2,
    "running": null,
-   "cooldown": 1794600635.0761952,
+   "cooldown": 1794604357.664947,
    "kaggle_left": 1.6652930555555556,
    "nnunet_ready": false,
    "gpu_log": [
@@ -242,7 +242,7 @@
   "atikahamed55": {
    "next": 2,
    "running": null,
-   "cooldown": 1794600635.0794933,
+   "cooldown": 1794604357.667093,
    "kaggle_left": 1.648598611111111,
    "nnunet_ready": false,
    "gpu_log": [
@@ -255,7 +255,7 @@
   "tanvirhossin24231e14": {
    "next": 2,
    "running": null,
-   "cooldown": 1794600635.0880196,
+   "cooldown": 1794604357.6733,
    "kaggle_left": 1.5509859125,
    "nnunet_ready": false,
    "gpu_log": [
