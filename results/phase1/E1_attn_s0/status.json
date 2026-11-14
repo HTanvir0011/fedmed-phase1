@@ -1,15 +1,16 @@
 {
  "experiment": "E1_attn_s0",
- "steps": 32950,
- "best validation Dice": 0.8709,
- "trained": false,
+ "steps": 80000,
+ "best validation Dice": 0.884,
+ "trained": true,
  "predicted": false,
  "evaluated": false,
  "predictions": "",
  "done": false,
  "sessions": [
   "fedmed-s004",
-  "fedmed-s005"
+  "fedmed-s005",
+  "fedmed-s006"
  ],
  "error": null
 }

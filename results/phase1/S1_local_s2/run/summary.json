@@ -1,0 +1,38 @@
+{
+ "steps": 184000,
+ "best_val": 0.8844734337708001,
+ "hours": 28.102,
+ "resumes": 1,
+ "trainable_params": 1032192,
+ "per_site": {
+  "J": {
+   "site": "J",
+   "steps": 74000,
+   "best_val": 0.9071451384196071,
+   "hours": 11.713,
+   "resumes": 1,
+   "trainable_params": 1032192
+  },
+  "other": {
+   "site": "other",
+   "steps": 70000,
+   "best_val": 0.9113499845045778,
+   "hours": 10.714,
+   "resumes": 1,
+   "trainable_params": 1032192
+  },
+  "unknown": {
+   "site": "unknown",
+   "steps": 40000,
+   "best_val": 0.8349251783882157,
+   "hours": 5.675,
+   "resumes": 1,
+   "trainable_params": 1032192
+  }
+ },
+ "select_metric": "dice_pairs",
+ "peak_gpu_gb": 4.43,
+ "lora": "dual",
+ "rank": 8,
+ "mode": "local"
+}

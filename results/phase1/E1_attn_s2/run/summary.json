@@ -1,0 +1,13 @@
+{
+ "steps": 54000,
+ "best_val": 0.8759721101109704,
+ "hours": 9.415,
+ "resumes": 1,
+ "stopped": "early",
+ "trainable_params": 294912,
+ "select_metric": "dice_pairs",
+ "peak_gpu_gb": 4.06,
+ "lora": "attn",
+ "rank": 8,
+ "mode": "central"
+}

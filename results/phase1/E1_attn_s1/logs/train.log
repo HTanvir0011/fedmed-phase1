@@ -8,3 +8,43 @@ step 6000: val dice pairs 0.8488, macro 0.8336 (best 0.8488, no gain 0/5)
 step 8000: val dice pairs 0.8516, macro 0.8353 (best 0.8516, no gain 0/5)
 step 10000: val dice pairs 0.8536, macro 0.8381 (best 0.8536, no gain 0/5)
 paused at the deadline; run train.py again with --out /kaggle/working/results/E1_attn_s1/run to continue
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  90%|█████████ | 283/314 [00:00<00:00, 2821.55it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2865.75it/s]
+12 adapted modules; trainable 294,912 of 94,030,640 parameters; amp torch.float16
+resumed from /kaggle/working/results/E1_attn_s1/run/state.pt at step 11199 (best 0.8536, resume 1)
+step 12000: val dice pairs 0.8562, macro 0.8403 (best 0.8562, no gain 0/5)
+step 14000: val dice pairs 0.8584, macro 0.8425 (best 0.8584, no gain 0/5)
+step 16000: val dice pairs 0.8608, macro 0.8440 (best 0.8608, no gain 0/5)
+step 18000: val dice pairs 0.8628, macro 0.8457 (best 0.8628, no gain 0/5)
+step 20000: val dice pairs 0.8642, macro 0.8480 (best 0.8642, no gain 0/5)
+step 22000: val dice pairs 0.8653, macro 0.8479 (best 0.8653, no gain 0/5)
+step 24000: val dice pairs 0.8659, macro 0.8489 (best 0.8659, no gain 1/5)
+step 26000: val dice pairs 0.8674, macro 0.8505 (best 0.8674, no gain 0/5)
+step 28000: val dice pairs 0.8685, macro 0.8514 (best 0.8685, no gain 0/5)
+step 30000: val dice pairs 0.8697, macro 0.8536 (best 0.8697, no gain 0/5)
+step 32000: val dice pairs 0.8707, macro 0.8539 (best 0.8707, no gain 1/5)
+step 34000: val dice pairs 0.8706, macro 0.8545 (best 0.8707, no gain 2/5)
+step 36000: val dice pairs 0.8720, macro 0.8558 (best 0.8720, no gain 0/5)
+step 38000: val dice pairs 0.8729, macro 0.8566 (best 0.8729, no gain 1/5)
+step 40000: val dice pairs 0.8738, macro 0.8574 (best 0.8738, no gain 0/5)
+step 42000: val dice pairs 0.8744, macro 0.8580 (best 0.8744, no gain 1/5)
+step 44000: val dice pairs 0.8737, macro 0.8570 (best 0.8744, no gain 2/5)
+step 46000: val dice pairs 0.8749, macro 0.8586 (best 0.8749, no gain 0/5)
+step 48000: val dice pairs 0.8751, macro 0.8590 (best 0.8751, no gain 1/5)
+step 50000: val dice pairs 0.8774, macro 0.8615 (best 0.8774, no gain 0/5)
+step 52000: val dice pairs 0.8779, macro 0.8615 (best 0.8779, no gain 1/5)
+step 54000: val dice pairs 0.8778, macro 0.8616 (best 0.8779, no gain 2/5)
+step 56000: val dice pairs 0.8782, macro 0.8633 (best 0.8782, no gain 3/5)
+step 58000: val dice pairs 0.8781, macro 0.8618 (best 0.8782, no gain 4/5)
+step 60000: val dice pairs 0.8794, macro 0.8637 (best 0.8794, no gain 0/5)
+step 62000: val dice pairs 0.8794, macro 0.8632 (best 0.8794, no gain 1/5)
+step 64000: val dice pairs 0.8794, macro 0.8637 (best 0.8794, no gain 2/5)
+step 66000: val dice pairs 0.8795, macro 0.8634 (best 0.8795, no gain 3/5)
+step 68000: val dice pairs 0.8803, macro 0.8647 (best 0.8803, no gain 4/5)
+step 70000: val dice pairs 0.8808, macro 0.8645 (best 0.8808, no gain 0/5)
+step 72000: val dice pairs 0.8811, macro 0.8646 (best 0.8811, no gain 1/5)
+step 74000: val dice pairs 0.8812, macro 0.8653 (best 0.8812, no gain 2/5)
+step 76000: val dice pairs 0.8807, macro 0.8662 (best 0.8812, no gain 3/5)
+step 78000: val dice pairs 0.8824, macro 0.8667 (best 0.8824, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/E1_attn_s1/run to continue

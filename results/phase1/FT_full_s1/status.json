@@ -1,14 +1,15 @@
 {
  "experiment": "FT_full_s1",
- "steps": 42050,
- "best validation Dice": 0.9028,
- "trained": false,
+ "steps": 50000,
+ "best validation Dice": 0.9038,
+ "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
-  "fedmed-s001"
+  "fedmed-s001",
+  "fedmed-s002"
  ],
  "error": null
 }
