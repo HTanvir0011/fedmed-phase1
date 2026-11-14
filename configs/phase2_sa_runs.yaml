@@ -10,6 +10,8 @@ common:
   - federated.label_sets=configs/label_sets/sa_p1.yaml
 seeds: [0, 1, 2]
 eval_prompts: [auto, oracle, box3d]
+main_after: [SA_central_pilot, SA_fedavg_pilot, SA_fedclasp_pilot]  # main runs start once these pilots finished cleanly
+main_eval_hours: 9.0  # automatic + oracle + 3D-box evaluation of all 109 test scans (to be measured on the pilots)
 arms:
   SA_local: {mode: local, sets: []}                                      # every site alone, own labels
   SA_central: {mode: central, sets: []}                                  # pooled scans, each with its own site's labels

@@ -108,11 +108,17 @@ for _name, _arm in _plan['pilots'].items():
     _add(_name, f'Phase 2 pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-A, validation scans only',
          mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], 'train.seed=0'], phase=2,
          eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '60'], eval_hours=4.0)
+_main = [f'{a}_s{s}' for s in _plan.get('seeds', []) for a in _plan.get('arms', {})]  # seed 0 of every arm first
+for _name in _main:
+    _arm, _seed = _plan['arms'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-A main: {_name}', _name.replace('_', ' '), 'FedCLASP main comparison, scenario S-A, test scans',
+         mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], f'train.seed={_seed}'], phase=2,
+         eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'], after=_plan['main_after'])
 PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'MedSAM', 'TotalSeg', 'S1_fedavg_s0', 'S1_local_s0',
             'E1_attn_s0', 'E2_mlp_s0', 'E4_dual_r4_s0', 'E4_dual_r16_s0', *[f'FT_pilot_lr{x}' for x in FT_LRS],
             'S1_fedavg_s1', 'S1_local_s1', 'S1_fedavg_s2', 'S1_local_s2', 'E1_attn_s1', 'E2_mlp_s1', 'E4_dual_r4_s1',
             'E4_dual_r16_s1', 'E1_attn_s2', 'E2_mlp_s2', 'E4_dual_r4_s2', 'E4_dual_r16_s2', 'FT_full_s0', 'FT_full_s1',
-            'FT_full_s2', *_plan['pilots']]
+            'FT_full_s2', *_plan['pilots'], *_main]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 

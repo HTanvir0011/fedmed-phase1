@@ -82,7 +82,7 @@ def test_an_account_kept_for_nnunet_runs_nothing_else(tmp_path, monkeypatch):
 
 def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
-    pilots = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2]
+    pilots = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' in e]
     assert pilots and all('--split' in kn.EXPS[e]['eval_args'] and 'val' in kn.EXPS[e]['eval_args'] for e in pilots)
     st = state('A')
     for e, x in st['exps'].items():
@@ -98,6 +98,24 @@ def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
     assert not kn.needs_code(st, 'C', NOW)  # C's quota is kept for nnU-Net
     st['accounts']['A']['code'] = kn.CODE_VERSION
     assert set(kn.pick(st, 'A', now=NOW)) == set(pilots[:2]) and not kn.needs_code(st, 'A', NOW)
+
+
+def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e]
+    assert len(main) == 33 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']
+    assert '--split' not in kn.EXPS[main[0]]['eval_args']  # test scans: the default split
+    st = state('A')
+    for e, x in st['exps'].items():
+        if e in kn._plan['main_after']:
+            x.update(status='active', account='B')  # the key pilots still run elsewhere
+        elif e not in main:
+            x['status'] = 'done'
+    st['accounts']['A']['code'] = kn.CODE_VERSION
+    assert kn.pick(st, 'A', now=NOW) == {}  # nothing may start before the key pilots finished
+    for e in kn._plan['main_after']:
+        st['exps'][e]['status'] = 'done'
+    assert list(kn.pick(st, 'A', now=NOW)) == main[:2]  # now the main runs start, seed 0 first
 
 
 def test_a_failed_code_update_never_blocks_phase1(tmp_path, monkeypatch):
