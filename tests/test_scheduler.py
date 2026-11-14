@@ -238,9 +238,10 @@ def test_restore_cell_unpacks_a_carried_over_state_and_checks_its_origin(tmp_pat
               {'results/nnUNet/status.json': json.dumps({'sessions': ['fedmed-s001', 'fedmed-s002']}),
                'results/nnUNet/carried_from.txt': 'A/fedmed-s002', f'{fold}/checkpoint_latest.pth': 'weights',
                'results/nnUNet/logs/train.log': 'Epoch 85\nEpoch 86\n'})
-    e3 = tmp_path / 'input/notebooks/B/fedmed-s004/results/E3_dual_s0'
-    (e3 / 'run').mkdir(parents=True)
-    (e3 / 'status.json').write_text(json.dumps({'sessions': ['fedmed-s004']}))
+    for s in ('fedmed-s003', 'fedmed-s004'):  # s003 is attached for another experiment and holds an older E3 state
+        e3 = tmp_path / f'input/notebooks/B/{s}/results/E3_dual_s0'
+        (e3 / 'run').mkdir(parents=True)
+        (e3 / 'status.json').write_text(json.dumps({'sessions': ['fedmed-s003', s][:2 if s == 'fedmed-s004' else 1]}))
     exps = {'nnUNet': dict(kind='nnunet', expect='A/fedmed-s002'), 'E3_dual_s0': dict(kind='train', expect='fedmed-s004')}
     rows = restore(tmp_path, exps)
     assert Path(rows['nnUNet']['restored from']) == Path('datasets/B/fedmed-state') and rows['nnUNet']['steps'] == '86'

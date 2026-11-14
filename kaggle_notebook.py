@@ -264,10 +264,13 @@ optimiser state, early-stopping counters, logs and any finished evaluation. A st
 (nnU-Net continuing in another Kaggle account, or a session that ended in an error) comes as a copy in the dataset
 `fedmed-state` instead."""),
     ('code', r"""def previous(e):
+    # the expected session's output first: an older attached session (another experiment's last one) may hold an
+    # older state of the same experiment, and it sorts first
+    want = (EXPS[e].get('expect') or '').split('/')[-1]
     for d in range(1, 6):
         hits = [h for h in sorted(INPUT.glob('*/' * d + f'results/{e}')) if h.is_dir()]
         if hits:
-            return hits[0]
+            return next((h for h in hits if want and want in h.parts), hits[0])
 
 
 def state_of(e):
