@@ -27,3 +27,17 @@ pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
   SA_fedavg_pilot: {mode: federated, sets: [train.max_steps=20000]}
   SA_fedclasp_pilot: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
                                               federated.reweight=true, federated.distill=0.5]}
+  # added 14 Nov to use idle quota: FedCLASP's parts one at a time, the naive failure and the local bound
+  SA_menu_pilot: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware]}
+  SA_condist_pilot: {mode: federated, sets: [train.max_steps=20000, federated.distill=0.5]}
+  SA_naive_pilot: {mode: federated, sets: [train.max_steps=20000, prompt.absent_per_slice=4]}
+  SA_local_pilot: {mode: local, sets: [train.max_steps=7000]}  # per site: 3 x 7,000 ~ the 20,000 steps of the others
+  # added 14 Nov to fill free GPUs: the distillation weight, and protocol P2 (no structure annotated at two sites)
+  SA_fedclasp_kd025_pilot: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                                    federated.reweight=true, federated.distill=0.25]}
+  SA_fedclasp_kd1_pilot: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                                  federated.reweight=true, federated.distill=1.0]}
+  SA_fedclasp_p2_pilot: {mode: federated, sets: [train.max_steps=20000, federated.label_sets=configs/label_sets/sa_p2.yaml,
+                                                 federated.aggregate=label_aware, federated.reweight=true,
+                                                 federated.distill=0.5]}
+  SA_fedavg_p2_pilot: {mode: federated, sets: [train.max_steps=20000, federated.label_sets=configs/label_sets/sa_p2.yaml]}

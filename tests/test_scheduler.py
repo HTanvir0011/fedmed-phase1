@@ -90,14 +90,30 @@ def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
             x['status'] = 'done'
     st['exps']['E3_dual_s0'].update(status='active', account='B')  # B still runs a Phase 1 experiment
     assert kn.pick(st, 'A', now=NOW) == {} and kn.needs_code(st, 'A', NOW)  # A is idle but holds old code
-    assert not kn.needs_code(st, 'B', NOW)  # Phase 1 runs keep the code they started with
+    assert kn.pick(st, 'B', now=NOW) == {'E3_dual_s0': 0}  # old code: B's free GPU cannot take Phase 2 ...
+    assert kn.needs_code(st, 'B', NOW)  # ... so B gets today's code first, its Phase 1 run continues on it
+    st['accounts']['B']['code'] = kn.CODE_VERSION
+    assert kn.pick(st, 'B', now=NOW) == {'E3_dual_s0': 0, pilots[0]: 1}  # both GPUs busy
     st['accounts']['C']['nnunet_only_until'] = NOW + H
     assert not kn.needs_code(st, 'C', NOW)  # C's quota is kept for nnU-Net
     st['accounts']['A']['code'] = kn.CODE_VERSION
     assert set(kn.pick(st, 'A', now=NOW)) == set(pilots[:2]) and not kn.needs_code(st, 'A', NOW)
-    st['exps']['E3_dual_s0']['status'] = 'done'
-    st['accounts']['B']['code'] = 'old'
-    assert set(kn.pick(st, 'B', now=NOW)) == set() and kn.needs_code(st, 'B', NOW)  # now B may be updated
+
+
+def test_a_failed_code_update_never_blocks_phase1(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    st = state('A')
+    for e, x in st['exps'].items():
+        if kn.EXPS[e]['phase'] == 1:
+            x['status'] = 'done'
+    st['exps']['E3_dual_s0'].update(status='active', account='B', kernel='fedmed-s001')
+    st['accounts']['B']['kaggle_left'] = 30.0
+    monkeypatch.setattr(kn, 'update_code', lambda *a: (_ for _ in ()).throw(RuntimeError('push failed')))
+    pushed = []
+    monkeypatch.setattr(kn, 'write_job', lambda user, slug, exps, *a, **k: pushed.append(list(exps)) or tmp_path)
+    monkeypatch.setattr(kn, 'kg', lambda *a, **k: 'Kernel version 1 successfully pushed')
+    assert kn.start_session(st, 'B', 'b', {'A': 'a', 'B': 'b', 'C': 'c'})
+    assert pushed == [['E3_dual_s0']]  # the Phase 1 run started anyway; Phase 2 waits for the code
 
 
 def test_phase2_notebooks_evaluate_on_validation_with_their_own_prompts(tmp_path, monkeypatch):

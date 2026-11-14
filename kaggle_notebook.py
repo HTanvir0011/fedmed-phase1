@@ -831,12 +831,12 @@ CODE_VERSION = code_version()
 
 
 def needs_code(st, user, now=None):
-    """Whether this account should get today's code now: Phase 2 work waits, the account runs no experiment of its own
-    (Phase 1 runs keep the code they started with) and its quota is not kept for nnU-Net."""
+    """Whether this account should get today's code before its next session: Phase 2 work waits (so a free GPU can take
+    it) and its quota is not kept for nnU-Net. Phase 1 runs may continue on it: with the default config the new code
+    computes exactly what the old one did (checked by the tests)."""
     now = now or time.time()
     acc = st['accounts'].get(user, {})
     return (acc.get('code') != CODE_VERSION and now >= acc.get('nnunet_only_until', 0)
-            and not any(x['account'] == user and x['status'] == 'active' for x in st['exps'].values())
             and any(EXPS[e]['phase'] == 2 and st['exps'][e]['status'] == 'pending' for e in PRIORITY))
 
 
@@ -1015,10 +1015,12 @@ def start_session(st, user, token, toks=None):
     if not hours:
         acc['cooldown'] = quota_recheck(time.time())  # quota used up: look again soon, and right at the weekly reset
         return False
+    if needs_code(st, user):  # Phase 2 waits: today's code first, so either GPU of this session can take it
+        try:
+            update_code(st, user, token)
+        except Exception as err:  # never block this account's Phase 1 work: Phase 2 just waits for the next try
+            print(time.strftime('%m-%d %H:%M'), user, f'code update failed, Phase 2 waits: {err}', flush=True)
     gpu_of = pick(st, user, token, hours, users=toks)
-    if not gpu_of and needs_code(st, user):  # idle, Phase 2 waits: bring this account's code up to date first
-        update_code(st, user, token)
-        gpu_of = pick(st, user, token, hours, users=toks)
     if not gpu_of:
         return False
     slug = f"fedmed-s{acc['next']:03d}"
