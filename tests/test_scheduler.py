@@ -50,6 +50,27 @@ def state(home):
     return st
 
 
+def test_a_paused_run_moves_only_when_its_own_account_cannot_continue_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)  # no pulled status.json: the next stage is training
+    st = state('A')
+    for x in st['exps'].values():
+        x['status'] = 'done'
+    e = 'SA_fedclasp_s0'  # paused at the end of a short session on B
+    st['exps'][e].update(status='active', account='B', kernel='fedmed-s009', kernel_user='B', sessions=1)
+    for u in 'AB':
+        st['accounts'][u].update(code=kn.CODE_VERSION, kaggle_left=20.0)
+    assert kn.pick(st, 'A', now=NOW) == {} and kn.pick(st, 'B', now=NOW) == {e: 0}  # B can go on: it stays there
+    st['accounts']['B']['kaggle_left'] = 0.4  # B's quota is used up (16 Nov: twelve main runs paused like this)
+    assert kn.pick(st, 'A', now=NOW) == {e: 0}  # A takes it over; start_session carries its state from B
+    st['accounts']['A']['code'] = 'old'
+    assert kn.pick(st, 'A', now=NOW) == {}  # a Phase 2 run moves only to an account holding today's code
+    st['accounts']['A']['code'] = kn.CODE_VERSION
+    st['accounts']['B'].update(kaggle_left=20.0, running={'kernel': 'fedmed-s010', 'exps': ['E3_dual_s0'], 'pushed': NOW})
+    assert kn.pick(st, 'A', now=NOW) == {e: 0}  # B busy with another session: A takes it too
+    st['accounts']['B']['running']['exps'] = [e]
+    assert kn.pick(st, 'A', now=NOW) == {}  # running already: never twice
+
+
 def test_nnunet_continues_at_home_and_moves_only_when_home_cannot_run_it(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)  # no pulled status.json: every next stage is short
     st = state('A')

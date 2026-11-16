@@ -965,7 +965,10 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     """Experiments for this account's next session of `hours`. nnU-Net, the longest chain of sessions, comes first and
     takes a whole session: it continues in the account that holds its state whenever that account can run it, and
     otherwise moves to this account if this one holds its preprocessed data. Then this account's unfinished experiments
-    (their state lives here), then waiting ones by priority; two per GPU for evaluation-only experiments, one otherwise.
+    (their state lives here), then unfinished ones whose own account cannot continue them now (too little quota left
+    for their next stage, or busy with another session: start_session carries their state here; on 16 Nov twelve main
+    runs paused in short sessions would otherwise have waited days for the weekly reset), then waiting ones by
+    priority; two per GPU for evaluation-only experiments, one otherwise.
     users: the accounts the scheduler runs (an account outside them cannot run nnU-Net)."""
     now = now or time.time()
     nn, home = st['exps']['nnUNet'], nnunet_home(st)
@@ -983,11 +986,19 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     mine = [e for e in PRIORITY if fits(e) and st['exps'][e]['account'] == user and st['exps'][e]['status'] == 'active']
     ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and EXPS[e]['account'] in (None, user)
     current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
+
+    def stranded(e):
+        x = st['exps'][e]
+        home = st['accounts'].get(x.get('kernel_user') or x['account'])
+        return (x['status'] == 'active' and x['account'] != user and e not in running and EXPS[e]['account'] in (None, user)
+                and (EXPS[e]['phase'] == 1 or current)
+                and (home is None or bool(home.get('running')) or session_hours(home, now) < session_need(e)))
+    moved = [e for e in PRIORITY if fits(e) and stranded(e)]
     free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)
             and (EXPS[e]['phase'] == 1 or current) and not st['exps'][e].get('hold')  # hold: set by hand, waits for a review
             and hours >= EXPS[e].get('min_hours', 0)]
     chosen, gpus = [], [[], []]
-    for e in mine + free:
+    for e in mine + moved + free:
         for g in gpus:
             if not g or (len(g) == 1 and g[0] in EVAL_ONLY and e in EVAL_ONLY):
                 g.append(e)
