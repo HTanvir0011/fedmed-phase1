@@ -1,0 +1,4 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA_fedavg_pilot,auto,60,0.0123,0.0146,0.0173 ± 0.0214,0.0128–0.0228,0.0147,0.0131,202.48,0,3284,1085952,3.997,20100
+SA_fedavg_pilot,oracle,60,0.8336,0.9226,0.8335 ± 0.0573,0.8187–0.8473,0.8479,0.8969,4.01,3,0,1085952,3.997,20100
+SA_fedavg_pilot,box3d,60,0.6036,0.6822,0.6285 ± 0.0820,0.6086–0.6497,0.5411,0.5772,20.22,2,0,1085952,3.997,20100

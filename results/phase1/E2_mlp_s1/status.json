@@ -1,14 +1,16 @@
 {
  "experiment": "E2_mlp_s1",
- "steps": 6700,
- "best validation Dice": 0.8607,
- "trained": false,
+ "steps": 64000,
+ "best validation Dice": 0.8897,
+ "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
-  "fedmed-s003"
+  "fedmed-s003",
+  "fedmed-s005",
+  "fedmed-s006"
  ],
  "error": null
 }

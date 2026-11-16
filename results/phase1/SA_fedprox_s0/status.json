@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_fedprox_s0",
+ "steps": 12850,
+ "best validation Dice": 0.8378,
+ "trained": false,
+ "predicted": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": false,
+ "sessions": [
+  "fedmed-s009"
+ ],
+ "error": null
+}

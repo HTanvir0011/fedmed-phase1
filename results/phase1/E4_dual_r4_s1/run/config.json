@@ -53,7 +53,7 @@
   "select_metric": "dice_pairs",
   "patience": 5,
   "min_delta": 0.001,
-  "deadline": 1794261226
+  "deadline": 1794720771
  },
  "federated": {
   "client_key": "institute",

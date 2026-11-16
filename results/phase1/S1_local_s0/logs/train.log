@@ -77,3 +77,70 @@ step 30000: val dice pairs 0.9011, macro 0.8944 (best 0.9011, no gain 0/5)
 step 32000: val dice pairs 0.9025, macro 0.8954 (best 0.9025, no gain 0/5)
 step 34000: val dice pairs 0.9032, macro 0.8970 (best 0.9032, no gain 1/5)
 paused at the deadline; run train.py again with --out /kaggle/working/results/S1_local_s0/run to continue
+1608 training subjects, 178 validation subjects
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  84%|████████▍ | 263/314 [00:00<00:00, 2613.48it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 3014.92it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site other: 311 training scans, 34 validation scans
+resumed from /kaggle/working/results/S1_local_s0/run/sites_runs/other/state.pt at step 34956 (best 0.9032, resume 1)
+step 36000: val dice pairs 0.9044, macro 0.8977 (best 0.9044, no gain 0/5)
+step 38000: val dice pairs 0.9038, macro 0.8973 (best 0.9044, no gain 1/5)
+step 40000: val dice pairs 0.9042, macro 0.8971 (best 0.9044, no gain 2/5)
+step 42000: val dice pairs 0.9058, macro 0.8989 (best 0.9058, no gain 0/5)
+step 44000: val dice pairs 0.9049, macro 0.8989 (best 0.9058, no gain 1/5)
+step 46000: val dice pairs 0.9064, macro 0.9000 (best 0.9064, no gain 2/5)
+step 48000: val dice pairs 0.9060, macro 0.8992 (best 0.9064, no gain 3/5)
+step 50000: val dice pairs 0.9073, macro 0.9009 (best 0.9073, no gain 0/5)
+step 52000: val dice pairs 0.9079, macro 0.9014 (best 0.9079, no gain 1/5)
+step 54000: val dice pairs 0.9077, macro 0.9019 (best 0.9079, no gain 2/5)
+step 56000: val dice pairs 0.9077, macro 0.9016 (best 0.9079, no gain 3/5)
+step 58000: val dice pairs 0.9087, macro 0.9029 (best 0.9087, no gain 0/5)
+step 60000: val dice pairs 0.9092, macro 0.9036 (best 0.9092, no gain 1/5)
+step 62000: val dice pairs 0.9106, macro 0.9051 (best 0.9106, no gain 0/5)
+step 64000: val dice pairs 0.9099, macro 0.9042 (best 0.9106, no gain 1/5)
+step 66000: val dice pairs 0.9100, macro 0.9051 (best 0.9106, no gain 2/5)
+step 68000: val dice pairs 0.9096, macro 0.9031 (best 0.9106, no gain 3/5)
+step 70000: val dice pairs 0.9116, macro 0.9059 (best 0.9116, no gain 4/5)
+step 72000: val dice pairs 0.9115, macro 0.9057 (best 0.9116, no gain 5/5)
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  81%|████████  | 253/314 [00:00<00:00, 2526.41it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2573.00it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site unknown: 247 training scans, 27 validation scans
+step 2000: val dice pairs 0.7956, macro 0.7739 (best 0.7956, no gain 0/5)
+step 4000: val dice pairs 0.8031, macro 0.7835 (best 0.8031, no gain 0/5)
+step 6000: val dice pairs 0.8091, macro 0.7844 (best 0.8091, no gain 0/5)
+step 8000: val dice pairs 0.8162, macro 0.7950 (best 0.8162, no gain 0/5)
+step 10000: val dice pairs 0.8176, macro 0.7965 (best 0.8176, no gain 0/5)
+step 12000: val dice pairs 0.8188, macro 0.7981 (best 0.8188, no gain 0/5)
+step 14000: val dice pairs 0.8200, macro 0.7980 (best 0.8200, no gain 0/5)
+step 16000: val dice pairs 0.8221, macro 0.7988 (best 0.8221, no gain 0/5)
+step 18000: val dice pairs 0.8216, macro 0.8006 (best 0.8221, no gain 1/5)
+step 20000: val dice pairs 0.8244, macro 0.7993 (best 0.8244, no gain 0/5)
+step 22000: val dice pairs 0.8237, macro 0.8008 (best 0.8244, no gain 1/5)
+step 24000: val dice pairs 0.8272, macro 0.8030 (best 0.8272, no gain 0/5)
+step 26000: val dice pairs 0.8277, macro 0.8050 (best 0.8277, no gain 1/5)
+step 28000: val dice pairs 0.8255, macro 0.8017 (best 0.8277, no gain 2/5)
+step 30000: val dice pairs 0.8283, macro 0.8059 (best 0.8283, no gain 0/5)
+step 32000: val dice pairs 0.8304, macro 0.8082 (best 0.8304, no gain 0/5)
+step 34000: val dice pairs 0.8290, macro 0.8084 (best 0.8304, no gain 1/5)
+step 36000: val dice pairs 0.8326, macro 0.8082 (best 0.8326, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/S1_local_s0/run to continue
+1608 training subjects, 178 validation subjects
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  86%|████████▋ | 271/314 [00:00<00:00, 2706.51it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2806.89it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site unknown: 247 training scans, 27 validation scans
+resumed from /kaggle/working/results/S1_local_s0/run/sites_runs/unknown/state.pt at step 37267 (best 0.8326, resume 1)
+step 38000: val dice pairs 0.8323, macro 0.8101 (best 0.8326, no gain 1/5)
+step 40000: val dice pairs 0.8334, macro 0.8107 (best 0.8334, no gain 2/5)
+step 42000: val dice pairs 0.8300, macro 0.8041 (best 0.8334, no gain 3/5)
+step 44000: val dice pairs 0.8314, macro 0.8043 (best 0.8334, no gain 4/5)
+step 46000: val dice pairs 0.8339, macro 0.8102 (best 0.8339, no gain 0/5)
+step 48000: val dice pairs 0.8327, macro 0.8075 (best 0.8339, no gain 1/5)
+step 50000: val dice pairs 0.8351, macro 0.8125 (best 0.8351, no gain 0/5)
+step 52000: val dice pairs 0.8341, macro 0.8084 (best 0.8351, no gain 1/5)
+step 54000: val dice pairs 0.8314, macro 0.8049 (best 0.8351, no gain 2/5)
+step 56000: val dice pairs 0.8351, macro 0.8110 (best 0.8351, no gain 3/5)
+step 58000: val dice pairs 0.8330, macro 0.8105 (best 0.8351, no gain 4/5)
+step 60000: val dice pairs 0.8346, macro 0.8104 (best 0.8351, no gain 5/5)
+{'steps': 204000, 'best_val': 0.88435403008808, 'hours': 30.028, 'resumes': 2, 'trainable_params': 1032192, 'per_site': {'J': {'site': 'J', 'steps': 72000, 'best_val': 0.906390560844673, 'hours': 11.158, 'resumes': 2, 'trainable_params': 1032192}, 'other': {'site': 'other', 'steps': 72000, 'best_val': 0.9115741465198295, 'hours': 10.364, 'resumes': 1, 'trainable_params': 1032192}, 'unknown': {'site': 'unknown', 'steps': 60000, 'best_val': 0.8350973828997377, 'hours': 8.506, 'resumes': 1, 'trainable_params': 1032192}}, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.43, 'lora': 'dual', 'rank': 8, 'mode': 'local'}

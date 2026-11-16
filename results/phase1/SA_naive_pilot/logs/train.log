@@ -1,0 +1,17 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  67%|██████▋   | 210/314 [00:00<00:00, 2096.55it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2751.78it/s]
+44 adapted modules; trainable 1,085,952 of 94,821,680 parameters; amp torch.float16
+step 2100: val dice pairs 0.8231, macro 0.8064 (best 0.8231, no gain 0/5)
+step 4200: val dice pairs 0.8330, macro 0.8129 (best 0.8330, no gain 0/5)
+step 6000: val dice pairs 0.8369, macro 0.8153 (best 0.8369, no gain 0/5)
+step 8100: val dice pairs 0.8406, macro 0.8211 (best 0.8406, no gain 0/5)
+step 10200: val dice pairs 0.8463, macro 0.8207 (best 0.8463, no gain 0/5)
+step 12000: val dice pairs 0.8486, macro 0.8246 (best 0.8486, no gain 0/5)
+step 14100: val dice pairs 0.8522, macro 0.8318 (best 0.8522, no gain 0/5)
+step 16200: val dice pairs 0.8533, macro 0.8302 (best 0.8533, no gain 0/5)
+step 18000: val dice pairs 0.8590, macro 0.8343 (best 0.8590, no gain 0/5)
+step 20100: val dice pairs 0.8591, macro 0.8333 (best 0.8591, no gain 1/5)
+{'steps': 20100, 'best_val': 0.8590852254278549, 'hours': 3.341, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 1085952, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.82, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

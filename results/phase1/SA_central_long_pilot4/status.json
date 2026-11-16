@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_central_long_pilot4",
+ "steps": 20000,
+ "best validation Dice": 0.8566,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s001"
+ ],
+ "error": null
+}

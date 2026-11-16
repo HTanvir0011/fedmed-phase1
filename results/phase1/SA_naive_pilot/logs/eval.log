@@ -1,0 +1,66 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 13737.19it/s]
+1/60 s2061: 346 slices, 264s
+2/60 s0109: 303 slices, 488s
+3/60 s2130: 73 slices, 528s
+4/60 s1105: 407 slices, 805s
+5/60 s0705: 301 slices, 1025s
+6/60 s1634: 105 slices, 1085s
+7/60 s1803: 1160 slices, 1988s
+8/60 s1255: 193 slices, 2139s
+9/60 s1645: 136 slices, 2277s
+10/60 s1170: 311 slices, 2452s
+11/60 s0153: 299 slices, 2657s
+12/60 s1908: 74 slices, 2702s
+13/60 s1273: 465 slices, 3058s
+14/60 s1754: 73 slices, 3099s
+15/60 s1578: 115 slices, 3177s
+16/60 s1312: 91 slices, 3241s
+17/60 s0480: 328 slices, 3467s
+18/60 s1769: 160 slices, 3583s
+19/60 s1310: 461 slices, 3891s
+20/60 s1090: 439 slices, 4215s
+21/60 s1430: 122 slices, 4296s
+22/60 s1364: 413 slices, 4599s
+23/60 s1194: 147 slices, 4694s
+24/60 s1568: 110 slices, 4761s
+25/60 s1137: 278 slices, 4937s
+26/60 s1653: 78 slices, 4981s
+27/60 s2103: 83 slices, 5034s
+28/60 s1023: 265 slices, 5256s
+29/60 s0221: 193 slices, 5386s
+30/60 s1615: 200 slices, 5505s
+31/60 s1100: 286 slices, 5709s
+32/60 s1327: 198 slices, 5854s
+33/60 s1865: 242 slices, 6008s
+34/60 s1349: 517 slices, 6370s
+35/60 s1517: 113 slices, 6440s
+36/60 s1768: 83 slices, 6491s
+37/60 s1163: 228 slices, 6640s
+38/60 s0551: 352 slices, 6873s
+39/60 s1675: 158 slices, 6971s
+40/60 s1391: 335 slices, 7223s
+41/60 s0074: 180 slices, 7351s
+42/60 s1911: 90 slices, 7405s
+43/60 s1973: 305 slices, 7631s
+44/60 s0082: 311 slices, 7834s
+45/60 s1413: 127 slices, 7916s
+46/60 s0504: 189 slices, 8025s
+47/60 s0165: 91 slices, 8104s
+48/60 s1747: 141 slices, 8196s
+49/60 s2032: 311 slices, 8418s
+50/60 s0668: 246 slices, 8589s
+51/60 s1429: 92 slices, 8644s
+52/60 s1678: 64 slices, 8681s
+53/60 s0502: 402 slices, 8959s
+54/60 s2124: 166 slices, 9090s
+55/60 s0716: 228 slices, 9255s
+56/60 s0151: 292 slices, 9457s
+57/60 s1603: 128 slices, 9541s
+58/60 s0999: 175 slices, 9667s
+59/60 s0370: 437 slices, 10013s
+60/60 s1635: 69 slices, 10054s
+/kaggle/working/code/evaluate.py:317: RuntimeWarning: Mean of empty slice
+  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
+auto {'volumes': 60, 'dice_volume_macro': 0.009071403996394998, 'nsd_volume_macro': 0.009882398755498525, 'hd95_volume_macro_mm': 301.8427050071546, 'dice_subject_mean': 0.011098871080792359, 'dice_subject_std': 0.01065153556307742, 'dice_subject_ci95': (0.008730534918633868, 0.01397053387232051), 'nsd_subject_mean': 0.024380812360051383, 'missed_volumes': 2112, 'false_positive_volumes': 1377, 'dice_pairs': 0.011515346143482458, 'nsd_pairs': 0.011316825146752372, 'hd95_pairs_mm': 62.74503775074285}
+oracle {'volumes': 60, 'dice_volume_macro': 0.8327529347843105, 'nsd_volume_macro': 0.9236046538909203, 'hd95_volume_macro_mm': 3.956202470292826, 'dice_subject_mean': 0.8324240572609328, 'dice_subject_std': 0.05389387122133369, 'dice_subject_ci95': (0.8189390878736744, 0.8453307843699662), 'nsd_subject_mean': 0.9274674554696619, 'missed_volumes': 4, 'false_positive_volumes': 0, 'dice_pairs': 0.8470505529366945, 'nsd_pairs': 0.8971179864048918, 'hd95_pairs_mm': 5.226124942369008}
+box3d {'volumes': 60, 'dice_volume_macro': 0.6060642275537765, 'nsd_volume_macro': 0.6855819118818366, 'hd95_volume_macro_mm': 20.05876018718461, 'dice_subject_mean': 0.6299166380522893, 'dice_subject_std': 0.07419270703394176, 'dice_subject_ci95': (0.6119553829456198, 0.6492462746281326), 'nsd_subject_mean': 0.7103966262187943, 'missed_volumes': 2, 'false_positive_volumes': 0, 'dice_pairs': 0.5420760047929674, 'nsd_pairs': 0.5785933723099198, 'hd95_pairs_mm': 29.721277365063106}

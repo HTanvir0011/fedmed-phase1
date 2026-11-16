@@ -183,3 +183,221 @@ RuntimeError: tanvirmdmh/fedmed-s006: the output download is incomplete
 2026-11-14 18:47:49 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
 11-14 18:49 jahidhashan10 code a0584c9a6632 pushed
 11-14 18:50 jahidhashan10 fedmed-s005 ['SA_naive_pilot', 'SA_local_pilot'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s005
+11-14 19:57 asirintisarsami fedmed-s003 COMPLETE E1_attn_s2 done
+11-14 19:57 asirintisarsami fedmed-s003 COMPLETE E2_mlp_s2 done
+11-14 19:59 asirintisarsami code a0584c9a6632 pushed
+11-14 19:59 asirintisarsami fedmed-s004 ['SA_fedclasp_kd025_pilot', 'SA_fedclasp_kd1_pilot'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-s004
+11-14 20:13 rashidhasina fedmed-s003 COMPLETE FT_full_s2 done
+11-14 20:15 rashidhasina code a0584c9a6632 pushed
+11-14 20:15 rashidhasina fedmed-s004 ['SA_fedclasp_p2_pilot', 'SA_fedavg_p2_pilot'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-s004
+11-14 20:48 parveztohin fedmed-s005 COMPLETE E2_mlp_s1 active
+11-14 20:48 parveztohin fedmed-s005 COMPLETE E4_dual_r4_s1 active
+11-14 20:49 parveztohin fedmed-s006 ['E2_mlp_s1', 'E4_dual_r4_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s006
+2026-11-14 21:18:21 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-14 23:22 tipusultanprince12 fedmed-s004 COMPLETE S1_local_s1 done
+11-14 23:24 tipusultanprince12 code 5c88978c7888 pushed
+11-15 00:16 tanvirhossin24231e14 fedmed-s003 COMPLETE SA_central_pilot done
+11-15 00:16 tanvirhossin24231e14 fedmed-s003 COMPLETE SA_fedavg_pilot done
+11-15 00:19 tanvirhossin24231e14 code 5c88978c7888 pushed
+2026-11-15 01:19:34 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-15 01:22 sabikunnaharshorna fedmed-s008 COMPLETE S1_fedavg_s0 done
+11-15 01:22 sabikunnaharshorna fedmed-s008 COMPLETE E2_mlp_s0 active
+11-15 01:24 sabikunnaharshorna code 5602ffe28875 pushed
+11-15 01:24 sabikunnaharshorna fedmed-s009 ['E2_mlp_s0', 'E1_attn_s1'] 10.4 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s009
+11-15 01:26 tipusultanprince12 code 5602ffe28875 pushed
+11-15 01:26 tipusultanprince12 fedmed-s005 ['SA_central_pilot2', 'SA_fedavg_pilot2'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-s005
+11-15 01:27 tanvirhossin24231e14 code 5602ffe28875 pushed
+11-15 01:28 tanvirhossin24231e14 fedmed-s004 ['SA_fedclasp_pilot2'] 11.7 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-s004
+2026-11-15 01:48:24 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-15 02:33 atikahamed55 fedmed-s004 COMPLETE SA_fedclasp_pilot done
+11-15 02:35 atikahamed55 code 3b2ced42f025 pushed
+11-15 08:27 sabikunnaharshorna fedmed-s009 COMPLETE E2_mlp_s0 done
+11-15 08:27 sabikunnaharshorna fedmed-s009 COMPLETE E1_attn_s1 done
+2026-11-15 08:33:15 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-15 08:34 shadmanshahriarmahi fedmed-s007 COMPLETE S1_local_s0 active
+11-15 08:34 shadmanshahriarmahi fedmed-s007 COMPLETE E1_attn_s0 done
+11-15 08:36 sabikunnaharshorna fedmed-s009 COMPLETE E2_mlp_s0 done
+11-15 08:36 sabikunnaharshorna fedmed-s009 COMPLETE E1_attn_s1 done
+11-15 08:38 jahidhashan10 fedmed-s005 COMPLETE SA_naive_pilot done
+11-15 08:38 jahidhashan10 fedmed-s005 COMPLETE SA_local_pilot done
+11-15 08:40 parveztohin fedmed-s006 COMPLETE E2_mlp_s1 done
+11-15 08:40 parveztohin fedmed-s006 COMPLETE E4_dual_r4_s1 done
+11-15 08:42 tanvirmdmh fedmed-s007 COMPLETE SA_menu_pilot done
+11-15 08:42 tanvirmdmh fedmed-s007 COMPLETE SA_condist_pilot done
+11-15 08:44 tipusultanprince12 fedmed-s005 COMPLETE SA_central_pilot2 done
+11-15 08:44 tipusultanprince12 fedmed-s005 COMPLETE SA_fedavg_pilot2 done
+11-15 08:45 rashidhasina fedmed-s004 COMPLETE SA_fedclasp_p2_pilot done
+11-15 08:45 rashidhasina fedmed-s004 COMPLETE SA_fedavg_p2_pilot done
+11-15 08:46 ishtiaqueahmed354 fedmed-s004 COMPLETE nnUNet active
+11-15 08:47 tanvirhossin24231e14 fedmed-s004 COMPLETE SA_fedclasp_pilot2 done
+11-15 08:49 shadmanshahriarmahi code 3b2ced42f025 pushed
+11-15 08:49 shadmanshahriarmahi fedmed-s008 ['S1_local_s0'] 7.7 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s008
+11-15 08:50 sabikunnaharshorna code 3b2ced42f025 pushed
+11-15 08:52 parveztohin code 3b2ced42f025 pushed
+11-15 08:54 tanvirmdmh code 3b2ced42f025 pushed
+11-15 08:55 tipusultanprince12 code 3b2ced42f025 pushed
+11-15 08:57 rashidhasina code 3b2ced42f025 pushed
+11-15 08:59 ishtiaqueahmed354 code 3b2ced42f025 pushed
+11-15 08:59 ishtiaqueahmed354 fedmed-s005 ['nnUNet'] 7.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/ishtiaqueahmed354/fedmed-s005
+11-15 09:00 tanvirhossin24231e14 code 3b2ced42f025 pushed
+2026-11-15 09:12:57 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14
+11-15 09:15 sabikunnaharshorna code ca90b34962ef pushed
+11-15 09:15 sabikunnaharshorna fedmed-s010 ['SA_central_pilot3', 'SA_fedavg_pilot3'] 5.7 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s010
+11-15 09:16 parveztohin code ca90b34962ef pushed
+11-15 09:16 parveztohin fedmed-s007 ['SA_fedclasp_pilot3', 'SA_fedclasp_kd1_pilot3'] 10.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s007
+11-15 09:18 tanvirmdmh code ca90b34962ef pushed
+11-15 09:18 tanvirmdmh fedmed-s008 ['SA_fedclasp_kd025_pilot3', 'SA_central_long_pilot3'] 8.9 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s008
+11-15 09:20 tipusultanprince12 code ca90b34962ef pushed
+11-15 09:20 tipusultanprince12 fedmed-s006 ['SA_central_neg24_pilot3', 'SA_central_lp3_pilot3'] 9.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-s006
+11-15 09:21 atikahamed55 code ca90b34962ef pushed
+11-15 09:23 rashidhasina code ca90b34962ef pushed
+11-15 09:24 tanvirhossin24231e14 code ca90b34962ef pushed
+11-15 10:15 asirintisarsami fedmed-s004 COMPLETE SA_fedclasp_kd025_pilot done
+11-15 10:15 asirintisarsami fedmed-s004 COMPLETE SA_fedclasp_kd1_pilot done
+11-15 10:17 asirintisarsami code ca90b34962ef pushed
+11-15 12:26 shadmanshahriarmahi fedmed-s008 COMPLETE S1_local_s0 active
+11-15 12:27 sabikunnaharshorna fedmed-s010 COMPLETE SA_central_pilot3 active
+11-15 12:27 sabikunnaharshorna fedmed-s010 COMPLETE SA_fedavg_pilot3 active
+11-15 12:29 shadmanshahriarmahi code ca90b34962ef pushed
+11-15 14:18 parveztohin fedmed-s007 COMPLETE SA_fedclasp_pilot3 done
+11-15 14:18 parveztohin fedmed-s007 COMPLETE SA_fedclasp_kd1_pilot3 done
+11-15 14:20 tipusultanprince12 fedmed-s006 COMPLETE SA_central_neg24_pilot3 done
+11-15 14:20 tipusultanprince12 fedmed-s006 COMPLETE SA_central_lp3_pilot3 done
+2026-11-15 14:21:04 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-15 14:22 atikahamed55 carried over: SA_central_pilot3 from sabikunnaharshorna/fedmed-s010, SA_fedavg_pilot3 from sabikunnaharshorna/fedmed-s010 (0.04 GB, version 1)
+11-15 14:22 atikahamed55 fedmed-s005 ['SA_central_pilot3', 'SA_fedavg_pilot3'] 9.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-s005
+11-15 14:24 redoyahmmed code ca90b34962ef pushed
+11-15 14:26 mdfuadurrahmansojib code ca90b34962ef pushed
+11-15 14:27 rafidasharminlubna code ca90b34962ef pushed
+11-15 14:46 tanvirmdmh fedmed-s008 COMPLETE SA_fedclasp_kd025_pilot3 done
+11-15 14:46 tanvirmdmh fedmed-s008 COMPLETE SA_central_long_pilot3 done
+2026-11-15 14:59:24 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-15 15:01 shadmanshahriarmahi code ed978f085ed4 pushed
+11-15 15:03 sabikunnaharshorna code ed978f085ed4 pushed
+11-15 15:05 parveztohin code ed978f085ed4 pushed
+11-15 15:07 tanvirmdmh code ed978f085ed4 pushed
+11-15 15:09 tipusultanprince12 code ed978f085ed4 pushed
+11-15 15:11 asirintisarsami code ed978f085ed4 pushed
+11-15 15:13 rashidhasina code ed978f085ed4 pushed
+11-15 15:13 rashidhasina fedmed-s005 ['SA_central_pilot4', 'SA_fedavg_pilot4'] 6.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-s005
+11-15 15:14 tanvirhossin24231e14 code ed978f085ed4 pushed
+11-15 15:16 redoyahmmed code ed978f085ed4 pushed
+11-15 15:16 redoyahmmed fedmed-s001 ['SA_fedclasp_pilot4', 'SA_condist_pilot4'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s001
+11-15 15:18 mdfuadurrahmansojib code ed978f085ed4 pushed
+11-15 15:18 mdfuadurrahmansojib fedmed-s001 ['SA_fedclasp_kd025_pilot4', 'SA_fedclasp_kd1_pilot4'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-s001
+11-15 15:20 rafidasharminlubna code ed978f085ed4 pushed
+11-15 15:20 rafidasharminlubna fedmed-s001 ['SA_central_long_pilot4', 'SA_fedclasp_long_pilot4'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s001
+11-15 15:37 ishtiaqueahmed354 fedmed-s005 COMPLETE nnUNet active
+11-15 15:42 shadmanshahriarmahi carried over: nnUNet from ishtiaqueahmed354/fedmed-s005 (0.52 GB, version 2)
+11-15 15:42 shadmanshahriarmahi fedmed-s009 ['nnUNet'] 4.4 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/shadmanshahriarmahi/fedmed-s009
+11-15 16:06 atikahamed55 fedmed-s005 COMPLETE SA_central_pilot3 done
+11-15 16:06 atikahamed55 fedmed-s005 COMPLETE SA_fedavg_pilot3 done
+11-15 16:08 atikahamed55 code ed978f085ed4 pushed
+11-15 18:18 rashidhasina fedmed-s005 COMPLETE SA_central_pilot4 done
+11-15 18:18 rashidhasina fedmed-s005 COMPLETE SA_fedavg_pilot4 done
+11-15 19:09 shadmanshahriarmahi fedmed-s009 COMPLETE nnUNet active
+11-15 19:10 redoyahmmed fedmed-s001 COMPLETE SA_fedclasp_pilot4 done
+11-15 19:10 redoyahmmed fedmed-s001 COMPLETE SA_condist_pilot4 done
+11-15 19:17 sabikunnaharshorna carried over: nnUNet from shadmanshahriarmahi/fedmed-s009 (0.52 GB, version 1)
+11-15 19:17 sabikunnaharshorna fedmed-s011 ['nnUNet'] 3.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/sabikunnaharshorna/fedmed-s011
+11-15 19:23 mdfuadurrahmansojib fedmed-s001 COMPLETE SA_fedclasp_kd025_pilot4 done
+11-15 19:23 mdfuadurrahmansojib fedmed-s001 COMPLETE SA_fedclasp_kd1_pilot4 done
+2026-11-15 19:46:33 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-15 19:48 parveztohin code 95df06c8fae9 pushed
+11-15 19:50 tanvirmdmh code 95df06c8fae9 pushed
+11-15 19:52 tipusultanprince12 code 95df06c8fae9 pushed
+11-15 19:53 asirintisarsami code 95df06c8fae9 pushed
+11-15 19:55 atikahamed55 code 95df06c8fae9 pushed
+11-15 19:55 atikahamed55 fedmed-s006 ['SA_central_pilot5', 'SA_fedavg_pilot5'] 7.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-s006
+11-15 19:56 rashidhasina code 95df06c8fae9 pushed
+11-15 19:58 tanvirhossin24231e14 code 95df06c8fae9 pushed
+11-15 19:58 tanvirhossin24231e14 fedmed-s005 ['SA_naive_pilot5'] 7.3 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-s005
+11-15 20:00 redoyahmmed code 95df06c8fae9 pushed
+11-15 20:00 redoyahmmed fedmed-s002 ['SA_fedclasp_pilot5', 'SA_condist_pilot5'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s002
+11-15 20:01 mdfuadurrahmansojib code 95df06c8fae9 pushed
+11-15 20:01 mdfuadurrahmansojib fedmed-s002 ['SA_fedclasp_kd1_pilot5', 'SA_central_long_pilot5'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-s002
+11-15 21:54 sabikunnaharshorna fedmed-s011 COMPLETE nnUNet active
+11-15 22:03 jahidhashan10 carried over: nnUNet from sabikunnaharshorna/fedmed-s011 (0.52 GB, version 2)
+11-15 22:03 jahidhashan10 fedmed-s006 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s006
+11-15 22:16 rafidasharminlubna fedmed-s001 COMPLETE SA_central_long_pilot4 done
+11-15 22:16 rafidasharminlubna fedmed-s001 COMPLETE SA_fedclasp_long_pilot4 done
+11-15 22:18 rafidasharminlubna code 95df06c8fae9 pushed
+11-15 22:18 rafidasharminlubna fedmed-s002 ['SA_fedclasp_long_pilot5'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s002
+11-15 23:14 redoyahmmed fedmed-s002 COMPLETE SA_fedclasp_pilot5 done
+11-15 23:14 redoyahmmed fedmed-s002 COMPLETE SA_condist_pilot5 done
+2026-11-15 23:51:43 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-15 23:53 parveztohin code d7598865db49 pushed
+11-15 23:53 parveztohin fedmed-s008 ['SA_central_pilot6', 'SA_fedavg_pilot6'] 5.7 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s008
+11-15 23:55 tanvirmdmh code d7598865db49 pushed
+11-15 23:57 tipusultanprince12 code d7598865db49 pushed
+11-15 23:57 tipusultanprince12 fedmed-s007 ['SA_fedclasp_pilot6', 'SA_fedclasp_hlr10_pilot6'] 5.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tipusultanprince12/fedmed-s007
+11-15 23:58 asirintisarsami code d7598865db49 pushed
+11-15 23:58 asirintisarsami fedmed-s005 ['SA_fedclasp_hlr1_pilot6', 'SA_fedclasp_kd1_pilot6'] 5.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-s005
+11-16 00:00 rashidhasina code d7598865db49 pushed
+11-16 00:02 redoyahmmed code d7598865db49 pushed
+11-16 00:02 redoyahmmed fedmed-s003 ['SA_central_long_pilot6', 'SA_fedclasp_long_pilot6'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s003
+11-16 01:02 finish_session('mdfuadurrahmansojib',) failed; trying again next round
+Traceback (most recent call last):
+  File "C:\RR AA\kaggle_notebook.py", line 1156, in guarded
+    step(st, *args)
+    ~~~~^^^^^^^^^^^
+  File "C:\RR AA\kaggle_notebook.py", line 1117, in finish_session
+    raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")
+RuntimeError: mdfuadurrahmansojib/fedmed-s002: the output download is incomplete
+11-16 01:12 mdfuadurrahmansojib fedmed-s002 COMPLETE SA_fedclasp_kd1_pilot5 done
+11-16 01:12 mdfuadurrahmansojib fedmed-s002 COMPLETE SA_central_long_pilot5 done
+11-16 01:13 mdfuadurrahmansojib code d7598865db49 pushed
+11-16 01:20 tanvirhossin24231e14 fedmed-s005 COMPLETE SA_naive_pilot5 done
+11-16 01:22 tanvirhossin24231e14 code d7598865db49 pushed
+11-16 01:41 atikahamed55 fedmed-s006 COMPLETE SA_central_pilot5 done
+11-16 01:41 atikahamed55 fedmed-s006 COMPLETE SA_fedavg_pilot5 done
+11-16 01:43 atikahamed55 code d7598865db49 pushed
+2026-11-16 03:01:49 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-16 03:05 parveztohin fedmed-s008 COMPLETE SA_central_pilot6 done
+11-16 03:05 parveztohin fedmed-s008 COMPLETE SA_fedavg_pilot6 done
+11-16 03:07 parveztohin code 4311c9ce7d95 pushed
+11-16 03:09 tanvirmdmh code 4311c9ce7d95 pushed
+11-16 03:11 atikahamed55 code 4311c9ce7d95 pushed
+11-16 03:12 rashidhasina code 4311c9ce7d95 pushed
+11-16 03:14 tanvirhossin24231e14 code 4311c9ce7d95 pushed
+11-16 03:15 mdfuadurrahmansojib code 4311c9ce7d95 pushed
+11-16 03:28 asirintisarsami fedmed-s005 COMPLETE SA_fedclasp_hlr1_pilot6 done
+11-16 03:28 asirintisarsami fedmed-s005 COMPLETE SA_fedclasp_kd1_pilot6 done
+11-16 03:30 asirintisarsami code 4311c9ce7d95 pushed
+11-16 03:36 rafidasharminlubna fedmed-s002 COMPLETE SA_fedclasp_long_pilot5 done
+11-16 03:39 rafidasharminlubna code 4311c9ce7d95 pushed
+11-16 04:48 tipusultanprince12 fedmed-s007 COMPLETE SA_fedclasp_pilot6 done
+11-16 04:48 tipusultanprince12 fedmed-s007 COMPLETE SA_fedclasp_hlr10_pilot6 done
+11-16 05:35 redoyahmmed fedmed-s003 COMPLETE SA_central_long_pilot6 done
+11-16 05:35 redoyahmmed fedmed-s003 COMPLETE SA_fedclasp_long_pilot6 done
+2026-11-16 05:38:12 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-16 05:40 parveztohin code cddc09999256 pushed
+11-16 05:40 parveztohin fedmed-s009 ['SA_local_s0', 'SA_central_s0'] 2.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/parveztohin/fedmed-s009
+11-16 05:42 tanvirmdmh code cddc09999256 pushed
+11-16 05:42 tanvirmdmh fedmed-s009 ['SA_fedavg_s0', 'SA_fedprox_s0'] 3.5 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirmdmh/fedmed-s009
+11-16 05:43 asirintisarsami code cddc09999256 pushed
+11-16 05:43 asirintisarsami fedmed-s006 ['SA_naive_s0', 'SA_menu_s0'] 2.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/asirintisarsami/fedmed-s006
+11-16 05:45 atikahamed55 code cddc09999256 pushed
+11-16 05:45 atikahamed55 fedmed-s007 ['SA_condist_s0', 'SA_fedsa_s0'] 4.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/atikahamed55/fedmed-s007
+11-16 05:47 rashidhasina code cddc09999256 pushed
+11-16 05:47 rashidhasina fedmed-s006 ['SA_ffa_s0', 'SA_iat_s0'] 3.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rashidhasina/fedmed-s006
+11-16 05:48 tanvirhossin24231e14 code cddc09999256 pushed
+11-16 05:48 tanvirhossin24231e14 fedmed-s006 ['SA_fedclasp_s0', 'SA_local_s1'] 4.9 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/tanvirhossin24231e14/fedmed-s006
+11-16 05:50 redoyahmmed code cddc09999256 pushed
+11-16 05:50 redoyahmmed fedmed-s004 ['SA_central_s1', 'SA_fedavg_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s004
+11-16 05:52 mdfuadurrahmansojib code cddc09999256 pushed
+11-16 05:52 mdfuadurrahmansojib fedmed-s003 ['SA_fedprox_s1', 'SA_naive_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-s003
+11-16 05:53 rafidasharminlubna code cddc09999256 pushed
+11-16 05:53 rafidasharminlubna fedmed-s003 ['SA_menu_s1', 'SA_condist_s1'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s003
+11-16 06:54 asirintisarsami fedmed-s006 COMPLETE SA_naive_s0 active
+11-16 06:54 asirintisarsami fedmed-s006 COMPLETE SA_menu_s0 active
+11-16 07:22 parveztohin fedmed-s009 COMPLETE SA_local_s0 active
+11-16 07:22 parveztohin fedmed-s009 COMPLETE SA_central_s0 active
+11-16 08:11 tanvirmdmh fedmed-s009 COMPLETE SA_fedavg_s0 active
+11-16 08:11 tanvirmdmh fedmed-s009 COMPLETE SA_fedprox_s0 active
+11-16 08:28 rashidhasina fedmed-s006 COMPLETE SA_ffa_s0 active
+11-16 08:28 rashidhasina fedmed-s006 COMPLETE SA_iat_s0 active
+11-16 09:35 atikahamed55 fedmed-s007 COMPLETE SA_condist_s0 active
+11-16 09:35 atikahamed55 fedmed-s007 COMPLETE SA_fedsa_s0 active
+11-16 09:41 tanvirhossin24231e14 fedmed-s006 COMPLETE SA_fedclasp_s0 active
+11-16 09:41 tanvirhossin24231e14 fedmed-s006 COMPLETE SA_local_s1 active

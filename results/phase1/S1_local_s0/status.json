@@ -1,8 +1,8 @@
 {
  "experiment": "S1_local_s0",
  "steps": 72000,
- "best validation Dice": 0.9064,
- "trained": false,
+ "best validation Dice": 0.9116,
+ "trained": true,
  "predicted": false,
  "evaluated": false,
  "predictions": "",
@@ -10,7 +10,9 @@
  "sessions": [
   "fedmed-s004",
   "fedmed-s005",
-  "fedmed-s006"
+  "fedmed-s006",
+  "fedmed-s007",
+  "fedmed-s008"
  ],
  "error": null
 }

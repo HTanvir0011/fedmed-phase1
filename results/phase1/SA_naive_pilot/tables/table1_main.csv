@@ -1,0 +1,4 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA_naive_pilot,auto,60,0.0091,0.0099,0.0111 ± 0.0107,0.0087–0.0140,0.0115,0.0113,301.84,2112,1377,1085952,3.341,20100
+SA_naive_pilot,oracle,60,0.8328,0.9236,0.8324 ± 0.0539,0.8189–0.8453,0.8471,0.8971,3.96,4,0,1085952,3.341,20100
+SA_naive_pilot,box3d,60,0.6061,0.6856,0.6299 ± 0.0742,0.6120–0.6492,0.5421,0.5786,20.06,2,0,1085952,3.341,20100

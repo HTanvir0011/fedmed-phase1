@@ -1,0 +1,36 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  78%|███████▊  | 244/314 [00:00<00:00, 2430.90it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2551.85it/s]
+1/30 s2061: 346 slices, 248s
+2/30 s0109: 303 slices, 452s
+3/30 s2130: 73 slices, 490s
+4/30 s1105: 407 slices, 764s
+5/30 s0705: 301 slices, 986s
+6/30 s1634: 105 slices, 1043s
+7/30 s1803: 1160 slices, 1894s
+8/30 s1255: 193 slices, 2038s
+9/30 s1645: 136 slices, 2154s
+10/30 s1170: 311 slices, 2319s
+11/30 s0153: 299 slices, 2523s
+12/30 s1908: 74 slices, 2569s
+13/30 s1273: 465 slices, 2912s
+14/30 s1754: 73 slices, 2953s
+15/30 s1578: 115 slices, 3052s
+16/30 s1312: 91 slices, 3120s
+17/30 s0480: 328 slices, 3337s
+18/30 s1769: 160 slices, 3451s
+19/30 s1310: 461 slices, 3751s
+20/30 s1090: 439 slices, 4065s
+21/30 s1430: 122 slices, 4144s
+22/30 s1364: 413 slices, 4444s
+23/30 s1194: 147 slices, 4522s
+24/30 s1568: 110 slices, 4590s
+25/30 s1137: 278 slices, 4754s
+26/30 s1653: 78 slices, 4795s
+27/30 s2103: 83 slices, 4846s
+28/30 s1023: 265 slices, 5029s
+29/30 s0221: 193 slices, 5142s
+30/30 s1615: 200 slices, 5251s
+/kaggle/working/code/evaluate.py:323: RuntimeWarning: Mean of empty slice
+  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
+auto {'volumes': 30, 'dice_volume_macro': 0.024324281580747207, 'nsd_volume_macro': 0.028582073513370585, 'hd95_volume_macro_mm': 256.47499334572217, 'dice_subject_mean': 0.03790203398519017, 'dice_subject_std': 0.05128951615758619, 'dice_subject_ci95': (0.022117394130762216, 0.060282217614424295), 'nsd_subject_mean': 0.043435400037150296, 'missed_volumes': 728, 'false_positive_volumes': 214, 'dice_pairs': 0.0210258991443031, 'nsd_pairs': 0.02053774511518813, 'hd95_pairs_mm': 73.03680885718465}
+oracle {'volumes': 30, 'dice_volume_macro': 0.8281146521651542, 'nsd_volume_macro': 0.9150570679543055, 'hd95_volume_macro_mm': 4.530238056244007, 'dice_subject_mean': 0.8233132056410892, 'dice_subject_std': 0.04813026042205582, 'dice_subject_ci95': (0.8054668356832111, 0.8406676435395399), 'nsd_subject_mean': 0.917994540403129, 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.8411343174204666, 'nsd_pairs': 0.8865177991314929, 'hd95_pairs_mm': 5.785302935988491}
+box3d {'volumes': 30, 'dice_volume_macro': 0.5459828611530678, 'nsd_volume_macro': 0.6133794962532568, 'hd95_volume_macro_mm': 23.45388622251768, 'dice_subject_mean': 0.5807540977245284, 'dice_subject_std': 0.08974206421125065, 'dice_subject_ci95': (0.5495472859148425, 0.6180845920632252), 'nsd_subject_mean': 0.6550404556485503, 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.47597169149958235, 'nsd_pairs': 0.505269403728591, 'hd95_pairs_mm': 33.332843293244515}

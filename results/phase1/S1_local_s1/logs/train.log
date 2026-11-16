@@ -122,3 +122,22 @@ step 30000: val dice pairs 0.8318, macro 0.8182 (best 0.8318, no gain 0/5)
 step 32000: val dice pairs 0.8320, macro 0.8186 (best 0.8320, no gain 1/5)
 step 34000: val dice pairs 0.8309, macro 0.8177 (best 0.8320, no gain 2/5)
 paused at the deadline; run train.py again with --out /kaggle/working/results/S1_local_s1/run to continue
+1608 training subjects, 178 validation subjects
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  89%|████████▉ | 280/314 [00:00<00:00, 2790.02it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2861.53it/s]
+36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16
+site unknown: 247 training scans, 27 validation scans
+resumed from /kaggle/working/results/S1_local_s1/run/sites_runs/unknown/state.pt at step 35945 (best 0.8320, resume 1)
+step 36000: val dice pairs 0.8307, macro 0.8164 (best 0.8320, no gain 3/5)
+step 38000: val dice pairs 0.8332, macro 0.8197 (best 0.8332, no gain 0/5)
+step 40000: val dice pairs 0.8346, macro 0.8202 (best 0.8346, no gain 0/5)
+step 42000: val dice pairs 0.8356, macro 0.8224 (best 0.8356, no gain 1/5)
+step 44000: val dice pairs 0.8347, macro 0.8204 (best 0.8356, no gain 2/5)
+step 46000: val dice pairs 0.8372, macro 0.8229 (best 0.8372, no gain 0/5)
+step 48000: val dice pairs 0.8327, macro 0.8191 (best 0.8372, no gain 1/5)
+step 50000: val dice pairs 0.8367, macro 0.8239 (best 0.8372, no gain 2/5)
+step 52000: val dice pairs 0.8361, macro 0.8222 (best 0.8372, no gain 3/5)
+step 54000: val dice pairs 0.8367, macro 0.8224 (best 0.8372, no gain 4/5)
+step 56000: val dice pairs 0.8380, macro 0.8228 (best 0.8380, no gain 5/5)
+{'steps': 214000, 'best_val': 0.8849679834241341, 'hours': 32.174, 'resumes': 1, 'trainable_params': 1032192, 'per_site': {'J': {'site': 'J', 'steps': 70000, 'best_val': 0.9049312005849434, 'hours': 11.836, 'resumes': 1, 'trainable_params': 1032192}, 'other': {'site': 'other', 'steps': 88000, 'best_val': 0.9119601892339965, 'hours': 12.554, 'resumes': 1, 'trainable_params': 1032192}, 'unknown': {'site': 'unknown', 'steps': 56000, 'best_val': 0.8380125604534625, 'hours': 7.784, 'resumes': 1, 'trainable_params': 1032192}}, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.43, 'lora': 'dual', 'rank': 8, 'mode': 'local'}

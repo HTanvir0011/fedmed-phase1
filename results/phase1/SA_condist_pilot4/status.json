@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_condist_pilot4",
+ "steps": 10200,
+ "best validation Dice": 0.8368,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s001"
+ ],
+ "error": null
+}

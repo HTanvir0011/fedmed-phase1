@@ -275,3 +275,68 @@ Kernel version 2 successfully pushed.  Please check progress at https://www.kagg
 22:59 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
 23:01 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
 23:04 ishtiaqueahmed354 {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} 
+=== 2026-11-15 14:23:57 setup redoyahmmed mdfuadurrahmansojib rafidasharminlubna
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-code
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-code
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-ct-0
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-ct-1
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-ct-2
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-ct-3
+Warning: Looks like you're using an outdated `kaggle` version (installed: 2.2.4), please consider upgrading to the latest version (2.2.5)
+Kernel version 2 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-code
+ul: labels.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/redoyahmmed/fedmed-prepared
+
+ls.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/mdfuadurrahmansojib/fedmed-prepared
+
+els.zip (474MB)
+Starting upload for file splits.json
+Upload successful: splits.json (24KB)
+Starting upload for file subjects.csv
+Upload successful: subjects.csv (367KB)
+Your private Dataset is being created. Please check progress at https://www.kaggle.com/datasets/rafidasharminlubna/fedmed-prepared
+
+14:33 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+14:35 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+14:37 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'RUNNING', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'RUNNING'} prepared listed
+14:39 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:42 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:44 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'RUNNING', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:46 redoyahmmed {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:46 mdfuadurrahmansojib {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:48 mdfuadurrahmansojib {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:51 mdfuadurrahmansojib {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'RUNNING', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:53 mdfuadurrahmansojib {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+14:53 rafidasharminlubna {'fedmed-code': 'COMPLETE', 'fedmed-ct-0': 'COMPLETE', 'fedmed-ct-1': 'COMPLETE', 'fedmed-ct-2': 'COMPLETE', 'fedmed-ct-3': 'COMPLETE'} prepared listed
+exit 0
