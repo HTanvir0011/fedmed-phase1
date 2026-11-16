@@ -44,7 +44,7 @@ def test_a_used_up_account_is_asked_again_right_at_the_weekly_reset():
 
 
 def state(home):
-    st = {'accounts': {u: acc(nnunet_ready=u != 'C') for u in 'ABC'},
+    st = {'accounts': {u: acc(nnunet_ready=u != 'C', ready=True) for u in 'ABC'},
           'exps': {e: dict(account=None, kernel=None, status='pending', errors=0, sessions=0) for e in kn.EXPS}}
     st['exps']['nnUNet'].update(account=home, kernel='fedmed-s002', kernel_user=home, status='active')
     return st
@@ -105,6 +105,12 @@ def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e]
     assert len(main) == 33 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']
     assert '--split' not in kn.EXPS[main[0]]['eval_args']  # test scans: the default split
+    sets = kn.EXPS[main[0]]['set']  # the final recipe: presence + coarse-mask head with its own class queries
+    assert {'model.presence=true', 'model.locate=true', 'model.presence_queries=true', 'train.keep=last',
+            'prompt.presence_threshold=0.3'} <= set(sets)
+    assert not any(x.startswith('prompt.negatives_per_slice') for x in sets)
+    assert set(kn._plan['main_after']) == set(list(kn._plan['pilots6'])[:3])  # the gate: the first three pilots6
+    assert kn.EXPS['SA_fedclasp_pilot6']['min_hours'] < 4.5  # 10,000 steps fit an account with ~4.5 h left
     st = state('A')
     for e, x in st['exps'].items():
         if e in kn._plan['main_after']:
@@ -116,6 +122,40 @@ def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     for e in kn._plan['main_after']:
         st['exps'][e]['status'] = 'done'
     assert list(kn.pick(st, 'A', now=NOW)) == main[:2]  # now the main runs start, seed 0 first
+    st['exps'][main[0]]['hold'] = True  # held by hand until the pilots are reviewed
+    assert list(kn.pick(st, 'A', now=NOW)) == main[1:3]
+
+
+def test_a_hung_kaggle_call_times_out_instead_of_stopping_the_scheduler(monkeypatch):
+    def hang(cmd, **kw):
+        raise kn.subprocess.TimeoutExpired(cmd, kw['timeout'])
+    monkeypatch.setattr(kn.subprocess, 'run', hang)
+    assert kn.status('t', 'alice', 'fedmed-s001') == 'UNKNOWN'  # asked again next pass
+    with pytest.raises(RuntimeError, match='timed out'):
+        kn.kg('t', 'kernels', 'push', '-p', '.')
+
+
+def test_a_pilot_starts_only_in_a_session_long_enough_to_train_and_evaluate_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)  # 15 Nov: a 5.7-h session trained two pilots but had no time to evaluate
+    st = state('A')  # (then ~3,000 steps/h; pilots5 measured ~4,500 steps/h and 30 validation scans in < 1 h)
+    for e, x in st['exps'].items():
+        x['status'] = 'pending' if e == 'SA_central_pilot4' else 'done'
+    st['accounts']['A']['code'] = kn.CODE_VERSION
+    assert kn.pick(st, 'A', hours=4.0, now=NOW) == {}  # 10,000 steps (2.2 h) + start-up + 1.5 h kept for evaluation
+    assert list(kn.pick(st, 'A', hours=4.5, now=NOW)) == ['SA_central_pilot4']
+
+
+def test_a_new_account_gets_sessions_only_once_set_up(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    st = state('A')
+    st['accounts']['D'] = acc()  # its token was just added to the token file; setup still copies the CTs
+    monkeypatch.setattr(kn, 'status', lambda token, user, slug: 'RUNNING' if slug.startswith('fedmed-ct') else 'COMPLETE')
+    monkeypatch.setattr(kn, 'dataset_version', lambda token, user, slug=None: ('ready', 1))
+    monkeypatch.setattr(kn, 'kg', lambda *a, **k: pytest.fail('no session may be pushed'))
+    assert not kn.start_session(st, 'D', 'd') and st['accounts']['D']['cooldown'] > time.time()
+    monkeypatch.setattr(kn, 'status', lambda token, user, slug: 'COMPLETE')
+    st['accounts']['D']['kaggle_left'] = 0.0  # ready now (kept); this one has no quota, so still nothing is pushed
+    assert not kn.start_session(st, 'D', 'd') and st['accounts']['D']['ready']
 
 
 def test_a_failed_code_update_never_blocks_phase1(tmp_path, monkeypatch):

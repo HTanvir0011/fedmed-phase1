@@ -201,10 +201,15 @@ Design and rationale: `docs/FedCLASP_Proposal.pdf`. Every option is off by defau
 | `federated.label_sets=configs/label_sets/sa_p1.yaml` | partial labels: each site trains and validates only on the structures it annotates (any `--mode`) |
 | `federated.aggregate=label_aware` | each class token averaged over the sites that annotate that class only |
 | `federated.reweight=true` | each class's loss scaled by 1 / its annotated share (unbiased shared update) |
-| `federated.distill=0.5` | the round's global model distils the structures a site does not annotate |
+| `model.presence=true`, `train.lambda_presence=1` | a presence head: each class token (detached: the head never moves the tokens) attends over the slice's image embedding and gives one logit per structure, trained on every structure the site annotates (unannotated: unknown, no loss); mask losses only on prompts with a target |
+| `model.locate=true`, `train.lambda_locate=1` | with the presence head: also a coarse 64 x 64 mask per structure (query x pixel features, MaskFormer-style), trained on every annotated structure's share of each grid cell; automatic mode prompts SAM with the box of this coarse mask |
+| `model.presence_queries=true`, `train.head_lr_mult=3` | the presence head's own learnable per-class queries, added to the detached class tokens (averaged per class over the sites that annotate it, like the tokens); the head's learning rate times `head_lr_mult` |
+| `federated.distill=0.5`, `federated.distill_conf=0.9` | the round's global model distils the structures a site does not annotate (with a presence head: only those it finds with presence > 0.9, never "absent") |
 | `federated.local=["*.A"]`, `model.freeze=["*.B"]` | factors kept at each site (personalised models: FedSA-LoRA, IAT) or frozen at a seeded value (FFA-LoRA) |
 | `prompt.absent_per_slice=4` | naive baseline: unannotated structures trained as absent |
-| `evaluate.py --prompts auto` | automatic segmentation (self-prompting); needs class tokens |
+| `evaluate.py --prompts auto`, `--set prompt.presence_threshold=0.5` | automatic segmentation (self-prompting); needs class tokens; with a presence head only structures above the threshold are decoded, from the box of their coarse mask (model.locate) or of their class token's mask alone |
+| `--set prompt.coarse_floor=0.05`, `prompt.auto_3d=true` | automatic mode skips a structure whose coarse mask peaks under the floor (its box would land on noise); auto_3d boxes each structure from its coarse masks stacked over the slices (needs model.locate) |
+| `train.keep=last` | train exactly `train.max_steps` with no early stopping and keep the final model as best.pt (the per-site models too), so every arm is scored after the same budget |
 
 The S-A run matrix (every arm, seed and evaluation) is `configs/phase2_sa_runs.yaml`; label protocols and anatomical
 groups are in `configs/label_sets/`. For example, FedCLASP on S-A, seed 0:

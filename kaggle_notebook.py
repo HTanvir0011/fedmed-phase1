@@ -63,12 +63,13 @@ EXPS = {}  # name -> title, short label, question, kind (train | totalseg | nnun
 
 
 def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None,
-         phase=1, eval_args=(), eval_hours=None):
+         phase=1, eval_args=(), eval_hours=None, min_hours=0.0):
     """phase 2: runs only on accounts whose code kernel holds the current code (see code_version); eval_args are added
-    to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation."""
+    to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation. min_hours: start it
+    only in a session at least this long (a pilot then trains and is evaluated in one session)."""
     EXPS[name] = dict(title=title, short=short, question=question, kind=kind, mode=mode, set=list(sets),
                       eval=evaluate, after=list(after), account=account, phase=phase, eval_args=list(eval_args),
-                      eval_hours=eval_hours)
+                      eval_hours=eval_hours, min_hours=min_hours)
 
 
 _add('E0_frozen', 'E0 Frozen SAM ViT-B (no adaptation)', 'E0 frozen', 'How well does SAM do without any adaptation?',
@@ -108,17 +109,34 @@ for _name, _arm in _plan['pilots'].items():
     _add(_name, f'Phase 2 pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-A, validation scans only',
          mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], 'train.seed=0'], phase=2,
          eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '60'], eval_hours=4.0)
+_steps = lambda arm: int(next((x.split('=')[1] for x in arm['sets'] if x.startswith('train.max_steps=')), 100000))
+for _key, _fixes, _what in (('pilots2', ['common2'], 'negative token prompts'),
+                             ('pilots3', ['common2', 'common3'], 'the IoU-token presence head'),
+                             ('pilots4', ['common4'], 'the dense presence head'),
+                             ('pilots5', ['common5'], 'the presence + coarse-mask head'),
+                             ('pilots6', ['common6'], 'the head with its own class queries')):  # the fixed recipes
+    for _name, _arm in _plan.get(_key, {}).items():
+        # measured on pilots5 (T4): ~4,500 steps/h with or without distillation; 30 validation scans in < 1 h
+        _add(_name, f'Phase 2 pilot (fixed recipe): {_name}', _name.replace('_', ' '),
+             f'FedCLASP pilot with {_what}, scenario S-A, validation scans only', mode=_arm['mode'],
+             sets=[*_plan['common'], *[x for k in _fixes for x in _plan[k]], *_arm['sets'], 'train.seed=0'], phase=2,
+             eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '30', '--ckpt', 'last.pt'],
+             eval_hours=1.5,  # last.pt: the model after its full step budget (see `budget` in the run matrix)
+             min_hours=_steps(_arm) / 4500 + 2.0)
 _main = [f'{a}_s{s}' for s in _plan.get('seeds', []) for a in _plan.get('arms', {})]  # seed 0 of every arm first
 for _name in _main:
     _arm, _seed = _plan['arms'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
     _add(_name, f'Phase 2 S-A main: {_name}', _name.replace('_', ' '), 'FedCLASP main comparison, scenario S-A, test scans',
-         mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], f'train.seed={_seed}'], phase=2,
-         eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'], after=_plan['main_after'])
+         mode=_arm['mode'], sets=[*_plan['common'], *[x for k in _plan.get('main_fixes', []) for x in _plan[k]],
+                                  *_arm['sets'], f'train.seed={_seed}'],
+         phase=2, eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'],
+         after=_plan['main_after'])
 PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'MedSAM', 'TotalSeg', 'S1_fedavg_s0', 'S1_local_s0',
             'E1_attn_s0', 'E2_mlp_s0', 'E4_dual_r4_s0', 'E4_dual_r16_s0', *[f'FT_pilot_lr{x}' for x in FT_LRS],
             'S1_fedavg_s1', 'S1_local_s1', 'S1_fedavg_s2', 'S1_local_s2', 'E1_attn_s1', 'E2_mlp_s1', 'E4_dual_r4_s1',
             'E4_dual_r16_s1', 'E1_attn_s2', 'E2_mlp_s2', 'E4_dual_r4_s2', 'E4_dual_r16_s2', 'FT_full_s0', 'FT_full_s1',
-            'FT_full_s2', *_plan['pilots'], *_main]
+            'FT_full_s2', *_plan['pilots'], *_plan.get('pilots2', {}), *_plan.get('pilots3', {}), *_plan.get('pilots4', {}),
+            *_plan.get('pilots5', {}), *_plan.get('pilots6', {}), *_main]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 
@@ -696,7 +714,7 @@ def whoami(token):
     probe = ('from kaggle.api.kaggle_api_extended import KaggleApi; a = KaggleApi(); a.authenticate(); '
              'print(a.config_values["username"])')
     r = subprocess.run([sys.executable, '-c', probe], capture_output=True, text=True,
-                       env={**os.environ, 'KAGGLE_API_TOKEN': token})
+                       env={**os.environ, 'KAGGLE_API_TOKEN': token}, timeout=300)
     if r.returncode:
         raise SystemExit('a Kaggle token does not authenticate')
     return r.stdout.strip().splitlines()[-1]
@@ -715,10 +733,16 @@ def accounts():
     return {whoami(t): t for t in re.findall(r'KGAT_[0-9A-Za-z]+', raw)}
 
 
-def kg(token, *args, check=True, env=None, timeout=None):
-    """Kaggle CLI as the account that owns `token`; returns stdout + stderr."""
-    r = subprocess.run(['kaggle', '-W', *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
-                       env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1', **(env or {})}, timeout=timeout)
+def kg(token, *args, check=True, env=None, timeout=900):
+    """Kaggle CLI as the account that owns `token`; returns stdout + stderr. The CLI has no timeout of its own: one hung
+    `kernels status` call stopped the whole scheduler for 4.5 hours (15 Nov)."""
+    try:
+        r = subprocess.run(['kaggle', '-W', *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
+                           env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1', **(env or {})}, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if check:
+            raise RuntimeError(f'kaggle {" ".join(args)} timed out after {timeout} s')
+        return f'kaggle timed out after {timeout} s'
     if check and r.returncode:
         raise RuntimeError(f'kaggle {" ".join(args)} failed:\n{r.stdout}{r.stderr}')
     return r.stdout + r.stderr
@@ -748,7 +772,7 @@ def kaggle_hours_left(token):
 
 
 def status(token, user, slug):
-    out = kg(token, 'kernels', 'status', f'{user}/{slug}', check=False)
+    out = kg(token, 'kernels', 'status', f'{user}/{slug}', check=False, timeout=300)  # a hang reads as UNKNOWN: ask again
     m = re.search(r'KernelWorkerStatus\.([A-Z_]+)', out)
     return m.group(1) if m else 'UNKNOWN'
 
@@ -819,7 +843,7 @@ def nnunet_setup(user, token):
 def push_code(user, token):
     env = {**os.environ, 'KAGGLE_API_TOKEN': token, 'KAGGLE_USER': user, 'PYTHONUTF8': '1', 'MSYS_NO_PATHCONV': '1'}
     subprocess.run([sys.executable, 'kaggle_run.py', 'push', CODE_KERNEL, '--cpu', '--no-data', '--', 'cp', '-r', '.',
-                    '/kaggle/working/code'], env=env, check=True)
+                    '/kaggle/working/code'], env=env, check=True, timeout=1800)
 
 
 def code_version():
@@ -960,7 +984,8 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and EXPS[e]['account'] in (None, user)
     current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
     free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)
-            and (EXPS[e]['phase'] == 1 or current)]
+            and (EXPS[e]['phase'] == 1 or current) and not st['exps'][e].get('hold')  # hold: set by hand, waits for a review
+            and hours >= EXPS[e].get('min_hours', 0)]
     chosen, gpus = [], [[], []]
     for e in mine + free:
         for g in gpus:
@@ -1015,8 +1040,20 @@ def carry_state(items, toks, user, token, work=RESULTS / '_carry'):
     print(time.strftime('%m-%d %H:%M'), user, f'carried over: {note} ({size / 1e9:.2f} GB, version {got[1]})', flush=True)
 
 
+def account_ready(user, token):
+    """Whether this account holds what a session attaches: the code and CT kernels' outputs and the prepared dataset."""
+    return (all(status(token, user, k) == 'COMPLETE' for k in [CODE_KERNEL, *CT_KERNELS])
+            and (dataset_version(token, user, PREPARED) or ('',))[0] == 'ready')
+
+
 def start_session(st, user, token, toks=None):
     acc = st['accounts'].setdefault(user, dict(next=1, running=None, cooldown=0))
+    if not acc.get('ready'):  # a new account: only once `setup` has finished there (kept once true)
+        acc['ready'] = account_ready(user, token)
+        if not acc['ready']:
+            print(time.strftime('%m-%d %H:%M'), user, 'not set up yet (kaggle_notebook.py setup); next look in 30 min', flush=True)
+            acc['cooldown'] = time.time() + 1800
+            return False
     hours = session_hours(acc, time.time())
     if not hours:
         acc['cooldown'] = quota_recheck(time.time())  # quota used up: look again soon, and right at the weekly reset
@@ -1075,7 +1112,7 @@ def finish_session(st, user, token):
     if tmp.exists():
         shutil.rmtree(tmp)
     kg(token, 'kernels', 'output', f"{user}/{run['kernel']}", '-p', str(tmp), '--file-pattern', r'^results/(?!.*(state\.pt|\.pth)$)',
-       check=False)
+       check=False, timeout=3 * 3600)
     log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in tmp.glob('*.log')) if tmp.exists() else ''
     if not log:  # the CLI fetches the session log last: without it the download broke off and must not read as lost work
         raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")

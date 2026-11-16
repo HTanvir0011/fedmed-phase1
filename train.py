@@ -7,8 +7,8 @@
     python train.py --out runs/S1_local --mode local                # local-only: every site trains its own model
 
 Every model trains until the validation `train.select_metric` has not gained `train.min_delta` for `train.patience`
-validations (every `train.val_every` steps), or until `train.max_steps`. The best checkpoint is kept as best.pt; the
-test split is never touched here. Runs resume: state.pt (weights, optimiser, counters) is saved at every validation and
+validations (every `train.val_every` steps), or until `train.max_steps`. The best checkpoint is kept as best.pt
+(`train.keep=last`: the final model, after exactly max_steps); the test split is never touched here. Runs resume: state.pt (weights, optimiser, counters) is saved at every validation and
 at a pause, and starting train.py again with the same --out continues from it. `train.deadline` (unix time) or
 `train.max_hours` pauses a run without writing summary.json, so a time-limited session can stop cleanly.
 """
@@ -47,6 +47,67 @@ def seg_loss(logits, target, w_ce, w_dice, weights=None):
         ce = (weights * F.binary_cross_entropy_with_logits(logits, t, reduction='none').mean((1, 2))).mean()
         dice = (weights * (1 - (2 * (p * t).sum((1, 2)) + 1) / (p.sum((1, 2)) + t.sum((1, 2)) + 1))).mean()
     return w_ce * ce + w_dice * dice, ce, dice
+
+
+def presence_seg_loss(logits, plog, target, ptarget, w_ce, w_dice, w_presence, weights=None, class_w=None):
+    """model.presence: seg_loss over the prompts whose target is not empty, plus w_presence * BCE of the presence logits
+    (classes 1..N) over every class whose presence is known on the slice (ptarget 1 or 0, from data.presence_target;
+    -1 = unknown: no loss). Empty targets get no mask loss: soft Dice on them is ~1 unless the whole mask is ~0, and
+    with them in the mask loss a class token alone learned to predict nothing at all (15 Nov pilots). weights: per
+    prompt, as in seg_loss; class_w: per class id (annotation reweighting). Returns (loss, ce, dice, presence BCE)."""
+    pos, known = target.flatten(1).any(1), ptarget >= 0
+    zero = logits.sum() * 0
+    loss, ce, dice = (seg_loss(logits[pos], target[pos], w_ce, w_dice, None if weights is None else weights[pos])
+                      if pos.any() else (zero, zero, zero))
+    pres = (F.binary_cross_entropy_with_logits(plog[known].float(), ptarget[known].float(),
+                                               weight=None if class_w is None else class_w[1:][known]) if known.any() else zero)
+    return loss + w_presence * pres, ce, dice, pres
+
+
+def locate_loss(coarse, target, ptarget, class_w=None):
+    """model.locate: coarse mask logits (N, 64, 64) against each class's share of every grid cell (target, N x h x w:
+    the slice's part of the grid, data.coarse_target), over the classes whose presence is known on the slice
+    (ptarget >= 0): 10 x BCE over the cells (most are empty; x10 brings it to the other terms' scale) plus soft Dice
+    over the classes on it. class_w: per class id (annotation reweighting)."""
+    known, on = ptarget >= 0, ptarget > 0
+    c, t = coarse[:, :target.shape[1], :target.shape[2]].float(), target.float()
+    w = torch.ones(len(c), device=c.device) if class_w is None else class_w[1:]
+    if not known.any():
+        return c.sum() * 0
+    bce = (w[known] * F.binary_cross_entropy_with_logits(c[known], t[known], reduction='none').mean((1, 2))).mean()
+    p, g = c[on].sigmoid(), t[on]
+    dice = (w[on] * (1 - (2 * (p * g).sum((1, 2)) + 1) / (p.sum((1, 2)) + g.sum((1, 2)) + 1))).mean() if on.any() else 0
+    return 10 * bce + dice
+
+
+class SOR:
+    """IAT's subspace orthogonality regulariser (Zhao et al., ICML 2026, Eqs. 7-8) for one site's local round. Per LoRA
+    layer, an r x r proxy of how the shared factor moved since the round began is kept orthogonal (squared normalised
+    Frobenius inner product) to one of how the local factor drifted (an EMA, detached). Image-encoder layers share the
+    output-side factor A and keep B local; mask-decoder layers the reverse, as federated.local must also say. The
+    gradient reaches only the shared factor. rho and eps are not given in the paper: our choice, to be reported."""
+
+    def __init__(self, sam, rho=0.9, eps=1e-8):
+        self.rho, self.eps, self.layers = rho, eps, []
+        for part, enc in (('vision_encoder', True), ('mask_decoder', False)):
+            for m in getattr(sam, part).modules():
+                if isinstance(m, M.LoRA):
+                    self.layers.append(dict(m=m, enc=enc, A0=m.A.detach().clone(), B0=m.B.detach().clone(),
+                                            drift=torch.zeros_like(m.B if enc else m.A)))
+
+    def __call__(self):
+        total = 0.0
+        for L in self.layers:
+            m, A0, B0 = L['m'], L['A0'], L['B0']
+            local, local0 = (m.B, B0) if L['enc'] else (m.A, A0)
+            L['drift'] = self.rho * L['drift'] + (1 - self.rho) * (local.detach() - local0)
+            if L['enc']:
+                shared, own = (m.A - A0).T @ A0, B0 @ L['drift'].T
+            else:
+                shared, own = (m.B - B0) @ B0.T, A0.T @ L['drift']
+            norms = torch.linalg.vector_norm(shared) * torch.linalg.vector_norm(own) + self.eps  # safe at zero
+            total = total + ((shared * own).sum() / norms) ** 2
+        return total
 
 
 def pool_sums(sums):
@@ -112,6 +173,7 @@ class Trainer:
         self.step, self.best, self.ref, self.bad, self.resumes, self.hours0 = 0, -1.0, -math.inf, 0, 0, 0.0
         self.t0, self.paused = time.time(), False
         self.class_w, self.teacher = None, None  # partial labels: annotation weights; distillation teacher
+        self.sor = None  # IAT's regulariser for the current site's round (federated.sor > 0)
         self.deadline = min(float(t.get('deadline') or math.inf),  # float(): YAML reads 1e-9 as a string
                             self.t0 + 3600 * float(t['max_hours']) if t.get('max_hours') else math.inf)
         total, trainable = M.param_counts(self.sam)
@@ -145,8 +207,15 @@ class Trainer:
         """Prompt-space distillation: the teacher decodes up to federated.distill_pool of the classes this site does not
         annotate from their class tokens alone; the student matches its soft 256x256 masks for at most
         federated.distill_max classes the teacher finds on the slice and as many it finds absent. One extra encoder pass
-        (the teacher's) per step, and no per-class teacher models."""
+        (the teacher's) per step, and no per-class teacher models.
+        With model.presence it is positive-only: the classes the teacher finds with presence probability above
+        federated.distill_conf (0.9) give their presence (and coarse mask, model.locate), and up to distill_max of them
+        their soft mask; an unannotated
+        class is never taught as absent (its absence is unknown here), and an unsure teacher teaches nothing. Distilling
+        the teacher's absent and uncertain side as well held presence at 0.5 for every class (15 Nov pilots)."""
         f = self.cfg['federated']
+        if getattr(self.sam, 'presence', False):
+            return self.distill_present(image, emb, unannotated)
         pool = torch.tensor(unannotated, device=self.dev)
         pool = pool[torch.randperm(len(pool), device=self.dev)[:f.get('distill_pool', 48)]]
         nan = torch.full((len(pool), 4), float('nan'), device=self.dev)
@@ -163,9 +232,44 @@ class Trainer:
             student = M.decode(self.sam, emb, nan[pick], pool[pick])
         return seg_loss(student.float(), prob[pick], 1.0, 1.0)[0]
 
+    def distill_present(self, image, emb, unannotated):
+        """distill_loss with model.presence (see there)."""
+        f = self.cfg['federated']
+        cls = torch.tensor(unannotated, device=self.dev)
+        with torch.no_grad(), self.amp():
+            temb = M.embed(self.teacher, image[None].to(self.dev))
+            tlog, tcoarse = M.presence(self.teacher, temb, coarse=True)
+            tp = tlog.float().sigmoid()[cls - 1]
+        sure = tp > float(f.get('distill_conf', 0.9))
+        if not sure.any():
+            return None
+        with self.amp():  # presence (and coarse mask) of every class the teacher is sure of; masks of up to distill_max
+            slog, scoarse = M.presence(self.sam, emb, coarse=True)
+            kd = F.binary_cross_entropy_with_logits(slog.float()[cls[sure] - 1], tp[sure])
+            if scoarse is not None:
+                kd = kd + 10 * F.binary_cross_entropy_with_logits(scoarse.float()[cls[sure] - 1],
+                                                                  tcoarse.float()[cls[sure] - 1].sigmoid())
+        pick = cls[sure][torch.randperm(int(sure.sum()), device=self.dev)[:f.get('distill_max', 4)]]
+        nan = torch.full((len(pick), 4), float('nan'), device=self.dev)
+        with torch.no_grad(), self.amp():
+            prob = M.decode(self.teacher, temb, nan, pick).float().sigmoid()
+        ok = (prob > 0.5).sum((1, 2)) >= f.get('distill_min_px', 16)
+        if not ok.any():
+            return kd
+        with self.amp():
+            student = M.decode(self.sam, emb, nan[ok], pick[ok])
+        return kd + seg_loss(student.float(), prob[ok], 1.0, 1.0)[0]
+
     def optimizer(self):
+        """AdamW over every trainable parameter; train.head_lr_mult scales the learning rate of the presence head, which
+        starts from random weights (the LoRA factors start at the pretrained model)."""
         t = self.cfg['train']
-        return torch.optim.AdamW(self.params, lr=t['lr'], weight_decay=t['weight_decay'])
+        mult, groups = float(t.get('head_lr_mult', 1)), self.params
+        if mult != 1:  # one group otherwise, so optimiser states saved before this option still load
+            head = {id(p) for n, p in self.sam.named_parameters() if n.startswith('presence_head.')}
+            groups = [g for g in ({'params': [p for p in self.params if id(p) not in head]},
+                                  {'params': [p for p in self.params if id(p) in head], 'lr': t['lr'] * mult}) if g['params']]
+        return torch.optim.AdamW(groups, lr=t['lr'], weight_decay=t['weight_decay'])
 
     def train_steps(self, stream, n, opt, prox=None, unannotated=None, distill=0.0):
         """n optimiser steps, or fewer when the deadline passes (then self.paused is set). unannotated + distill: the
@@ -177,18 +281,31 @@ class Trainer:
                 self.paused = True
                 return
             s = next(stream)
+            presence = getattr(self.sam, 'presence', False)
             with self.amp():
                 emb = M.embed(self.sam, s['image'][None].to(self.dev))
                 logits = M.decode(self.sam, emb, s['boxes'].to(self.dev), s['classes'].to(self.dev))
+                plog, coarse = M.presence(self.sam, emb, coarse=True) if presence else (None, None)
             logits = M.to_original(logits, s['hw'], s['orig'])
             w = self.class_w[s['classes']].to(self.dev) if self.class_w is not None else None
-            loss, ce, dice = seg_loss(logits, s['masks'].to(self.dev), t['lambda_ce'], t['lambda_dice'], w)
+            if presence:
+                cw = None if self.class_w is None else self.class_w.to(self.dev)
+                loss, ce, dice, pres = presence_seg_loss(
+                    logits, plog, s['masks'].to(self.dev), s['presence'].to(self.dev), t['lambda_ce'], t['lambda_dice'],
+                    t.get('lambda_presence', 1.0), w, cw)
+                if coarse is not None:
+                    loc = locate_loss(coarse, s['coarse'].to(self.dev), s['presence'].to(self.dev), cw)
+                    loss = loss + t.get('lambda_locate', 1.0) * loc
+            else:
+                loss, ce, dice = seg_loss(logits, s['masks'].to(self.dev), t['lambda_ce'], t['lambda_dice'], w)
             if distill and unannotated:
                 kd = self.distill_loss(s['image'], emb, unannotated)
                 if kd is not None:
                     loss = loss + distill * kd
             if prox is not None:  # FedProx: + mu/2 * ||w - w_global||^2
                 loss = loss + prox[0] / 2 * sum(((p - g) ** 2).sum() for p, g in zip(self.params, prox[1]))
+            if self.sor is not None:  # IAT: computed in fp32, outside autocast
+                loss = loss + float(self.cfg['federated']['sor']) * self.sor()  # float(): YAML reads 1e-4 as a string
             opt.zero_grad(set_to_none=True)
             self.scaler.scale(loss).backward()
             self.scaler.unscale_(opt)
@@ -200,7 +317,8 @@ class Trainer:
                 mem = torch.cuda.max_memory_allocated() / 2**30 if self.dev.type == 'cuda' else 0.0
                 self.write(step=self.step, loss=loss.item(), ce=ce.item(), dice_loss=dice.item(),
                            prompts=len(s['classes']), lr=opt.param_groups[0]['lr'], peak_gpu_gb=round(mem, 2),
-                           hours=round(self.hours, 3))
+                           hours=round(self.hours, 3), **({'presence_bce': pres.item()} if presence else {}),
+                           **({'locate': float(loc)} if presence and coarse is not None else {}))
 
     @torch.no_grad()
     def validate(self, cache, allowed=None, parts=None):
@@ -229,15 +347,19 @@ class Trainer:
 
     def select(self, val, **extra):
         """Keep best.pt by the predeclared metric; return True when patience has run out. A validation only counts
-        as progress when it beats the last reference point by min_delta, so slow gains still add up."""
+        as progress when it beats the last reference point by min_delta, so slow gains still add up.
+        train.keep=last: best.pt is the latest validated model instead, and no early stopping (a fixed budget to
+        max_steps): automatic mode's presence head kept improving long after box-prompted Dice stopped (pilots).
+        self.saved: whether this validation wrote best.pt."""
         t = self.cfg['train']
-        score = val[t['select_metric']]
-        if score > self.best:
-            self.best = score
+        score, last = val[t['select_metric']], t.get('keep') == 'last'
+        self.saved = last or score > self.best
+        self.best = max(self.best, score)
+        if self.saved:
             torch.save(M.trainable_state(self.sam), self.out / 'best.pt')
         if score > self.ref + t['min_delta']:
             self.ref, self.bad = score, 0
-        else:
+        elif not last:
             self.bad += 1
         self.write(step=self.step, val_dice_pairs=val['dice_pairs'], val_dice_macro=val['dice_macro'], best=self.best,
                    no_gain=self.bad, val_per_class=val['per_class'], hours=round(self.hours, 3), **extra)
@@ -372,15 +494,17 @@ def run_fedavg(tr, ids, items, site, weights, cache, label_sets=None, parts=None
             M.load_trainable(tr.sam, begin)
             prox = (f['mu'], list(begin.values())) if f['mu'] > 0 else None
             todo = sorted(every - allowed[c]) if teach and allowed[c] is not None else None
+            tr.sor = (SOR(tr.sam, float(f.get('sor_rho', 0.9)), float(f.get('sor_eps', 1e-8)))
+                      if float(f.get('sor') or 0) else None)  # anchors: this site's model at the start of its round
             tr.train_steps(streams[c], f['local_steps'], tr.optimizer(), prox, todo, distill if teach else 0.0)
             if tr.paused:
                 return False
             states.append(M.trainable_state(tr.sam))
             mine[c] = {n: states[-1][n] for n in own}
         old, g = g, fedavg(states, [weights[c] for c in sites])
-        if label_aware:
-            g['class_tokens'] = label_aware_rows([x['class_tokens'] for x in states], old['class_tokens'], label_sets,
-                                                 sites, [weights[c] for c in sites])
+        for n in ('class_tokens', 'presence_head.query') if label_aware else ():  # per-class rows (model.presence_queries)
+            if n in g:
+                g[n] = label_aware_rows([x[n] for x in states], old[n], label_sets, sites, [weights[c] for c in sites])
         M.load_trainable(tr.sam, g)
         if tr.step // t['val_every'] > start // t['val_every'] or tr.step >= t['max_steps']:
             if own:  # personalised: every site's own model on its own scans
@@ -395,9 +519,8 @@ def run_fedavg(tr, ids, items, site, weights, cache, label_sets=None, parts=None
                 val = tr.validate(cache, parts=parts)
                 scored = [c for c, (v, _) in zip(sites, parts) if v] if parts else []
             extra = dict(val_per_site=dict(zip(scored, val['per_site']))) if parts else {}
-            before = tr.best
             tr.select(val, round=rnd, comm_mb_round=round(2 * payload * len(sites) / 1e6, 2), **extra)
-            if own and tr.best > before:
+            if own and tr.saved:  # the site models go with best.pt (train.keep=last: the latest)
                 for c in sites:
                     torch.save({n: mine[c].get(n, x) for n, x in g.items()}, tr.out / 'sites' / site_file(c))
         tr.save_state(state, round=rnd, local=mine)
@@ -462,6 +585,8 @@ def main():
     load_val = lambda its: data.load_val_slices(its, t['val_slices'], t['val_slices_per_volume'], t['seed'])
     f = cfg['federated']
     cfg['prompt']['num_classes'] = ncls  # for the naive partial-label baseline (prompt.absent_per_slice)
+    if cfg['model'].get('locate'):
+        cfg['prompt']['locate'] = True  # training samples then carry coarse-mask targets
     label_sets, parts = None, None
     if f.get('label_sets') or (a.mode == 'federated' and f.get('local')):  # partial labels, or personalised models
         site, note = assign_sites(subjects, f['client_key'], f['num_clients'], f['min_test'], t['seed'])

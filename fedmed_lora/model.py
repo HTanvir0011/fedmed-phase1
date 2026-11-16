@@ -106,6 +106,15 @@ def build_model(mcfg, sam=None):
         width = sam.config.mask_decoder_config.hidden_size
         sam.class_tokens = nn.Parameter(torch.randn(mcfg['class_tokens'] + 1, width) * 0.02)
         hits.append(f'class_tokens ({mcfg["class_tokens"]} x {width})')
+    assert mcfg.get('presence') or not (mcfg.get('locate') or mcfg.get('presence_queries')), \
+        'model.locate and model.presence_queries need model.presence'
+    if mcfg.get('presence'):  # one logit per class and slice: is the structure on it at all (see presence)
+        assert mcfg.get('class_tokens'), 'model.presence needs model.class_tokens'
+        sam.presence_head = PresenceHead(sam.config.mask_decoder_config.hidden_size, locate=bool(mcfg.get('locate')),
+                                         classes=mcfg['class_tokens'] if mcfg.get('presence_queries') else 0)
+        hits.append('presence head (class-token cross-attention)' + (' with coarse masks' if mcfg.get('locate') else '')
+                    + (' and its own class queries' if mcfg.get('presence_queries') else ''))
+    sam.presence = bool(mcfg.get('presence'))
     if mcfg.get('freeze'):  # e.g. FFA-LoRA: the input-side factor B stays at a random value shared by every site
         for n, prm in sam.named_parameters():
             if prm.requires_grad and any(fnmatch.fnmatchcase(n, pat) for pat in mcfg['freeze']):
@@ -122,6 +131,47 @@ def build_model(mcfg, sam=None):
 def embed(sam, image):
     """(B, 3, 1024, 1024) -> (B, 256, 64, 64). Not SamModel.get_image_embeddings, which runs under no_grad."""
     return sam.vision_encoder(image).last_hidden_state
+
+
+class PresenceHead(nn.Module):
+    """Whether each class is on a slice: every class token attends over the image embedding (one cross-attention
+    layer, keys with SAM's positional encoding), then an MLP reads out one logit per class (a DETR/MaskFormer-style
+    query head). Supervised on every class a site annotates, so absence is learned from all of them at once.
+    locate (model.locate): each class also reads out a mask embedding whose dot product with per-pixel features is a
+    coarse mask on the embedding's 64 x 64 grid (MaskFormer-style), where automatic mode puts its box prompt.
+    classes (model.presence_queries): the head's own learnable per-class offsets, added to the detached class tokens, so
+    the queries adapt to detection without touching the tokens the decoder segments with. Rows as class_tokens (row 0,
+    background, unused), so federated label-aware averaging treats them like the tokens."""
+
+    def __init__(self, dim, heads=8, locate=False, classes=0):
+        super().__init__()
+        if classes:
+            self.query = nn.Parameter(torch.zeros(classes + 1, dim))
+        self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
+        self.norm = nn.LayerNorm(dim)
+        self.out = nn.Sequential(nn.Linear(dim, dim), nn.GELU(), nn.Linear(dim, 1))
+        if locate:
+            self.mask = nn.Sequential(nn.Linear(dim, dim), nn.GELU(), nn.Linear(dim, dim))
+            self.pix = nn.Sequential(nn.Conv2d(dim, dim, 3, padding=1), nn.GELU(), nn.Conv2d(dim, dim, 1))
+
+    def forward(self, tokens, emb, pos):  # (C, D), (1, D, H, W), (1, D, H, W) -> (C,), (C, H, W) or None
+        if hasattr(self, 'query'):
+            tokens = tokens + self.query[1:]
+        a, _ = self.attn(tokens[None], (emb + pos).flatten(2).transpose(1, 2), emb.flatten(2).transpose(1, 2))
+        q = self.norm(tokens[None] + a)[0]
+        coarse = None
+        if hasattr(self, 'mask'):
+            coarse = (self.mask(q) @ self.pix(emb)[0].flatten(1) / q.shape[1] ** 0.5).view(len(q), *emb.shape[-2:])
+        return self.out(q)[:, 0], coarse
+
+
+def presence(sam, emb, coarse=False):
+    """model.presence: presence logits of classes 1..N (index k is class k + 1) on the slice behind `emb` (1, D, H, W);
+    coarse=True: (logits, coarse mask logits (N, 64, 64), None without model.locate). The class tokens enter detached:
+    trained through them, presence halved how well a token alone localises its class (15 Nov pilots); detached alone,
+    federated presence AUC fell from 0.94 to 0.88 (pilots5), hence the head's own queries (model.presence_queries)."""
+    logits, masks = sam.presence_head(sam.class_tokens[1:].detach(), emb, sam.get_image_wide_positional_embeddings())
+    return (logits, masks) if coarse else logits
 
 
 def decode(sam, emb, boxes, classes=None):

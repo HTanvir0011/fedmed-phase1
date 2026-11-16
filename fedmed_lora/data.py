@@ -154,6 +154,14 @@ def add_absent(s, absent):
                 masks=torch.cat([s['masks'], torch.zeros((k, *s['masks'].shape[1:]), dtype=s['masks'].dtype)]))
 
 
+def absent_on_slice(lab_z, annotated, ncls):
+    """Annotated class ids with no voxel on this slice: a token-only prompt for one of them must give an empty mask.
+    annotated: the site's label set as an array (None: every class 1..ncls). Classes the site does not annotate are
+    never used, since their absence on the slice is unknown there."""
+    pool = np.arange(1, ncls + 1) if annotated is None else np.asarray(annotated)
+    return np.setdiff1d(pool, np.unique(lab_z))
+
+
 def make_sample(hu, lab, spacing_yx, dcfg, pcfg, rng, train, allowed=None, box3d=None):
     """One slice -> SAM image, one box prompt per present class, and the matching binary target masks (original res).
     allowed: the class ids this site annotates (None: all); other structures get no prompt and no target, so an
@@ -178,7 +186,36 @@ def make_sample(hu, lab, spacing_yx, dcfg, pcfg, rng, train, allowed=None, box3d
     else:
         sam_boxes = np.stack([to_sam_box(boxes[c], hu.shape, hw, rng, expand=pcfg['expand_px']) for c in ids])
     return dict(image=sam_image(hu, dcfg['windows'], hw, dcfg.get('pixel_norm', 'imagenet')), boxes=torch.from_numpy(sam_boxes),
-                classes=torch.tensor(ids), masks=torch.from_numpy(np.stack([lab == c for c in ids])), hw=hw, orig=hu.shape)
+                classes=torch.tensor(ids), masks=torch.from_numpy(np.stack([lab == c for c in ids])), hw=hw, orig=hu.shape,
+                counts=np.bincount(lab.ravel()),  # pixels per class on the (augmented) slice: presence targets
+                **({'coarse': coarse_target(lab, hw, pcfg['num_classes'])} if train and pcfg.get('locate') else {}))
+
+
+def coarse_target(lab, hw, ncls, cell=16):
+    """model.locate: the share of each cell of the image embedding's grid (cell x cell pixels of SAM's 1024 frame, in
+    which the slice fills hw) covered by each class 1..ncls: (ncls, ceil(h / cell), ceil(w / cell)) float16.
+    (Cell-occupancy targets, 1 wherever the class has a pixel, were no better on frozen features, thin structures
+    included: probe of 15 Nov.)"""
+    # shortcut: every cell needs a pixel centre in it (slices of >= 64 px a side, as CT/MR); smaller images get empty cells
+    gh, gw = -(-hw[0] // cell), -(-hw[1] // cell)
+    ys = ((np.arange(lab.shape[0]) + 0.5) * hw[0] / lab.shape[0] // cell).astype(np.int64)  # each pixel's grid row
+    xs = ((np.arange(lab.shape[1]) + 0.5) * hw[1] / lab.shape[1] // cell).astype(np.int64)
+    ids = np.where(lab <= ncls, lab, 0).astype(np.int64)
+    n = np.bincount(((ys[:, None] * gw + xs) * (ncls + 1) + ids).ravel(), minlength=gh * gw * (ncls + 1))
+    n = n.reshape(gh, gw, ncls + 1)
+    return torch.from_numpy((n[..., 1:] / n.sum(-1, keepdims=True).clip(min=1)).transpose(2, 0, 1).astype(np.float16))
+
+
+def presence_target(counts, annotated, ncls, min_px, naive=False):
+    """Presence targets of classes 1..ncls on a slice (model.presence): 1 = on it (>= min_px pixels), 0 = annotated and
+    absent, -1 = unknown (no loss): a class this site does not annotate (the naive baseline instead calls it absent),
+    or a speck under min_px. counts: pixels per class id (lab already masked to the annotated classes)."""
+    c = np.zeros(ncls + 1, np.int64)
+    c[:min(len(counts), ncls + 1)] = counts[:ncls + 1]
+    t = np.where(c >= min_px, 1, np.where(c == 0, 0, -1))[1:]
+    if annotated is not None and not naive:
+        t[~np.isin(np.arange(1, ncls + 1), annotated)] = -1
+    return torch.from_numpy(t.astype(np.int8))
 
 
 def labelled_slices(lab):
@@ -216,12 +253,20 @@ class TrainStream(torch.utils.data.IterableDataset):
             zs = labelled_slices(lab)
             b3 = boxes_3d(lab) if loose else None
             n_absent = self.pcfg.get('absent_per_slice', 0) if keep is not None else 0
+            n_neg = self.pcfg.get('negatives_per_slice', 0)
             for z in rng.choice(zs, min(self.dcfg['slices_per_volume'], len(zs)), replace=False):
                 box3d = {c: b for c, (z0, z1, b) in b3.items() if z0 <= z <= z1} if b3 is not None else None
                 s = make_sample(ct[z], lab[z], spacing_zyx(img)[1:], self.dcfg, self.pcfg, rng, train=True, box3d=box3d)
                 if s is not None and n_absent:
                     s = add_absent(s, rng.choice(self.absent_ids(keep), n_absent, replace=False))
+                if s is not None and n_neg:  # teach each token "not on this slice": automatic mode depends on it
+                    pool = absent_on_slice(lab[z], keep, self.pcfg['num_classes'])
+                    s = add_absent(s, rng.choice(pool, min(n_neg, len(pool)), replace=False))
                 if s is not None:
+                    counts = s.pop('counts')
+                    if 'num_classes' in self.pcfg:
+                        s['presence'] = presence_target(counts, keep, self.pcfg['num_classes'],
+                                                        self.pcfg['min_pixels_train'], naive=bool(n_absent))
                     yield s
 
     def absent_ids(self, keep):

@@ -10,8 +10,62 @@ common:
   - federated.label_sets=configs/label_sets/sa_p1.yaml
 seeds: [0, 1, 2]
 eval_prompts: [auto, oracle, box3d]
-main_after: [SA_central_pilot, SA_fedavg_pilot, SA_fedclasp_pilot]  # main runs start once these pilots finished cleanly
-main_eval_hours: 9.0  # automatic + oracle + 3D-box evaluation of all 109 test scans (to be measured on the pilots)
+# Fix after the first pilots (15 Nov): automatic mode scored 0.02-0.07 Dice with ~55 false structures per scan, because
+# token-only prompts were trained only on structures present on the slice. common2 adds token-only prompts with empty
+# targets for annotated structures absent from the slice. It applies to pilots2 and the main runs; the first pilots
+# keep their settings (their oracle and 3D-box results stay valid).
+common2: [prompt.negatives_per_slice=8]
+# Second fix (15 Nov, after pilots2): with common2 a class token alone predicted nothing at all (automatic mode missed
+# every structure). Soft Dice on an empty target is ~1 unless the whole mask is ~0, and 8 such prompts per slice
+# outweighed ~3 token-only targets. Neither recipe's mask logits told present from absent structures (AUC 0.64-0.65 on
+# validation slices), so presence needs its own output. common3: a presence head (SAM's IoU token + head, as SAM 2's
+# object score: BCE on token-only prompts, present vs annotated-but-absent; mask losses only on prompts with a target)
+# and more token-only prompts in the mix. Main runs use common + common2 + common3.
+common3: [model.presence=true, "prompt.mix={tight: 0.3, shift: 0.15, loose: 0.15, none: 0.4}"]
+# Third fix (15 Nov, after pilots3; pilots3 ran the IoU-head presence of code version ca90b34962ef): presence through
+# SAM's IoU token learned slowly (validation-slice AUC 0.89 central, 0.78 FedAvg at 10k steps; automatic Dice ~0), and
+# FedCLASP's distillation, which also passed on the teacher's absent and unsure outputs, held presence at 0.5 (loss
+# ln 2). common4 = the final recipe: a dense presence head (each class token attends over the image embedding, one
+# logit per class; BCE on every class the site annotates, unannotated = unknown) and positive-only distillation (only
+# what the teacher finds with presence > 0.9). No negative token prompts: absence is learned by the presence head.
+common4: [model.presence=true, "prompt.mix={tight: 0.3, shift: 0.15, loose: 0.15, none: 0.4}"]
+# Fourth fix (15 Nov evening, after pilots4 of code version ed978f085ed4): the dense head detected well (validation-
+# slice AUC 0.965 central, every group >= 0.94), yet automatic Dice stayed 0.08 central and ~0.001 federated. Trained
+# through the class tokens, presence halved how well a token alone localises its class (token-alone Dice 0.54 in the
+# first pilot, 0.28), and even with the reference presence the two-stage design reached only 0.52 (a box grown from a
+# token-alone mask adds nothing: one slice and ~6 token-only prompts per step leave that path undertrained). common5:
+# the head takes its queries detached from the class tokens and also reads out a coarse 64 x 64 mask per class
+# (MaskFormer-style, trained on every annotated class at every step); automatic mode prompts SAM with the box of that
+# coarse mask (token + box). Prompt mix as in common (none 0.2): stage 1 no longer rests on token-only prompts.
+common5: [model.presence=true, model.locate=true]
+# Fifth fix (15 Nov night, after pilots5 of code version 95df06c8fae9): automatic Dice 0.03 federated (FedCLASP 0.025,
+# ConDist 0.033; prompted modes unchanged). On the FedCLASP checkpoint (validation slices): (1) with its queries
+# detached from the class tokens the head's presence AUC fell from 0.943 (pilots4, same federated recipe) to 0.883;
+# (2) the coarse masks learned nothing for thin and small structures (peak probability ~0.001 for ribs, vessels,
+# adrenals, oesophagus); coarse Dice 0.17, stage 2 with its boxes 0.20 against 0.83 with the reference box. The same
+# head on frozen central features (lr 3e-4, every class every step) reached 0.46 / 0.52, ribs and vessels included,
+# and cell-occupancy targets were no better there: undertrained, not the wrong target (lr 1e-4, each class trained
+# only at the sites that annotate it, its shared weights averaged with every site's). common6: the head's own per-class
+# queries (offsets on the detached tokens, averaged per class over the sites that annotate it, as the tokens) and 3 x
+# the learning rate for the new head (the probes' 3e-4); pilots6 also try 1 x and 10 x.
+common6: [model.presence=true, model.locate=true, model.presence_queries=true, train.head_lr_mult=3]
+# Which model is scored (16 Nov): best.pt by box-prompted validation Dice scored automatic mode on an earlier head (from
+# 10,000 to 20,000 steps box Dice gained 0.009 in pilots4 while automatic Dice nearly tripled; SA_central_long_pilot5's
+# best was step 18,000 of 20,000), and the per-site models of local, FedSA and IAT ignore evaluate --ckpt. So the main
+# runs train a fixed budget and keep the final model as best.pt (train.keep=last), every arm alike. 20,000 steps, as
+# the 20,000-step pilots6 confirmed: automatic Dice 0.140 -> 0.245 (FedCLASP) and 0.245 -> 0.344 (central) from 10,000
+# steps; training and the test evaluation of a pair then fit one 12-h session.
+budget: [train.max_steps=20000, train.keep=last]
+# Automatic mode's presence threshold, chosen on validation scans of the pilots6 checkpoints (6 scans each, coarse floor
+# 0.05): 0.3 gave FedAvg 0.112 -> 0.130 and central 0.220 -> 0.231 Dice per patient against 0.5; 0.2 and 3D
+# self-prompting (prompt.auto_3d) added < 0.01 for more false-positive structures, so 3D stays an ablation. Evaluation
+# settings ride in the run's config.json, which evaluate.py reads.
+autoeval: [prompt.presence_threshold=0.3]
+main_fixes: [common6, budget, autoeval]  # main runs = common + these
+main_after: [SA_central_pilot6, SA_fedavg_pilot6, SA_fedclasp_pilot6]  # main runs start once these finished cleanly
+# automatic + oracle + 3D-box evaluation of all 109 test scans: pilots measured 0.33-0.47 s per slice on a T4, so the
+# 29,266 test slices take 2.7-3.8 h; an evaluation that reaches its deadline writes nothing, hence the 1.6 x margin
+main_eval_hours: 6.0
 arms:
   SA_local: {mode: local, sets: []}                                      # every site alone, own labels
   SA_central: {mode: central, sets: []}                                  # pooled scans, each with its own site's labels
@@ -22,7 +76,7 @@ arms:
   SA_condist: {mode: federated, sets: [federated.distill=0.5]}           # distillation only (ConDistFL idea)
   SA_fedsa: {mode: federated, sets: ['federated.local=["*.A"]']}         # FedSA-LoRA: output-side factor stays local
   SA_ffa: {mode: federated, sets: ['model.freeze=["*.B"]']}              # FFA-LoRA: input-side factor frozen, shared
-  SA_iat: {mode: federated, sets: ['federated.local=["vision_encoder.*.B", "mask_decoder.*.A"]']}  # IAT split, no regulariser
+  SA_iat: {mode: federated, sets: ['federated.local=["vision_encoder.*.B", "mask_decoder.*.A"]', federated.sor=1.0e-4]}  # IAT: split + SOR (lambda as paper; rho 0.9, eps 1e-8 ours; MLP LoRA under the encoder rule)
   SA_fedclasp: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5]}
 pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
   SA_central_pilot: {mode: central, sets: [train.max_steps=20000]}       # RQ1: does the prompt mix close the box gap?
@@ -43,3 +97,63 @@ pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
                                                  federated.aggregate=label_aware, federated.reweight=true,
                                                  federated.distill=0.5]}
   SA_fedavg_p2_pilot: {mode: federated, sets: [train.max_steps=20000, federated.label_sets=configs/label_sets/sa_p2.yaml]}
+pilots2:  # the fixed recipe (common + common2), validation only; the main runs wait for all three. Short (10,000
+  # steps, 30 validation scans): they must show that automatic mode works, within one session of this week's leftover quota
+  SA_central_pilot2: {mode: central, sets: [train.max_steps=10000]}
+  SA_fedavg_pilot2: {mode: federated, sets: [train.max_steps=10000]}
+  SA_fedclasp_pilot2: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}
+pilots3:  # the presence-head recipe (common + common2 + common3), as pilots2 otherwise; the main runs wait for the first
+  # three. The others use this week's otherwise idle quota to choose what the presence recipe leaves open, on validation,
+  # before the main runs start (listed in pairs: each pair shares one session)
+  SA_central_pilot3: {mode: central, sets: [train.max_steps=10000]}
+  SA_fedavg_pilot3: {mode: federated, sets: [train.max_steps=10000]}
+  SA_fedclasp_pilot3: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}
+  SA_fedclasp_kd1_pilot3: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,  # distillation
+                                                   federated.reweight=true, federated.distill=1.0]}         # weight, with
+  SA_fedclasp_kd025_pilot3: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,  # a teacher
+                                                     federated.reweight=true, federated.distill=0.25]}      # that works
+  SA_central_long_pilot3: {mode: central, sets: [train.max_steps=20000]}                   # does presence keep improving?
+  SA_central_neg24_pilot3: {mode: central, sets: [train.max_steps=10000, prompt.negatives_per_slice=24]}  # nearer the
+  SA_central_lp3_pilot3: {mode: central, sets: [train.max_steps=10000, train.lambda_presence=3]}    # test-time ratio;
+  # presence loss weight
+pilots4:  # the final recipe (common + common4), validation only; the main runs wait for the first three (pairs share a session)
+  SA_central_pilot4: {mode: central, sets: [train.max_steps=10000]}
+  SA_fedavg_pilot4: {mode: federated, sets: [train.max_steps=10000]}
+  SA_fedclasp_pilot4: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}
+  SA_condist_pilot4: {mode: federated, sets: [train.max_steps=10000, federated.distill=0.5]}  # distillation alone
+  SA_fedclasp_kd025_pilot4: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                     federated.reweight=true, federated.distill=0.25]}
+  SA_fedclasp_kd1_pilot4: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                   federated.reweight=true, federated.distill=1.0]}
+  SA_central_long_pilot4: {mode: central, sets: [train.max_steps=20000]}  # how presence and automatic mode grow
+  SA_fedclasp_long_pilot4: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                                    federated.reweight=true, federated.distill=0.5]}
+pilots5:  # the coarse-mask recipe (common + common5), validation only; the main runs wait for the first three
+  SA_central_pilot5: {mode: central, sets: [train.max_steps=10000]}
+  SA_fedavg_pilot5: {mode: federated, sets: [train.max_steps=10000]}
+  SA_fedclasp_pilot5: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}
+  SA_naive_pilot5: {mode: federated, sets: [train.max_steps=10000, prompt.absent_per_slice=4]}  # the failure FedCLASP targets
+  SA_condist_pilot5: {mode: federated, sets: [train.max_steps=10000, federated.distill=0.5]}  # distillation alone
+  SA_fedclasp_kd1_pilot5: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                   federated.reweight=true, federated.distill=1.0]}
+  SA_central_long_pilot5: {mode: central, sets: [train.max_steps=20000]}  # how automatic mode grows with training
+  SA_fedclasp_long_pilot5: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                                    federated.reweight=true, federated.distill=0.5]}
+pilots6:  # the per-class-query recipe (common + common6), validation only; the main runs wait for the first three
+  SA_central_pilot6: {mode: central, sets: [train.max_steps=10000]}
+  SA_fedavg_pilot6: {mode: federated, sets: [train.max_steps=10000]}
+  SA_fedclasp_pilot6: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}
+  SA_fedclasp_hlr10_pilot6: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                     federated.reweight=true, federated.distill=0.5, train.head_lr_mult=10]}
+  SA_fedclasp_hlr1_pilot6: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                    federated.reweight=true, federated.distill=0.5, train.head_lr_mult=1]}
+  SA_fedclasp_kd1_pilot6: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                                   federated.reweight=true, federated.distill=1.0]}
+  SA_central_long_pilot6: {mode: central, sets: [train.max_steps=20000]}  # how automatic mode grows with training
+  SA_fedclasp_long_pilot6: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
+                                                    federated.reweight=true, federated.distill=0.5]}

@@ -64,28 +64,89 @@ def overlay(hu, lab, palette):
 AUTO = 'auto'  # self-prompting (FedCLASP deployment): no reference is used, every slice is segmented
 
 
-def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32):
-    """Self-prompting on one slice. Stage 1 decodes every class token alone; a class whose mask has at least min_px
-    pixels gets a box, its mask's bounding box grown by `margin` of its size per side; stage 2 decodes token + box.
+def region_box(fg, margin):
+    """Box (x0, y0, x1, y1) of a stage-1 region (bool, original pixels): its components under 10 % of the largest are
+    dropped as strays, and the bounding box of the rest grows by `margin` of its size per side."""
+    comp, n = ndimage.label(fg)
+    if n > 1:
+        sizes = np.bincount(comp.ravel())[1:]
+        fg = np.isin(comp, np.flatnonzero(sizes >= 0.1 * sizes.max()) + 1)
+    ys, xs = np.nonzero(fg)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    gx, gy = max(1, round(margin * (x1 - x0 + 1))), max(1, round(margin * (y1 - y0 + 1)))
+    return max(0, x0 - gx), max(0, y0 - gy), min(fg.shape[1] - 1, x1 + gx), min(fg.shape[0] - 1, y1 + gy)
+
+
+def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32, threshold=0.5, classes=None, floor=0.05):
+    """Self-prompting on one slice. The candidates: with a presence head (model.presence) the classes whose presence
+    probability exceeds `threshold` (`classes`: these instead), else every class. Stage 1 finds each candidate's region:
+    its coarse mask with model.locate (probability above 0.5, or above half its peak when that is lower; none when the
+    peak is under `floor`: boxes from near-empty maps landed on noise, stage-2 Dice 0.03 in pilots5), else its class
+    token decoded alone. A region of at least min_px pixels gives a box (region_box); stage 2 decodes token + box.
     Returns (class ids, stage-2 logits at original resolution), or ([], None) when nothing is found."""
-    ncls = sam.class_tokens.shape[0] - 1
-    cls = torch.arange(1, ncls + 1, device=dev)
-    nan = torch.full((ncls, 4), float('nan'), device=dev)
-    fg = torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape) > 0 for b, c in zip(nan.split(chunk), cls.split(chunk))])
+    cls = classes if classes is not None else torch.arange(1, sam.class_tokens.shape[0], device=dev)
+    coarse = None
+    if getattr(sam, 'presence', False):
+        plog, coarse = M.presence(sam, emb, coarse=True)
+        if classes is None:
+            cls = cls[plog.float().sigmoid() > threshold]
+            if not len(cls):
+                return [], None
+    if coarse is not None:
+        prob = torch.cat([M.to_original(coarse[c - 1], hw, shape).sigmoid() for c in cls.split(chunk)])
+        peak = prob.flatten(1).amax(1)
+        fg = (prob > peak.mul(0.5).clamp(max=0.5)[:, None, None]) & (peak >= floor)[:, None, None]
+    else:
+        nan = torch.full((len(cls), 4), float('nan'), device=dev)
+        fg = torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape) > 0 for b, c in zip(nan.split(chunk), cls.split(chunk))])
     found = (fg.flatten(1).sum(1) >= min_px).nonzero().flatten()
     if not len(found):
         return [], None
-    boxes = []
-    for k in found.tolist():
-        ys, xs = fg[k].nonzero(as_tuple=True)
-        x0, x1, y0, y1 = xs.min().item(), xs.max().item(), ys.min().item(), ys.max().item()
-        gx, gy = max(1, round(margin * (x1 - x0 + 1))), max(1, round(margin * (y1 - y0 + 1)))
-        boxes.append(data.to_sam_box((max(0, x0 - gx), max(0, y0 - gy), min(shape[1] - 1, x1 + gx), min(shape[0] - 1, y1 + gy)),
-                                     shape, hw))
     ids = cls[found]
-    boxes = torch.from_numpy(np.stack(boxes)).to(dev)
+    boxes = torch.from_numpy(np.stack([data.to_sam_box(region_box(fg[k].cpu().numpy(), margin), shape, hw)
+                                       for k in found.tolist()])).to(dev)
     return ids.tolist(), torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape)
                                     for b, c in zip(boxes.split(16), ids.split(16))])
+
+
+def z_runs(prob, threshold, k):
+    """prompt.presence_smooth_mm: per class (columns of prob, slices x classes), the slices of its longest run of
+    presence probability above `threshold` after a moving mean over 2k + 1 slices. A structure is one stretch along z,
+    so isolated detections go and short gaps close."""
+    above = ndimage.uniform_filter1d(prob, 2 * k + 1, axis=0, mode='nearest') > threshold
+    keep = np.zeros_like(above)
+    for c in range(above.shape[1]):
+        runs, n = ndimage.label(above[:, c])
+        if n:
+            keep[:, c] = runs == np.argmax(np.bincount(runs)[1:]) + 1
+    return keep
+
+
+def boxes_3d_auto(prob, grid, threshold, hw, shape, cell=16, floor=0.05):
+    """prompt.auto_3d (model.locate): each class as one structure in 3D. On the slices where its presence probability
+    (prob: slices x classes) exceeds `threshold` and its coarse peak reaches `floor` (as in auto_slice), its grid cells
+    whose coarse probability (grid: slices x classes x 64 x 64) is above 0.5, or above half that slice's peak when
+    lower, form a map over (slice, row, column); its largest 26-connected component is the structure, and on every slice
+    it reaches, the box of its cells there (original pixels) prompts stage 2. Strays and wrong neighbours seen on single
+    slices drop out. Returns {z: [(class id, box)]}."""
+    gh, gw = -(-hw[0] // cell), -(-hw[1] // cell)
+    fy, fx = hw[0] / shape[0], hw[1] / shape[1]
+    out = {}
+    for c in np.flatnonzero((prob > threshold).any(0)):
+        g = grid[:, c, :gh, :gw].astype(np.float32)
+        peak = g.max((1, 2))
+        v = (g > np.minimum(0.5, 0.5 * peak)[:, None, None]) & ((prob[:, c] > threshold) & (peak >= floor))[:, None, None]
+        comp, n = ndimage.label(v, structure=np.ones((3, 3, 3), bool))
+        if not n:
+            continue
+        keep = comp == np.argmax(np.bincount(comp.ravel())[1:]) + 1
+        for z in np.flatnonzero(keep.any((1, 2))):
+            ys, xs = np.nonzero(keep[z])
+            out.setdefault(int(z), []).append((int(c) + 1, (
+                int(xs.min() * cell / fx), int(ys.min() * cell / fy),
+                min(shape[1] - 1, int(np.ceil((xs.max() + 1) * cell / fx)) - 1),
+                min(shape[0] - 1, int(np.ceil((ys.max() + 1) * cell / fy)) - 1))))
+    return out
 
 
 def largest_components(pred):
@@ -107,6 +168,13 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
     boxes3d = {c + 1: (s[0].start, s[0].stop - 1, (s[2].start, s[1].start, s[2].stop - 1, s[1].stop - 1))
                for c, s in enumerate(ndimage.find_objects(lab)) if s is not None}
     preds = {m: np.zeros_like(lab) for m in modes}
+    thr, floor = p.get('presence_threshold', 0.5), p.get('coarse_floor', 0.05)
+    auto3d = AUTO in modes and bool(p.get('auto_3d'))
+    if auto3d and not hasattr(getattr(sam, 'presence_head', None), 'pix'):
+        raise SystemExit('prompt.auto_3d needs the coarse-mask head (a model trained with model.locate)')
+    smooth = AUTO in modes and getattr(sam, 'presence', False) and (p.get('presence_smooth_mm', 0) > 0 or auto3d)
+    probs, embs = (np.zeros((len(lab), sam.class_tokens.shape[0] - 1), np.float32), {}) if smooth else (None, None)
+    grids = np.zeros((len(lab), sam.class_tokens.shape[0] - 1, 64, 64), np.float16) if auto3d else None
     for z in range(len(lab)):
         hw = data.resized_hw(*lab[z].shape, sp[1:])
         # one generator per (subject, slice, mode): a mode's boxes do not depend on which other modes are run
@@ -117,8 +185,14 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
         image = data.sam_image(ct[z], d['windows'], hw, d.get('pixel_norm', 'imagenet')).to(dev)
         with amp():
             emb = M.embed(sam, image[None])
-            if AUTO in modes:
-                cls, logits = auto_slice(sam, emb, hw, lab[z].shape, dev)
+            if smooth:  # presence (and coarse masks) of every slice first; what to decode follows from all of them (below)
+                plog, coarse = M.presence(sam, emb, coarse=True)
+                probs[z] = plog.float().sigmoid().cpu().numpy()
+                if auto3d:
+                    grids[z] = coarse.float().sigmoid().cpu().numpy()
+                embs[z] = emb.cpu()
+            elif AUTO in modes:
+                cls, logits = auto_slice(sam, emb, hw, lab[z].shape, dev, threshold=thr, floor=floor)
                 if cls:
                     best, arg = logits.max(0)
                     preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
@@ -130,6 +204,27 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
                                     for b, c in zip(boxes.to(dev).split(16), ids.split(16))])
                 best, arg = logits.max(0)
                 preds[m][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
+    if auto3d:
+        hw = data.resized_hw(*lab[0].shape, sp[1:])  # every slice of a volume has the same grid
+        for z, found in boxes_3d_auto(probs, grids, thr, hw, lab[0].shape, floor=floor).items():
+            ids = torch.tensor([c for c, _ in found], device=dev)
+            b = torch.from_numpy(np.stack([data.to_sam_box(x, lab[z].shape, hw) for _, x in found])).to(dev)
+            with amp():
+                emb = embs[z].to(dev)
+                logits = torch.cat([M.to_original(M.decode(sam, emb, bb, cc), hw, lab[z].shape)
+                                    for bb, cc in zip(b.split(16), ids.split(16))])
+            best, arg = logits.max(0)
+            preds[AUTO][z] = np.where((best > 0).cpu().numpy(), ids.cpu().numpy()[arg.cpu().numpy()], 0)
+    elif smooth:
+        keep = z_runs(probs, thr, max(0, round(p['presence_smooth_mm'] / 2 / sp[0])))
+        for z in np.flatnonzero(keep.any(1)):
+            hw = data.resized_hw(*lab[z].shape, sp[1:])
+            with amp():
+                cls, logits = auto_slice(sam, embs[z].to(dev), hw, lab[z].shape, dev, floor=floor,
+                                         classes=torch.from_numpy(np.flatnonzero(keep[z]) + 1).to(dev))
+            if cls:
+                best, arg = logits.max(0)
+                preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
     if AUTO in modes:
         preds[AUTO] = largest_components(preds[AUTO])
     return preds
