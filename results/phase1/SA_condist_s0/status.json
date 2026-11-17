@@ -1,14 +1,15 @@
 {
  "experiment": "SA_condist_s0",
- "steps": 16250,
- "best validation Dice": 0.8411,
- "trained": false,
+ "steps": 20100,
+ "best validation Dice": 0.8463,
+ "trained": true,
  "predicted": false,
  "evaluated": false,
  "predictions": "",
  "done": false,
  "sessions": [
-  "fedmed-s007"
+  "fedmed-s007",
+  "fedmed-s006"
  ],
  "error": null
 }

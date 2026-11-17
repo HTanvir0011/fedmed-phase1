@@ -1,14 +1,15 @@
 {
  "experiment": "SA_local_s0",
- "steps": 9200,
- "best validation Dice": 0.8555,
- "trained": false,
+ "steps": 20000,
+ "best validation Dice": 0.8786,
+ "trained": true,
  "predicted": false,
  "evaluated": false,
  "predictions": "",
  "done": false,
  "sessions": [
-  "fedmed-s009"
+  "fedmed-s009",
+  "fedmed-s004"
  ],
  "error": null
 }

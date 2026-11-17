@@ -1,14 +1,15 @@
 {
  "experiment": "SA_iat_s0",
- "steps": 14350,
- "best validation Dice": 0.842,
- "trained": false,
+ "steps": 20100,
+ "best validation Dice": 0.8463,
+ "trained": true,
  "predicted": false,
  "evaluated": false,
  "predictions": "",
  "done": false,
  "sessions": [
-  "fedmed-s006"
+  "fedmed-s006",
+  "fedmed-s007"
  ],
  "error": null
 }

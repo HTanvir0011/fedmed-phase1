@@ -402,3 +402,67 @@ RuntimeError: mdfuadurrahmansojib/fedmed-s002: the output download is incomplete
 11-16 09:41 tanvirhossin24231e14 fedmed-s006 COMPLETE SA_fedclasp_s0 active
 11-16 09:41 tanvirhossin24231e14 fedmed-s006 COMPLETE SA_local_s1 active
 2026-11-16 10:37:51 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-16 11:21 jahidhashan10 fedmed-s006 COMPLETE nnUNet active
+11-16 11:22 jahidhashan10 fedmed-s007 ['nnUNet'] 11.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/jahidhashan10/fedmed-s007
+11-16 12:36 rafidasharminlubna fedmed-s003 COMPLETE SA_menu_s1 done
+11-16 12:36 rafidasharminlubna fedmed-s003 COMPLETE SA_condist_s1 active
+11-16 12:39 rafidasharminlubna carried over: S1_local_s0 from shadmanshahriarmahi/fedmed-s008 (0.06 GB, version 1)
+11-16 12:39 rafidasharminlubna fedmed-s004 ['SA_condist_s1', 'S1_local_s0'] 11.3 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s004
+11-16 13:18 mdfuadurrahmansojib fedmed-s003 COMPLETE SA_fedprox_s1 done
+11-16 13:18 mdfuadurrahmansojib fedmed-s003 COMPLETE SA_naive_s1 done
+11-16 13:19 mdfuadurrahmansojib carried over: SA_local_s0 from parveztohin/fedmed-s009, SA_central_s0 from parveztohin/fedmed-s009 (0.07 GB, version 1)
+11-16 13:19 mdfuadurrahmansojib fedmed-s004 ['SA_local_s0', 'SA_central_s0'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-s004
+11-16 13:47 redoyahmmed fedmed-s004 COMPLETE SA_central_s1 done
+11-16 13:47 redoyahmmed fedmed-s004 COMPLETE SA_fedavg_s1 done
+11-16 13:49 redoyahmmed carried over: SA_fedavg_s0 from tanvirmdmh/fedmed-s009, SA_fedprox_s0 from tanvirmdmh/fedmed-s009 (0.04 GB, version 1)
+11-16 13:49 redoyahmmed fedmed-s005 ['SA_fedavg_s0', 'SA_fedprox_s0'] 9.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s005
+11-16 16:20 rafidasharminlubna fedmed-s004 COMPLETE SA_condist_s1 done
+11-16 16:20 rafidasharminlubna fedmed-s004 COMPLETE S1_local_s0 done
+11-16 16:21 rafidasharminlubna carried over: SA_naive_s0 from asirintisarsami/fedmed-s006, SA_menu_s0 from asirintisarsami/fedmed-s006 (0.04 GB, version 2)
+11-16 16:21 rafidasharminlubna fedmed-s005 ['SA_naive_s0', 'SA_menu_s0'] 7.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s005
+11-16 18:57 redoyahmmed fedmed-s005 COMPLETE SA_fedavg_s0 done
+11-16 18:57 redoyahmmed fedmed-s005 COMPLETE SA_fedprox_s0 done
+11-16 18:58 redoyahmmed carried over: SA_condist_s0 from atikahamed55/fedmed-s007, SA_ffa_s0 from rashidhasina/fedmed-s006 (0.03 GB, version 2)
+11-16 18:58 redoyahmmed fedmed-s006 ['SA_condist_s0', 'SA_ffa_s0'] 4.7 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s006
+11-16 20:03 redoyahmmed fedmed-s006 COMPLETE SA_condist_s0 active
+11-16 20:03 redoyahmmed fedmed-s006 COMPLETE SA_ffa_s0 active
+11-16 20:07 redoyahmmed carried over: SA_iat_s0 from rashidhasina/fedmed-s006, SA_fedclasp_s0 from tanvirhossin24231e14/fedmed-s006 (0.07 GB, version 3)
+11-16 20:07 redoyahmmed fedmed-s007 ['SA_iat_s0', 'SA_fedclasp_s0'] 3.6 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s007
+11-16 20:19 rafidasharminlubna fedmed-s005 COMPLETE SA_naive_s0 active
+11-16 20:19 rafidasharminlubna fedmed-s005 COMPLETE SA_menu_s0 active
+11-16 20:21 rafidasharminlubna carried over: SA_local_s1 from tanvirhossin24231e14/fedmed-s006 (0.08 GB, version 3)
+11-16 20:21 rafidasharminlubna fedmed-s006 ['SA_local_s1', 'SA_fedsa_s1'] 5.2 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/rafidasharminlubna/fedmed-s006
+a Kaggle token does not authenticate
+2026-11-16 21:46:56 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-16 21:47 jahidhashan10 fedmed-s007 COMPLETE nnUNet active
+11-16 21:58 figemini could not carry ['nnUNet'] over: jahidhashan10/fedmed-s007 holds no complete state of nnUNet
+11-16 22:38 mdfuadurrahmansojib fedmed-s004 COMPLETE SA_local_s0 active
+11-16 22:38 mdfuadurrahmansojib fedmed-s004 COMPLETE SA_central_s0 done
+11-16 22:38 mdfuadurrahmansojib fedmed-s005 ['SA_ffa_s1', 'SA_iat_s1'] 4.8 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mdfuadurrahmansojib/fedmed-s005
+11-16 23:58 redoyahmmed fedmed-s007 COMPLETE SA_iat_s0 active
+11-16 23:58 redoyahmmed fedmed-s007 COMPLETE SA_fedclasp_s0 active
+11-17 00:05 figemini carried over: nnUNet from jahidhashan10/fedmed-s007 (0.52 GB, version 2)
+11-17 00:05 figemini fedmed-s002 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-s002
+11-17 00:05 redoyahmmed fedmed-s008 ['SA_fedclasp_s1', 'SA_local_s2'] 2.3 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/redoyahmmed/fedmed-s008
+11-17 01:25 redoyahmmed fedmed-s008 COMPLETE SA_fedclasp_s1 active
+11-17 01:25 redoyahmmed fedmed-s008 COMPLETE SA_local_s2 active
+11-17 05:55 finish_session('rafidasharminlubna',) failed; trying again next round
+Traceback (most recent call last):
+  File "C:\RR AA\kaggle_notebook.py", line 1168, in guarded
+    step(st, *args)
+    ~~~~^^^^^^^^^^^
+  File "C:\RR AA\kaggle_notebook.py", line 1129, in finish_session
+    raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")
+RuntimeError: rafidasharminlubna/fedmed-s006: the output download is incomplete
+11-17 06:02 mdfuadurrahmansojib fedmed-s005 COMPLETE SA_ffa_s1 active
+11-17 06:02 mdfuadurrahmansojib fedmed-s005 COMPLETE SA_iat_s1 active
+11-17 06:03 rafidasharminlubna fedmed-s006 COMPLETE SA_local_s1 active
+11-17 06:03 rafidasharminlubna fedmed-s006 COMPLETE SA_fedsa_s1 active
+2026-11-17 11:00:35 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+2026-11-17 11:05:01 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+11-17 11:06 figemini fedmed-s002 COMPLETE nnUNet active
+11-17 11:06 figemini fedmed-s003 ['nnUNet'] 12.0 h Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/figemini/fedmed-s003
+2026-11-17 17:36:28 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+2026-11-17 20:30:01 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+2026-11-17 20:31:57 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna
+2026-11-17 20:44:44 scheduler started: shadmanshahriarmahi, sabikunnaharshorna, jahidhashan10, parveztohin, tanvirmdmh, tipusultanprince12, asirintisarsami, atikahamed55, figemini, rashidhasina, ishtiaqueahmed354, tanvirhossin24231e14, redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna

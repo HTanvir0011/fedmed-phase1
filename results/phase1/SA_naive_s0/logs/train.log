@@ -10,3 +10,22 @@ Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/cs
 step 2100: val dice pairs 0.8162, macro 0.8004 (best 0.8162, no gain 0/5)
 step 4200: val dice pairs 0.8233, macro 0.8048 (best 0.8233, no gain 0/5)
 paused at the deadline; run train.py again with --out /kaggle/working/results/SA_naive_s0/run to continue
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 3307.98it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SA_naive_s0/run/state.pt at step 5100 (best 0.8233, resume 1)
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 6000: val dice pairs 0.8278, macro 0.8088 (best 0.8278, no gain 0/5)
+step 8100: val dice pairs 0.8330, macro 0.8153 (best 0.8330, no gain 0/5)
+step 10200: val dice pairs 0.8349, macro 0.8093 (best 0.8349, no gain 0/5)
+step 12000: val dice pairs 0.8373, macro 0.8132 (best 0.8373, no gain 0/5)
+step 14100: val dice pairs 0.8426, macro 0.8192 (best 0.8426, no gain 0/5)
+step 16200: val dice pairs 0.8435, macro 0.8215 (best 0.8435, no gain 0/5)
+step 18000: val dice pairs 0.8447, macro 0.8229 (best 0.8447, no gain 0/5)
+step 20100: val dice pairs 0.8467, macro 0.8239 (best 0.8467, no gain 0/5)
+{'steps': 20100, 'best_val': 0.8466612347394704, 'hours': 3.404, 'resumes': 1, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.85, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

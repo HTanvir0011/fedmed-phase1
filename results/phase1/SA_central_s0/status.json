@@ -1,14 +1,15 @@
 {
  "experiment": "SA_central_s0",
- "steps": 8950,
- "best validation Dice": 0.8466,
- "trained": false,
+ "steps": 20000,
+ "best validation Dice": 0.8655,
+ "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
-  "fedmed-s009"
+  "fedmed-s009",
+  "fedmed-s004"
  ],
  "error": null
 }
