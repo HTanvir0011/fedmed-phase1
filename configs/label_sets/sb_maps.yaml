@@ -1,0 +1,43 @@
+# Scenario S-B (real federation): each external dataset's own labels -> our 117 TotalSegmentator classes. A source
+# label left out (or null) becomes background, and its structure is not annotated at that site (sb.yaml), so it gets no
+# loss there: partial labels as they occur in practice. `<side>`: the label covers both sides; fetch_sb.py splits it
+# into left / right by which side of the body each connected piece lies on.
+amos:  # AMOS22 dataset.json ids (CT cases 1-500; the MRI cases 501-600 are left out of S-B1). Checked on Kaggle.
+  1: spleen
+  2: kidney_right
+  3: kidney_left
+  4: gallbladder
+  5: esophagus
+  6: liver
+  7: stomach
+  8: aorta
+  9: inferior_vena_cava  # "postcava"
+  10: pancreas
+  11: adrenal_gland_right
+  12: adrenal_gland_left
+  13: duodenum
+  14: urinary_bladder
+  15: null  # "prostate/uterus": one label for both, the sex is not given -> not annotated
+kits23:  # 1 kidney, 2 tumour, 3 cyst; TotalSegmentator has kidney cysts (kidney_cyst_*) but no tumour class
+  1: kidney_<side>
+  2: kidney_<side>  # a tumour belongs to its kidney (whole-organ convention)
+  3: kidney_cyst_<side>
+pediatric:  # Pediatric-CT-SEG RTSTRUCT contour names (TCIA). Not mapped: Bones, Femoral-Head-* (only part of the femur),
+  # Lung_L / Lung_R (whole lungs; ours are lobes), Spinal-Canal (contains the cord), Skin, Gonads, Thymus, Uterus.
+  Adrenal-Left: adrenal_gland_left
+  Adrenal-Right: adrenal_gland_right
+  Bladder: urinary_bladder
+  Duodenum: duodenum
+  Esophagus: esophagus
+  Gall-Bladder: gallbladder
+  Heart: heart
+  Kidney-Left: kidney_left
+  Kidney-Right: kidney_right
+  Large-Intestine: colon
+  Rectum: colon  # TotalSegmentator's colon includes the rectum
+  Liver: liver
+  Pancreas: pancreas
+  Prostate: prostate
+  Small-Intestine: small_bowel
+  Spleen: spleen
+  Stomach: stomach

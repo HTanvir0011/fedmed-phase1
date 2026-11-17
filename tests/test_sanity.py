@@ -698,6 +698,15 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
                    cwd=ROOT, check=True)  # every class is scored at every site, also those its own site never labelled
     auto = json.loads((tmp_path / 'runs' / 'partial_federated' / 'eval_test' / 'summary.json').read_text())['modes']
     assert set(auto) == {'auto', 'oracle'} and auto['auto']['volumes'] == 1  # automatic: no reference box was used
+    own = tmp_path / 'runs' / 'partial_federated' / 'eval_own'  # S-B: a scan's reference holds only its site's labels
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split', 'test',
+                    '--prompts', 'auto', '--max-volumes', '2', '--save-nifti', '0', '--overlays', '0', '--out', str(own),
+                    '--set', 'federated.score_site_labels=true'], cwd=ROOT, check=True)
+    with open(own / 'metrics_volume.csv') as f:
+        rows = list(csv.DictReader(f))
+    labelled = {'A': {'liver', 'aorta'}, 'B': {'spleen', 'aorta'}}
+    assert rows and {r['site'] for r in rows} == {'A', 'B'}
+    assert all(r['structure'] in labelled[r['site']] or int(r['pred_voxels']) == 0 for r in rows)  # others: not scored
     run = tmp_path / 'runs' / 'presence'  # presence + coarse-mask head with distillation (pilots6 recipe)
     subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *partial, 'model.presence=true',
                     'model.locate=true', 'model.presence_queries=true', 'train.head_lr_mult=3'], cwd=ROOT, check=True)

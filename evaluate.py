@@ -37,7 +37,7 @@ from fedmed_lora import data
 from fedmed_lora import model as M
 from fedmed_lora.metrics import bootstrap_ci, boundary, overlap
 from fedmed_lora.utils import amp_dtype, apply_overrides, load_config
-from train import assign_sites
+from train import assign_sites, resolve_label_sets
 
 PROMPTS = ['oracle', 'shift10', 'shift20', 'shift40', 'box3d']
 
@@ -310,6 +310,10 @@ def main():
     site_of = sites['site_of'] if sites else assign_sites(subjects, f['client_key'], f['num_clients'], f['min_test'],
                                                           cfg['train']['seed'])[0]
     per_site = sites is not None and (not sites['aggregate'] or sites.get('personal'))  # one model per site
+    scored = None  # federated.score_site_labels (S-B): a scan's reference holds only its own dataset's structures, so the
+    if f.get('score_site_labels') and f.get('label_sets'):  # others, predicted there, have no reference to be scored on
+        scored = {s: np.array(sorted(v)) for s, v in resolve_label_sets(
+            f['label_sets'], sorted(set(site_of.values())), [n for n, _ in sorted(classes.items(), key=lambda kv: kv[1])]).items()}
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     sam, amp = None, None
     if not a.pred_dir:
@@ -362,6 +366,8 @@ def main():
                     continue
                 M.load_trainable(sam, torch.load(run / 'sites' / sites['files'][site], map_location='cpu'))
             preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp)
+        if scored is not None and site in scored:
+            preds = {m: np.where(np.isin(v, scored[site]), v, 0).astype(v.dtype) for m, v in preds.items()}
         args = (sid, site, lab, preds, sp, names, a.nsd_tol)
         pending.append(pool.submit(score_volume, *args) if pool else score_volume(*args))
         while len(pending) > a.workers:  # bounded queue: at most `workers` scans waiting for metrics

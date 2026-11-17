@@ -25,7 +25,7 @@ USER = os.environ.get('KAGGLE_USER', 'shadmanshahriarmahi')  # the account KAGGL
 PREPARED_DATASET = f'{USER}/fedmed-prepared'  # prepare_data.py output (merged labels, splits, audit)
 CT_KERNELS = [f'fedmed-ct-{k}' for k in range(4)]  # fetch_ct.py outputs: the CTs (Kaggle never finished processing the 37 GB zip as a dataset)
 CODE = ['fedmed_lora', 'configs', 'prepare_data.py', 'train.py', 'evaluate.py', 'predict.py', 'benchmark.py',
-        'fetch_ct.py', 'totalseg_predict.py', 'nnunet_prepare.py', 'requirements.txt']
+        'fetch_ct.py', 'fetch_sb.py', 'totalseg_predict.py', 'nnunet_prepare.py', 'requirements.txt']
 
 BOOT = r'''import base64, io, os, subprocess, sys, tarfile
 from pathlib import Path

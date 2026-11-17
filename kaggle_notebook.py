@@ -59,17 +59,22 @@ STATE_DATASET = 'fedmed-state'  # private dataset with copies of states a sessio
 NN_MIN_H = 3.0  # nnU-Net starts a session only if it can last this long
 QUOTA_H = float(os.environ.get('FEDMED_QUOTA_H', '30'))  # Kaggle's GPU hours per account and week (at least 30)
 EVAL_HOURS = {'train': 5.0, 'totalseg': 3.0, 'nnunet': 3.0}  # session hours left for an evaluation of every test scan
+# A session output or carried state is < 1 GB; on 17 Nov one download stalled for the old 3-h limit (the retry took 8 min)
+# while the scheduler, which handles one account at a time, waited. A stall now costs at most this, then a retry.
+DOWNLOAD_TIMEOUT = 3600
 EXPS = {}  # name -> title, short label, question, kind (train | totalseg | nnunet), mode, overrides, evaluate?, after
 
 
 def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None,
-         phase=1, eval_args=(), eval_hours=None, min_hours=0.0):
+         phase=1, eval_args=(), eval_hours=None, min_hours=0.0, data=None, hold=False):
     """phase 2: runs only on accounts whose code kernel holds the current code (see code_version); eval_args are added
     to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation. min_hours: start it
-    only in a session at least this long (a pilot then trains and is evaluated in one session)."""
+    only in a session at least this long (a pilot then trains and is evaluated in one session). account: the one
+    account, or a list of accounts, that may run it. data='sb': scenario S-B, on the account's S-B dataset packages
+    joined with TotalSegmentator (see fetch_sb.py). hold: enters the scheduler state held, to start once reviewed."""
     EXPS[name] = dict(title=title, short=short, question=question, kind=kind, mode=mode, set=list(sets),
                       eval=evaluate, after=list(after), account=account, phase=phase, eval_args=list(eval_args),
-                      eval_hours=eval_hours, min_hours=min_hours)
+                      eval_hours=eval_hours, min_hours=min_hours, data=data, hold=hold)
 
 
 _add('E0_frozen', 'E0 Frozen SAM ViT-B (no adaptation)', 'E0 frozen', 'How well does SAM do without any adaptation?',
@@ -131,12 +136,30 @@ for _name in _main:
                                   *_arm['sets'], f'train.seed={_seed}'],
          phase=2, eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'],
          after=_plan['main_after'])
+SB_RUNS = Path('configs') / 'phase2_sb_runs.yaml'  # scenario S-B1: real federation of four CT datasets
+_sb = yaml.safe_load(SB_RUNS.read_text(encoding='utf-8')) if SB_RUNS.exists() else {}
+SB_KERNELS = ['fedmed-sb-kits23', 'fedmed-sb-amos', 'fedmed-sb-ped']  # a host's dataset packages (fetch_sb.py outputs)
+_sb_eval = ['--prompts', *_sb.get('eval_prompts', []), '--save-nifti', '0', '--overlays', '0']
+for _name, _arm in _sb.get('pilots', {}).items():
+    _add(_name, f'Phase 2 S-B pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-B, validation scans only',
+         mode=_arm['mode'], sets=[*_sb['common'], *_arm['sets'], 'train.seed=0'], phase=2,
+         eval_args=[*_sb_eval, '--split', 'val', '--max-volumes', '40', '--ckpt', 'last.pt'], eval_hours=1.5,
+         min_hours=_steps(_arm) / 4500 + 2.0, account=_sb['hosts'], data='sb')
+_sb_main = [f'{a}_s{s}' for s in _sb.get('seeds', []) for a in _sb.get('arms', {})]  # seed 0 of every arm first
+for _name in _sb_main:
+    _arm, _seed = _sb['arms'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-B main: {_name}', _name.replace('_', ' '), 'FedCLASP main comparison, scenario S-B, test scans',
+         mode=_arm['mode'], sets=[*_sb['common'], *_arm['sets'], f'train.seed={_seed}'], phase=2,
+         eval_args=[*_sb_eval, '--max-volumes', str(_sb['main_eval_volumes'])], eval_hours=_sb['main_eval_hours'],
+         after=list(_sb['pilots']), account=_sb['hosts'], data='sb', hold=True)
 PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'MedSAM', 'TotalSeg', 'S1_fedavg_s0', 'S1_local_s0',
             'E1_attn_s0', 'E2_mlp_s0', 'E4_dual_r4_s0', 'E4_dual_r16_s0', *[f'FT_pilot_lr{x}' for x in FT_LRS],
             'S1_fedavg_s1', 'S1_local_s1', 'S1_fedavg_s2', 'S1_local_s2', 'E1_attn_s1', 'E2_mlp_s1', 'E4_dual_r4_s1',
             'E4_dual_r16_s1', 'E1_attn_s2', 'E2_mlp_s2', 'E4_dual_r4_s2', 'E4_dual_r16_s2', 'FT_full_s0', 'FT_full_s1',
             'FT_full_s2', *_plan['pilots'], *_plan.get('pilots2', {}), *_plan.get('pilots3', {}), *_plan.get('pilots4', {}),
-            *_plan.get('pilots5', {}), *_plan.get('pilots6', {}), *_main]
+            *_plan.get('pilots5', {}), *_plan.get('pilots6', {}),
+            *_sb.get('pilots', {}), *_sb_main,  # only the S-B hosts can run these: there they come before S-A's main runs
+            *_main]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 
@@ -251,6 +274,10 @@ classes = json.loads((PREP / 'classes.json').read_text())
 subjects = pd.read_csv(PREP / 'subjects.csv', dtype=str, keep_default_na=False).set_index('id')
 fed = load_config([CODE / 'configs' / 'default.yaml'])['federated']
 site_of, site_note = assign_sites(subjects.to_dict('index'), fed['client_key'], fed['num_clients'], fed['min_test'], 0)
+SB_ROOT, SB_PREP = Path('/tmp/sb/root'), Path('/tmp/sb/prepared')
+if any(x.get('sb') for x in EXPS.values()):  # scenario S-B: TotalSegmentator + this host's dataset packages, by links
+    import fetch_sb
+    fetch_sb.merge('/tmp/sb', ROOT, PREP, sorted({p.parents[1] for p in INPUT.glob('**/sb/prepared/subjects.csv')}))
 
 display(pd.Series({'CT folder': ROOT, 'Prepared data': PREP, 'CT volumes found': len({p.parent.name for p in cts}),
                    'Merged label maps': len(list((PREP / 'labels').glob('*.nii*'))),
@@ -401,7 +428,7 @@ def argv(e, stage):
         return [sys.executable, 'nnunet_prepare.py', 'train', *nn]
     if stage == 'train':
         return [sys.executable, 'train.py', '--mode', x['mode'], '--out', str(RES[e] / 'run'), '--set', *COMMON, *x['set'],
-                f'train.deadline={dl}', *EXTRA]
+                *([f'data.root={SB_ROOT}', f'data.prepared={SB_PREP}'] if x.get('sb') else []), f'train.deadline={dl}', *EXTRA]
     if stage == 'predict' and x['kind'] == 'nnunet':
         nnunet_ready()
         return [sys.executable, 'nnunet_prepare.py', 'predict', *nn, '--out', str(RES[e] / 'run' / 'preds')]
@@ -412,7 +439,8 @@ def argv(e, stage):
             if x['kind'] != 'train' else ['--run', str(RES[e] / 'run')])
     return [sys.executable, 'evaluate.py', *what, '--out', str(RES[e] / 'eval'), '--split', 'test', '--deadline', dl,
             '--results', str(RES[e] / 'tables' / 'results.csv'), *(['--max-volumes', str(EVAL_VOLUMES)] if EVAL_VOLUMES else []),
-            *x.get('eval_args', []), '--set', f'data.root={ROOT}', f'data.prepared={PREP}']
+            *x.get('eval_args', []), '--set', f'data.root={SB_ROOT if x.get("sb") else ROOT}',
+            f'data.prepared={SB_PREP if x.get("sb") else PREP}']
 
 
 def keep(stage, line):
@@ -626,9 +654,10 @@ slice. Each figure is 7.0 in wide."""),
         preds = sorted((RES[e] / 'eval' / 'nifti').glob(f'*_{first}.nii.gz'))
         if not preds:
             continue
-        sid = preds[0].name.split('_')[0]
-        ct, _ = data.read_lps(ROOT / sid / 'ct.nii.gz')
-        lab, _ = data.read_lps(data.label_path(PREP, sid))
+        sid = preds[0].name[:-len(f'_{first}.nii.gz')]  # S-B ids hold underscores themselves
+        root, prep = (SB_ROOT, SB_PREP) if EXPS[e].get('sb') else (ROOT, PREP)
+        ct, _ = data.read_lps(root / sid / 'ct.nii.gz')
+        lab, _ = data.read_lps(data.label_path(prep, sid))
         pr, _ = data.read_lps(preds[0])
         zs = data.labelled_slices(lab)
         fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.9))
@@ -668,7 +697,7 @@ def notebook(session, exps, common, hours=12.0):
     payload = {e: dict(gpu=x['gpu'], title=EXPS[e]['title'], short=EXPS[e]['short'], kind=EXPS[e]['kind'],
                        mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'),
                        **({'eval_args': EXPS[e]['eval_args'], 'eval_hours': EXPS[e]['eval_hours']}
-                          if EXPS[e]['phase'] == 2 else {}))
+                          if EXPS[e]['phase'] == 2 else {}), **({'sb': True} if EXPS[e]['data'] == 'sb' else {}))
                for e, x in exps.items()}
     rows = '\n'.join(f"| {EXPS[e]['title']} | {x['gpu']} | {x['state']} | {EXPS[e]['question']} | "
                      + (f"`train.py --mode {EXPS[e]['mode']}" + (f" --set {' '.join(x['set'])}" if x['set'] else '') + '`'
@@ -696,6 +725,8 @@ COMMON_SETS = ['model.grad_checkpointing=false']  # T4 benchmark: 21% faster, 4.
 def write_job(user, slug, exps, inputs, hours=12.0, datasets=()):
     if any(EXPS[e]['kind'] == 'nnunet' for e in exps):
         inputs = [*NNUNET_KERNELS, *inputs]
+    if any(EXPS[e]['data'] == 'sb' for e in exps):  # this host's S-B dataset packages
+        inputs = [*SB_KERNELS, *inputs]
     job = Path('kaggle_jobs') / user / slug
     job.mkdir(parents=True, exist_ok=True)
     (job / 'notebook.ipynb').write_text(json.dumps(notebook(slug, exps, COMMON_SETS, hours), indent=1), encoding='utf-8')
@@ -890,7 +921,8 @@ def load_state():
     st.setdefault('accounts', {})
     st.setdefault('exps', {})
     for e in EXPS:
-        st['exps'].setdefault(e, dict(account=None, kernel=None, status='pending', errors=0, sessions=0))
+        st['exps'].setdefault(e, dict(account=None, kernel=None, status='pending', errors=0, sessions=0,
+                                      **({'hold': True} if EXPS[e]['hold'] else {})))
     return st
 
 
@@ -961,6 +993,20 @@ def nn_ready(st, user, token):
     return bool(acc.get('nnunet_ready'))
 
 
+def sb_ready(st, user, token):
+    """Whether this account holds the S-B dataset packages (its fedmed-sb-* kernels finished); kept once true."""
+    acc = st['accounts'][user]
+    if not acc.get('sb_ready') and token:
+        acc['sb_ready'] = all(status(token, user, k) == 'COMPLETE' for k in SB_KERNELS)
+    return bool(acc.get('sb_ready'))
+
+
+def may_run(e, user):
+    """Whether this account may run e: no account named, that one, or one of a list (S-B: the hosts of its data)."""
+    a = EXPS[e]['account']
+    return a is None or a == user or (isinstance(a, list) and user in a)
+
+
 def pick(st, user, token=None, hours=12.0, now=None, users=None):
     """Experiments for this account's next session of `hours`. nnU-Net, the longest chain of sessions, comes first and
     takes a whole session: it continues in the account that holds its state whenever that account can run it, and
@@ -984,19 +1030,20 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
         return {}
     fits = lambda e: e != 'nnUNet' and session_need(e) <= hours and not waits(e)  # else nothing to do in the session
     mine = [e for e in PRIORITY if fits(e) and st['exps'][e]['account'] == user and st['exps'][e]['status'] == 'active']
-    ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and EXPS[e]['account'] in (None, user)
+    ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and may_run(e, user)
     current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
+    has_data = lambda e: EXPS[e]['data'] != 'sb' or sb_ready(st, user, token)  # asked last: only where e may run
 
     def stranded(e):
         x = st['exps'][e]
         home = st['accounts'].get(x.get('kernel_user') or x['account'])
-        return (x['status'] == 'active' and x['account'] != user and e not in running and EXPS[e]['account'] in (None, user)
+        return (x['status'] == 'active' and x['account'] != user and e not in running and may_run(e, user)
                 and (EXPS[e]['phase'] == 1 or current)
                 and (home is None or bool(home.get('running')) or session_hours(home, now) < session_need(e)))
-    moved = [e for e in PRIORITY if fits(e) and stranded(e)]
+    moved = [e for e in PRIORITY if fits(e) and stranded(e) and has_data(e)]
     free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)
             and (EXPS[e]['phase'] == 1 or current) and not st['exps'][e].get('hold')  # hold: set by hand, waits for a review
-            and hours >= EXPS[e].get('min_hours', 0)]
+            and hours >= EXPS[e].get('min_hours', 0) and has_data(e)]
     chosen, gpus = [], [[], []]
     for e in mine + moved + free:
         for g in gpus:
@@ -1025,7 +1072,7 @@ def carry_state(items, toks, user, token, work=RESULTS / '_carry'):
     up.mkdir()
     for e, src_user, kernel in items:
         kg(toks[src_user], 'kernels', 'output', f'{src_user}/{kernel}', '-p', str(work / 'out'), '--file-pattern',
-           rf'^results/{e}/(?!.*(checkpoint_best\.pth|\.tmp)$)', check=False, timeout=3 * 3600)  # nnU-Net's best: unused
+           rf'^results/{e}/(?!.*(checkpoint_best\.pth|\.tmp)$)', check=False, timeout=DOWNLOAD_TIMEOUT)  # nnU-Net's best: unused
         src = work / 'out' / 'results' / e
         info = json.loads((src / 'status.json').read_text(encoding='utf-8')) if (src / 'status.json').exists() else {}
         if kernel not in info.get('sessions', []) or (EXPS[e]['kind'] == 'nnunet' and not any(src.rglob('checkpoint_*.pth'))):
@@ -1123,7 +1170,7 @@ def finish_session(st, user, token):
     if tmp.exists():
         shutil.rmtree(tmp)
     kg(token, 'kernels', 'output', f"{user}/{run['kernel']}", '-p', str(tmp), '--file-pattern', r'^results/(?!.*(state\.pt|\.pth)$)',
-       check=False, timeout=3 * 3600)
+       check=False, timeout=DOWNLOAD_TIMEOUT)
     log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in tmp.glob('*.log')) if tmp.exists() else ''
     if not log:  # the CLI fetches the session log last: without it the download broke off and must not read as lost work
         raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")

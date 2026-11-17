@@ -1,0 +1,10 @@
+# Scenario S-B1 (real federation, CT): one site per dataset (meta.csv column `dataset`), each annotating the structures
+# its own labels cover (sb_maps.yaml; tests check the two files agree). TotalSegmentator v3 annotates all 117.
+groups: groups.yaml
+sites:
+  totalseg: ['*']
+  amos: [spleen, kidney_left, kidney_right, gallbladder, esophagus, liver, stomach, aorta, inferior_vena_cava, pancreas,
+         adrenal_gland_left, adrenal_gland_right, duodenum, urinary_bladder]
+  kits23: [kidney_left, kidney_right, kidney_cyst_left, kidney_cyst_right]
+  pediatric: [adrenal_gland_left, adrenal_gland_right, urinary_bladder, duodenum, esophagus, gallbladder, heart,
+              kidney_left, kidney_right, colon, liver, pancreas, prostate, small_bowel, spleen, stomach]

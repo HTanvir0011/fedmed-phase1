@@ -1,0 +1,51 @@
+# Phase 2 (FedCLASP), scenario S-B1: real federation of four CT datasets, each a site with the labels it was published
+# with (partial labels as they occur in practice). Design of 17 Nov 2026; kaggle_notebook.py runs it (main runs held).
+#
+# Sites (meta.csv column `dataset`; label sets configs/label_sets/sb.yaml, label maps sb_maps.yaml):
+#   totalseg   TotalSegmentator v3 CT, its own splits (the S-A data); all 117 structures
+#   amos       AMOS22 CT with public labels (300 scans; MRI left out of S-B1): 14 abdominal organs and vessels
+#   kits23     KiTS23 (489): kidneys left/right (tumour inside its kidney) and kidney cysts
+#   pediatric  Pediatric-CT-SEG (TCIA, 359 children): 16 organs
+# External datasets: 1.5 mm isotropic, LPS, seeded 70/10/20 split per dataset (one scan per patient); built by
+# fetch_sb.py inside Kaggle CPU kernels on every hosting account (a session attaches only its own account's outputs),
+# joined with TotalSegmentator in the session by `fetch_sb.py merge`.
+#
+# Evaluation: each site's own test scans (totalseg 109, amos ~60, kits23 ~98, pediatric ~72); a structure is scored
+# only where its dataset labels it (the others have no reference there). Primary S-B endpoint: automatic Dice per
+# patient over the structures its own dataset labels, FedCLASP vs FedAvg, Wilcoxon over patients, Holm across arms.
+#
+# Sessions (kaggle_notebook.py): an S-B run starts only on a host whose fedmed-sb-{kits23,amos,ped} kernels finished;
+# the session attaches them, merges them with TotalSegmentator into /tmp/sb and trains and evaluates there; evaluate.py
+# scores each scan on its own dataset's label set (federated.score_site_labels). Pilots first (as in S-A: a pipeline
+# bug must not spend dozens of sessions).
+hosts: [redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna, tipusultanprince12]  # S-B runs stay on these accounts
+common:  # the S-A main recipe (common + common6 + budget + autoeval of phase2_sa_runs.yaml) on the S-B sites
+  - model.class_tokens=117
+  - model.decoder_lora_rank=4
+  - "prompt.mix={tight: 0.4, shift: 0.2, loose: 0.2, none: 0.2}"
+  - prompt.shift_px=20
+  - model.presence=true
+  - model.locate=true
+  - model.presence_queries=true
+  - train.head_lr_mult=3
+  - train.max_steps=20000
+  - train.keep=last
+  - prompt.presence_threshold=0.3
+  - federated.client_key=dataset
+  - federated.label_sets=configs/label_sets/sb.yaml
+  - federated.score_site_labels=true  # evaluation: a scan is scored on the structures its own dataset labels
+seeds: [0, 1, 2]
+eval_prompts: [auto, oracle]  # 3D boxes left out
+main_eval_volumes: 200  # test scans per run, site-balanced (50 a site; amos has ~60): ~52,000 slices, ~4 h on a T4
+main_eval_hours: 6.0  # the evaluation starts only with this much session left (it writes nothing if cut short)
+arms:
+  SB_local: {mode: local, sets: []}                                       # every site alone (4 x 20,000 steps)
+  SB_central: {mode: central, sets: []}                                   # pooled, each scan with its own dataset's labels
+  SB_fedavg: {mode: federated, sets: []}
+  SB_menu: {mode: federated, sets: [federated.aggregate=label_aware]}
+  SB_condist: {mode: federated, sets: [federated.distill=0.5]}
+  SB_fedclasp: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5]}
+pilots:  # validation scans only, 10,000 steps; the main runs wait for both
+  SB_fedavg_pilot: {mode: federated, sets: [train.max_steps=10000]}
+  SB_fedclasp_pilot: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,
+                                               federated.reweight=true, federated.distill=0.5]}

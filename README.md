@@ -51,6 +51,7 @@ adapted projections, and it is checked in the tests.
 | `kaggle_run.py` | Runs any of the above as a private Kaggle script kernel and pulls the outputs |
 | `kaggle_notebook.py` | Builds and runs the Phase 1 experiments as Kaggle notebooks (cell by cell, figures, results folder) |
 | `fetch_ct.py` | Copies the CT volumes from the remote zip into Kaggle kernel outputs |
+| `fetch_sb.py` | Scenario S-B data (KiTS23, Pediatric-CT-SEG) fetched inside Kaggle CPU kernels and kept resampled to 1.5 mm, so a dataset fits a kernel's 20 GB output |
 | `totalseg_predict.py` | TotalSegmentator 2.18 (released nnU-Net) label maps for the test scans, in our class ids |
 | `nnunet_prepare.py` | Our own nnU-Net (ResEnc-M) on our split: plan, preprocess in parts, assemble, train, predict |
 | `phase1_summary.py` | Executed summary notebook over every finished Phase 1 experiment (tables, figures, tests) |
@@ -209,6 +210,7 @@ Design and rationale: `docs/FedCLASP_Proposal.pdf`. Every option is off by defau
 | `prompt.absent_per_slice=4` | naive baseline: unannotated structures trained as absent |
 | `evaluate.py --prompts auto`, `--set prompt.presence_threshold=0.5` | automatic segmentation (self-prompting); needs class tokens; with a presence head only structures above the threshold are decoded, from the box of their coarse mask (model.locate) or of their class token's mask alone |
 | `--set prompt.coarse_floor=0.05`, `prompt.auto_3d=true` | automatic mode skips a structure whose coarse mask peaks under the floor (its box would land on noise); auto_3d boxes each structure from its coarse masks stacked over the slices (needs model.locate) |
+| `federated.score_site_labels=true` | evaluation (scenario S-B, `configs/phase2_sb_runs.yaml`): a scan is scored only on the structures its own dataset labels (`federated.label_sets`); predictions of the others have no reference there |
 | `train.keep=last` | train exactly `train.max_steps` with no early stopping and keep the final model as best.pt (the per-site models too), so every arm is scored after the same budget |
 
 The S-A run matrix (every arm, seed and evaluation) is `configs/phase2_sa_runs.yaml`; label protocols and anatomical

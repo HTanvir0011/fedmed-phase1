@@ -123,7 +123,7 @@ def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
 
 def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
-    main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e]
+    main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e and kn.EXPS[e]['data'] is None]
     assert len(main) == 33 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']
     assert '--split' not in kn.EXPS[main[0]]['eval_args']  # test scans: the default split
     sets = kn.EXPS[main[0]]['set']  # the final recipe: presence + coarse-mask head with its own class queries
@@ -145,6 +145,46 @@ def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     assert list(kn.pick(st, 'A', now=NOW)) == main[:2]  # now the main runs start, seed 0 first
     st['exps'][main[0]]['hold'] = True  # held by hand until the pilots are reviewed
     assert list(kn.pick(st, 'A', now=NOW)) == main[1:3]
+
+
+def test_sb_runs_only_on_hosts_holding_their_data_and_first_there(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    hosts, pilots, sb_main = kn._sb['hosts'], list(kn._sb['pilots']), kn._sb_main
+    assert all(kn.EXPS[e]['data'] == 'sb' and kn.EXPS[e]['account'] == hosts for e in pilots + sb_main)
+    assert len(sb_main) == 18 and all(kn.EXPS[e]['after'] == pilots and kn.EXPS[e]['hold'] for e in sb_main)
+    monkeypatch.setattr(kn, 'STATE', tmp_path / 'scheduler.json')
+    fresh = kn.load_state()['exps']  # the main runs enter the state held; the S-A main runs (released) do not
+    assert fresh[sb_main[0]]['hold'] and not fresh['SA_fedclasp_s0'].get('hold')
+    st = state('A')
+    for e, x in st['exps'].items():
+        x['status'] = 'pending' if kn.EXPS[e]['phase'] == 2 and ('pilot' not in e or e in pilots) else 'done'
+    h = hosts[0]
+    st['accounts'][h] = acc(ready=True, sb_ready=True)
+    for u in ('A', h):
+        st['accounts'][u]['code'] = kn.CODE_VERSION
+    assert set(kn.pick(st, h, now=NOW)) == set(pilots)  # a host with the packages: the S-B pilots before S-A's runs
+    assert not set(kn.pick(st, 'A', now=NOW)) & set(pilots + sb_main)  # never on an account without the data
+    st['accounts'][h]['sb_ready'] = False
+    assert not set(kn.pick(st, h, now=NOW)) & set(pilots)  # packages not built (yet): S-A work instead
+    st['accounts'][h]['sb_ready'] = True
+    for e in pilots:
+        st['exps'][e]['status'] = 'done'
+    assert set(kn.pick(st, h, now=NOW)) & set(sb_main)  # pilots done: the main runs (no hold in this state)
+    st['exps'][sb_main[0]]['hold'] = True
+    assert sb_main[0] not in kn.pick(st, h, now=NOW)
+
+
+def test_an_sb_session_attaches_the_host_packages_and_trains_on_the_merge(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # write_job writes kaggle_jobs/ here
+    e = list(kn._sb['pilots'])[0]
+    job = kn.write_job('alice', 'fedmed-s001', {e: dict(gpu=0, set=kn.EXPS[e]['set'], state='new', expect=None)}, [])
+    meta = json.loads((job / 'kernel-metadata.json').read_text())
+    assert {f'alice/{k}' for k in kn.SB_KERNELS} <= set(meta['kernel_sources'])
+    code = '\n'.join(''.join(c['source']) for c in json.loads((job / 'notebook.ipynb').read_text())['cells'])
+    assert "'sb': True" in code and 'fetch_sb.merge(' in code  # the notebook joins the packages with TotalSegmentator
+    assert "data.root={SB_ROOT}" in code and 'SB_ROOT if x.get("sb") else ROOT' in code  # training and evaluation
+    plain = kn.write_job('alice', 'fedmed-s002', {'SA_fedclasp_s0': dict(gpu=0, set=[], state='new', expect=None)}, [])
+    assert not any('fedmed-sb' in k for k in json.loads((plain / 'kernel-metadata.json').read_text())['kernel_sources'])
 
 
 def test_a_hung_kaggle_call_times_out_instead_of_stopping_the_scheduler(monkeypatch):
