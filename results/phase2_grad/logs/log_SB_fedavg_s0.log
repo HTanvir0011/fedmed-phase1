@@ -1,0 +1,7 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  73%|███████▎  | 230/314 [00:00<00:00, 2295.38it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2488.31it/s]
+amos: 24 volumes, 14 shared structures
+kits23: 24 volumes, 4 shared structures
+pediatric: 24 volumes, 16 shared structures
+totalseg: 24 volumes, 20 shared structures
+50 site pairs over 20 structures -> /kaggle/working/out

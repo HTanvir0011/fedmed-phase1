@@ -1,0 +1,6 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  79%|███████▉  | 249/314 [00:00<00:00, 2488.24it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2622.55it/s]
+amos: 24 volumes, 14 shared structures
+kits23: 24 volumes, 4 shared structures
+pediatric: 24 volumes, 16 shared structures
+totalseg: 24 volumes, 20 shared structures
+50 site pairs over 20 structures -> /kaggle/working/out
