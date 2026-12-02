@@ -1,0 +1,2073 @@
+{
+ "accounts": {
+  "shadmanshahriarmahi": {
+   "next": 14,
+   "running": null,
+   "cooldown": 1795723376.455512,
+   "gpu_log": [
+    [
+     1795238858.6852753,
+     1795268106.8924727
+    ],
+    [
+     1795318394.3201776,
+     1795348976.9972677
+    ],
+    [
+     1795356273.2587905,
+     1795401273.2587905
+    ],
+    [
+     1795675593.2849827,
+     1795691985.3864338
+    ]
+   ],
+   "kaggle_left": 2.163822222222222,
+   "code": "c807fb1adfe4",
+   "ready": true,
+   "nnunet_ready": true
+  },
+  "sabikunnaharshorna": {
+   "next": 17,
+   "running": null,
+   "cooldown": 1795723376.4598963,
+   "gpu_log": [
+    [
+     1795238965.289655,
+     1795268248.5502462
+    ],
+    [
+     1795318493.057833,
+     1795348543.6037006
+    ],
+    [
+     1795356372.2944975,
+     1795401372.2944975
+    ],
+    [
+     1795675692.211088,
+     1795692066.8364635
+    ],
+    [
+     1795692079.6506875,
+     1795699071.756961
+    ]
+   ],
+   "kaggle_left": 1.6409427777777779,
+   "code": "c807fb1adfe4",
+   "ready": true,
+   "nnunet_ready": true
+  },
+  "jahidhashan10": {
+   "next": 12,
+   "running": null,
+   "cooldown": 1795723376.4638252,
+   "gpu_log": [
+    [
+     1794758625.953813,
+     1794803625.953813
+    ],
+    [
+     1794806520.5469155,
+     1794844074.720272
+    ],
+    [
+     1795241552.81215,
+     1795268423.7009165
+    ],
+    [
+     1795275915.3811297,
+     1795317796.6682765
+    ],
+    [
+     1795318592.9753695,
+     1795350065.8645606
+    ],
+    [
+     1795356473.154786,
+     1795379573.154786
+    ]
+   ],
+   "nnunet_ready": true,
+   "kaggle_left": 2.383533611111111,
+   "nnunet_only_until": 1795219200,
+   "code": "8c6fce6b7d8c",
+   "ready": true,
+   "sb_ready": true
+  },
+  "parveztohin": {
+   "next": 14,
+   "running": null,
+   "cooldown": 1795724387.762592,
+   "gpu_log": [
+    [
+     1795241686.8665154,
+     1795272156.1726115
+    ],
+    [
+     1795272287.205136,
+     1795300740.825168
+    ],
+    [
+     1795356572.8969965,
+     1795401572.8969965
+    ],
+    [
+     1795710219.2101784,
+     1795720680.9165642
+    ]
+   ],
+   "nnunet_ready": false,
+   "kaggle_left": 2.3411583333333335,
+   "code": "c807fb1adfe4",
+   "ready": true
+  },
+  "tanvirmdmh": {
+   "next": 14,
+   "running": null,
+   "cooldown": 1795723724.323646,
+   "gpu_log": [
+    [
+     1795239070.181824,
+     1795263945.551857
+    ],
+    [
+     1795264178.8686914,
+     1795295112.4759254
+    ],
+    [
+     1795414257.0773444,
+     1795427980.0646048
+    ],
+    [
+     1795675791.222057,
+     1795686873.0365517
+    ]
+   ],
+   "nnunet_ready": false,
+   "kaggle_left": 1.5915752777777779,
+   "code": "c807fb1adfe4",
+   "ready": true
+  },
+  "tipusultanprince12": {
+   "next": 13,
+   "running": null,
+   "cooldown": 1795723724.3299363,
+   "gpu_log": [
+    [
+     1794712806.1064718,
+     1794730816.951111
+    ],
+    [
+     1794765430.8887508,
+     1794782928.405839
+    ],
+    [
+     1795239179.3751116,
+     1795251946.9544384
+    ],
+    [
+     1795252539.2132907,
+     1795291976.8893042
+    ],
+    [
+     1795292008.6637573,
+     1795316034.6187198
+    ],
+    [
+     1795318884.8928907,
+     1795338066.3350368
+    ],
+    [
+     1795356767.9718447,
+     1795378967.9718447
+    ]
+   ],
+   "nnunet_ready": false,
+   "kaggle_left": 2.0632408333333334,
+   "code": "8c6fce6b7d8c",
+   "ready": true,
+   "sb_ready": true
+  },
+  "figemini": {
+   "next": 10,
+   "running": null,
+   "cooldown": 1795723724.346033,
+   "nnunet_only_until": 1795219200,
+   "kaggle_left": 1.6292427777777778,
+   "nnunet_ready": true,
+   "gpu_log": [
+    [
+     1795239480.1708653,
+     1795268630.325192
+    ],
+    [
+     1795269258.8806324,
+     1795302189.2949147
+    ],
+    [
+     1795356967.712311,
+     1795401967.712311
+    ],
+    [
+     1795675992.1189651,
+     1795689143.9928918
+    ]
+   ],
+   "ready": true,
+   "code": "c807fb1adfe4",
+   "sb_ready": true
+  },
+  "rashidhasina": {
+   "next": 13,
+   "running": null,
+   "cooldown": 1795723724.3504484,
+   "kaggle_left": 1.9861027777777778,
+   "nnunet_ready": false,
+   "gpu_log": [
+    [
+     1795240462.183104,
+     1795254953.6139736
+    ],
+    [
+     1795269366.7493398,
+     1795308822.5483928
+    ],
+    [
+     1795308860.0782244,
+     1795326562.5488522
+    ],
+    [
+     1795419222.4207144,
+     1795453524.6485245
+    ],
+    [
+     1795676093.8751593,
+     1795691386.0054915
+    ],
+    [
+     1795691603.2140923,
+     1795694639.0929108
+    ]
+   ],
+   "code": "c807fb1adfe4",
+   "ready": true,
+   "sb_ready": true
+  },
+  "ishtiaqueahmed354": {
+   "next": 10,
+   "running": {
+    "kernel": "fedmed-s009",
+    "exps": [
+     "SA_central_p4_s2"
+    ],
+    "pushed": 1795721966.2133274,
+    "hours": 4.75
+   },
+   "cooldown": 1795703400.0,
+   "nnunet_only_until": 1794614400,
+   "kaggle_left": 5.315386262222223,
+   "nnunet_ready": true,
+   "gpu_log": [
+    [
+     1794614571.7748613,
+     1794654432.6591868
+    ],
+    [
+     1794654454.6651323,
+     1794699454.6651323
+    ],
+    [
+     1794711547.592327,
+     1794735433.1186092
+    ],
+    [
+     1795240779.2660308,
+     1795242064.9700196
+    ],
+    [
+     1795242081.7192068,
+     1795251239.3231394
+    ],
+    [
+     1795255257.268161,
+     1795280978.0713975
+    ]
+   ],
+   "code": "1db3057dc30e",
+   "ready": true
+  },
+  "asirintisarsami": {
+   "next": 9,
+   "running": null,
+   "cooldown": 1795723724.333744,
+   "kaggle_left": 1.61053,
+   "nnunet_ready": false,
+   "gpu_log": [
+    [
+     1795239279.7790196,
+     1795264060.8815155
+    ],
+    [
+     1795710319.3863492,
+     1795721897.5164733
+    ]
+   ],
+   "code": "c807fb1adfe4",
+   "ready": true
+  },
+  "atikahamed55": {
+   "next": 14,
+   "running": null,
+   "cooldown": 1795723724.3397338,
+   "kaggle_left": 1.8723041666666667,
+   "nnunet_ready": false,
+   "gpu_log": [
+    [
+     1795239379.373478,
+     1795268573.4974437
+    ],
+    [
+     1795269152.4104986,
+     1795297622.9477806
+    ],
+    [
+     1795340096.4685996,
+     1795368132.6861527
+    ],
+    [
+     1795418854.1424794,
+     1795459029.9917805
+    ],
+    [
+     1795675891.3220093,
+     1795690776.6059685
+    ],
+    [
+     1795690998.3240087,
+     1795697180.4123366
+    ]
+   ],
+   "code": "c807fb1adfe4",
+   "ready": true,
+   "sb_ready": true
+  },
+  "tanvirhossin24231e14": {
+   "next": 9,
+   "running": {
+    "kernel": "fedmed-s008",
+    "exps": [
+     "SA_fedavg_cm_s0",
+     "SA_fedavg_p4_s0"
+    ],
+    "pushed": 1795710593.087557,
+    "hours": 12.0
+   },
+   "cooldown": 1795703400.0,
+   "kaggle_left": 18.612736666666667,
+   "nnunet_ready": false,
+   "gpu_log": [
+    [
+     1794614575.9297886,
+     1794648224.1360102
+    ],
+    [
+     1794648332.0299118,
+     1794680213.6295252
+    ],
+    [
+     1794684482.6117046,
+     1794710832.2762654
+    ],
+    [
+     1794751118.4294636,
+     1794770427.598555
+    ],
+    [
+     1794786527.8136907,
+     1794800500.7488177
+    ],
+    [
+     1795241020.8505569,
+     1795259425.1659992
+    ]
+   ],
+   "code": "c807fb1adfe4",
+   "ready": true
+  },
+  "redoyahmmed": {
+   "next": 12,
+   "running": null,
+   "cooldown": 1795737600.0,
+   "kaggle_left": 10.239881388888888,
+   "code": "fc57fbb77bb8",
+   "ready": true,
+   "gpu_log": [
+    [
+     1794734206.793295,
+     1794748240.1670253
+    ],
+    [
+     1794751219.026025,
+     1794762889.5093725
+    ],
+    [
+     1794765724.321895,
+     1794785754.475536
+    ],
+    [
+     1794786630.9639533,
+     1794815263.1503427
+    ],
+    [
+     1794815360.021895,
+     1794833839.2463834
+    ],
+    [
+     1794833929.8881774,
+     1794837830.8098931
+    ],
+    [
+     1794838062.6641138,
+     1794851882.1108534
+    ],
+    [
+     1794852316.5532072,
+     1794857119.9457884
+    ],
+    [
+     1795239871.0130181,
+     1795255050.1187356
+    ],
+    [
+     1795255362.3726642,
+     1795300362.3726642
+    ],
+    [
+     1795306746.8659654,
+     1795325746.5476031
+    ]
+   ],
+   "sb_ready": true
+  },
+  "mdfuadurrahmansojib": {
+   "next": 9,
+   "running": null,
+   "cooldown": 1795724076.7984233,
+   "kaggle_left": 2.093021111111111,
+   "code": "6aeb07491dae",
+   "ready": true,
+   "gpu_log": [
+    [
+     1794734315.6438272,
+     1794749033.547357
+    ],
+    [
+     1794751319.6607158,
+     1794769920.3492193
+    ],
+    [
+     1794786732.1900923,
+     1794813501.6393526
+    ],
+    [
+     1794813592.0871258,
+     1794847100.259941
+    ],
+    [
+     1794847114.3359196,
+     1794866314.3359196
+    ],
+    [
+     1795239971.9401085,
+     1795252333.2149558
+    ],
+    [
+     1795252742.5907686,
+     1795289805.1542516
+    ],
+    [
+     1795289926.9100268,
+     1795322969.1138062
+    ]
+   ],
+   "sb_ready": true
+  },
+  "rafidasharminlubna": {
+   "next": 10,
+   "running": {
+    "kernel": "fedmed-s009",
+    "exps": [
+     "SA_fedclasp_p4_s0",
+     "SA_fedclasp_norw_p4_s0"
+    ],
+    "pushed": 1795710765.6585422,
+    "hours": 11.666666666666666
+   },
+   "cooldown": 1795703400.0,
+   "kaggle_left": 12.1968075,
+   "code": "c807fb1adfe4",
+   "ready": true,
+   "gpu_log": [
+    [
+     1794734428.4899914,
+     1794759364.9416344
+    ],
+    [
+     1794759483.6858675,
+     1794778610.4585123
+    ],
+    [
+     1794786831.9509213,
+     1794811009.9511342
+    ],
+    [
+     1794811190.0679433,
+     1794824424.7169178
+    ],
+    [
+     1794824513.1429346,
+     1794838750.797641
+    ],
+    [
+     1794838876.0820324,
+     1794859276.0820324
+    ],
+    [
+     1795240073.9433582,
+     1795252428.4764986
+    ],
+    [
+     1795252850.1689153,
+     1795294404.5668397
+    ]
+   ],
+   "sb_ready": true
+  },
+  "fazlasaimtanoor": {
+   "next": 2,
+   "running": {
+    "kernel": "fedmed-s001",
+    "exps": [
+     "SA_fedavg_p4_s1",
+     "SA_fedclasp_p4_s1"
+    ],
+    "pushed": 1795721258.7829719,
+    "hours": 12.0
+   },
+   "cooldown": 0,
+   "kaggle_left": 30.0,
+   "ready": true,
+   "code": "1db3057dc30e"
+  }
+ },
+ "exps": {
+  "E0_frozen": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "MedSAM": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "TotalSeg": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1
+  },
+  "E3_dual_s0": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "E1_attn_s0": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 4,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "E2_mlp_s0": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 4,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "E4_dual_r4_s0": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "E4_dual_r16_s0": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "S1_fedavg_s0": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "S1_local_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 6,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "E3_dual_s1": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "E1_attn_s1": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "E2_mlp_s1": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "E4_dual_r4_s1": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "E4_dual_r16_s1": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "S1_fedavg_s1": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "S1_local_s1": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 4,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "E3_dual_s2": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "E1_attn_s2": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "E2_mlp_s2": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "E4_dual_r4_s2": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "E4_dual_r16_s2": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "S1_fedavg_s2": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "S1_local_s2": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 4,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "FT_pilot_lr1.0e-5": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "FT_pilot_lr3.0e-5": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "FT_full_s0": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "FT_full_s1": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "FT_full_s2": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "nnUNet": {
+   "account": "ishtiaqueahmed354",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 20,
+   "kernel_user": "ishtiaqueahmed354",
+   "carry": false,
+   "carry_failed": 1794844703.69435
+  },
+  "SA_central_pilot": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_fedavg_pilot": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_fedclasp_pilot": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_menu_pilot": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_condist_pilot": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_naive_pilot": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SA_local_pilot": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SA_fedclasp_kd025_pilot": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_fedclasp_kd1_pilot": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_fedclasp_p2_pilot": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedavg_p2_pilot": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_local_s0": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_central_s0": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_fedavg_s0": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedprox_s0": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_naive_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_menu_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_condist_s0": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedsa_s0": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_ffa_s0": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_iat_s0": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedclasp_s0": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_local_s1": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_central_s1": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedavg_s1": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedprox_s1": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_naive_s1": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_menu_s1": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_condist_s1": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_fedsa_s1": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_ffa_s1": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_iat_s1": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SA_fedclasp_s1": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SA_local_s2": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_central_s2": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedavg_s2": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedprox_s2": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SA_naive_s2": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SA_menu_s2": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_condist_s2": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_fedsa_s2": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_ffa_s2": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_iat_s2": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_s2": {
+   "account": "figemini",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SA_central_pilot2": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_fedavg_pilot2": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_fedclasp_pilot2": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s004",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_central_pilot3": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedavg_pilot3": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_pilot3": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_kd1_pilot3": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_kd025_pilot3": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_central_long_pilot3": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_central_neg24_pilot3": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_central_lp3_pilot3": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_central_pilot4": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedavg_pilot4": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedclasp_pilot4": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_condist_pilot4": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedclasp_kd025_pilot4": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_fedclasp_kd1_pilot4": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_central_long_pilot4": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_fedclasp_long_pilot4": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s001",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_central_pilot5": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedavg_pilot5": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s006",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_pilot5": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_naive_pilot5": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tanvirhossin24231e14",
+   "carry": false
+  },
+  "SA_condist_pilot5": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedclasp_kd1_pilot5": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_central_long_pilot5": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SA_fedclasp_long_pilot5": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s002",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SA_central_pilot6": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedavg_pilot6": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_pilot6": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_fedclasp_hlr10_pilot6": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SA_fedclasp_hlr1_pilot6": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_fedclasp_kd1_pilot6": {
+   "account": "asirintisarsami",
+   "kernel": "fedmed-s005",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA_central_long_pilot6": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SA_fedclasp_long_pilot6": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s003",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SB_fedavg_pilot": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SB_fedclasp_pilot": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SB_local_s0": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SB_central_s0": {
+   "account": "tipusultanprince12",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "tipusultanprince12",
+   "carry": false
+  },
+  "SB_fedavg_s0": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SB_menu_s0": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SB_condist_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SB_fedclasp_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rafidasharminlubna",
+   "carry": false
+  },
+  "SB_local_s1": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SB_central_s1": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SB_fedavg_s1": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_menu_s1": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_condist_s1": {
+   "account": "figemini",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SB_fedclasp_s1": {
+   "account": "figemini",
+   "kernel": "fedmed-s007",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SB_local_s2": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SB_central_s2": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SB_fedavg_s2": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SB_menu_s2": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s009",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SB_condist_s2": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SB_fedclasp_s2": {
+   "account": "mdfuadurrahmansojib",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "mdfuadurrahmansojib",
+   "carry": false
+  },
+  "SB_fedclasp_norw_s0": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SB_fedclasp_norw_s1": {
+   "account": "jahidhashan10",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "jahidhashan10",
+   "carry": false
+  },
+  "SB_fedclasp_norw_s2": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_norw_s0": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedclasp_norw_s1": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedclasp_norw_s2": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s013",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SB_fedsa_s0": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_fedsa_s1": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SB_fedsa_s2": {
+   "account": "figemini",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SB_iat_s0": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_iat_s1": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s010",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SB_iat_s2": {
+   "account": "figemini",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SA_fedavg_p2_s0": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedclasp_p2_s0": {
+   "account": "shadmanshahriarmahi",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedavg_p2_s1": {
+   "account": "sabikunnaharshorna",
+   "kernel": "fedmed-s014",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SA_fedclasp_p2_s1": {
+   "account": "tanvirmdmh",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "tanvirmdmh",
+   "carry": false
+  },
+  "SA_fedavg_p2_s2": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_p2_s2": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s012",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedavg_cm_s0": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedavg_p4_s0": {
+   "account": "tanvirhossin24231e14",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "shadmanshahriarmahi",
+   "carry": false
+  },
+  "SA_fedclasp_p4_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s015",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SA_fedclasp_norw_p4_s0": {
+   "account": "rafidasharminlubna",
+   "kernel": "fedmed-s015",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "sabikunnaharshorna",
+   "carry": false
+  },
+  "SA_central_p4_s0": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false,
+   "carry_failed": 1795721173.615194
+  },
+  "SA_fedavg_cm_s1": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "atikahamed55",
+   "carry": false,
+   "carry_failed": 1795721173.6151986
+  },
+  "SA_fedavg_p4_s1": {
+   "account": "fazlasaimtanoor",
+   "kernel": "fedmed-s012",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_p4_s1": {
+   "account": "fazlasaimtanoor",
+   "kernel": "fedmed-s012",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SA_fedclasp_norw_p4_s1": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s012",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_central_p4_s1": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s012",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedavg_cm_s2": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s011",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedavg_p4_s2": {
+   "account": "rashidhasina",
+   "kernel": "fedmed-s011",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "rashidhasina",
+   "carry": false
+  },
+  "SA_fedclasp_p4_s2": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_norw_p4_s2": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s013",
+   "status": "active",
+   "errors": 0,
+   "sessions": 2,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_central_p4_s2": {
+   "account": "ishtiaqueahmed354",
+   "kernel": "fedmed-s008",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "asirintisarsami",
+   "carry": false
+  },
+  "SA3D_fedavg_s0": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  },
+  "SA3D_condist_s0": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  },
+  "SA3D_fedavg_s1": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  },
+  "SA3D_condist_s1": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  },
+  "SA3D_fedavg_s2": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  },
+  "SA3D_condist_s2": {
+   "account": null,
+   "kernel": null,
+   "status": "pending",
+   "errors": 0,
+   "sessions": 0,
+   "hold": true
+  }
+ }
+}
