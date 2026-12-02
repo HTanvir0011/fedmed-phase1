@@ -1,0 +1,6 @@
+run,lora,rank,mode,split,volumes,trainable_params,train_hours,peak_gpu_gb,dice_volume_macro,dice_subject_mean,dice_pairs,nsd_volume_macro,nsd_pairs,hd95_volume_macro_mm,hd95_pairs_mm
+run,dual,8,auto,test,109,2233345,3.748,4.62,0.2106,0.2482,0.2786,0.2243,0.275,73.32,20.03
+run,dual,8,auto_P,test,109,2233345,3.748,4.62,0.316,0.3584,0.3632,0.3368,0.3582,53.59,19.9
+run,dual,8,auto_B,test,109,2233345,3.748,4.62,0.4987,0.5252,0.5567,0.5516,0.5821,39.9,7.38
+run,dual,8,auto_PB,test,109,2233345,3.748,4.62,0.8193,0.8193,0.7996,0.897,0.8384,8.34,6.9
+run,dual,8,oracle,test,109,2233345,3.748,4.62,0.8313,0.8324,0.8415,0.9122,0.8869,5.41,5.94

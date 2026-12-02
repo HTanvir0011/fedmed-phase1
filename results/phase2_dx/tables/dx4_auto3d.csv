@@ -1,0 +1,4 @@
+,seeds,patients,auto per slice,auto 3D,auto_PB,oracle,Δ auto 3D - per slice [95% CI],p (Wilcoxon),% of gap closed
+FedCLASP,3,109,0.305,0.341,0.822,0.835,"0.036 [0.032, 0.040]",1.6e-19,7%
+FedAvg,3,109,0.271,0.305,0.82,0.833,"0.034 [0.030, 0.038]",1.7e-19,6%
+Centralised,3,109,0.418,0.458,0.834,0.847,"0.041 [0.036, 0.045]",3.1e-19,10%
