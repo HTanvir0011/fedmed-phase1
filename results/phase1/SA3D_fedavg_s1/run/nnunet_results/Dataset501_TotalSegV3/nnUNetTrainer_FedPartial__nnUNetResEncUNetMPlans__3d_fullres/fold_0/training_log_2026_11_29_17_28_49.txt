@@ -1,0 +1,32 @@
+
+#######################################################################
+Please cite the following paper when using nnU-Net:
+Isensee, F., Jaeger, P. F., Kohl, S. A., Petersen, J., & Maier-Hein, K. H. (2021). nnU-Net: a self-configuring method for deep learning-based biomedical image segmentation. Nature methods, 18(2), 203-211.
+#######################################################################
+ 
+2026-11-29 17:28:52.250563: Using torch.compile... 
+2026-11-29 17:29:00.390079: do_dummy_2d_data_aug: False 
+2026-11-29 17:29:00.398447: Using splits from existing split file: /tmp/nnunet/preprocessed/Dataset501_TotalSegV3/splits_final.json 
+2026-11-29 17:29:00.399209: The split file contains 1 splits. 
+2026-11-29 17:29:00.399446: Desired fold for training: 0 
+2026-11-29 17:29:00.399686: This split has 1608 training and 178 validation cases. 
+
+This is the configuration used by this training:
+Configuration name: 3d_fullres
+ {'data_identifier': 'nnUNetPlans_3d_fullres', 'preprocessor_name': 'DefaultPreprocessor', 'batch_size': 2, 'patch_size': [112, 112, 128], 'median_image_size_in_voxels': [211.0, 221.0, 232.0], 'spacing': [1.5, 1.5, 1.5], 'normalization_schemes': ['CTNormalization'], 'use_mask_for_norm': [False], 'resampling_fn_data': 'resample_data_or_seg_to_shape', 'resampling_fn_seg': 'resample_data_or_seg_to_shape', 'resampling_fn_data_kwargs': {'is_seg': False, 'order': 3, 'order_z': 0, 'force_separate_z': None}, 'resampling_fn_seg_kwargs': {'is_seg': True, 'order': 1, 'order_z': 0, 'force_separate_z': None}, 'resampling_fn_probabilities': 'resample_data_or_seg_to_shape', 'resampling_fn_probabilities_kwargs': {'is_seg': False, 'order': 1, 'order_z': 0, 'force_separate_z': None}, 'architecture': {'network_class_name': 'dynamic_network_architectures.architectures.unet.ResidualEncoderUNet', 'arch_kwargs': {'n_stages': 5, 'features_per_stage': [32, 64, 128, 256, 320], 'conv_op': 'torch.nn.modules.conv.Conv3d', 'kernel_sizes': [[3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]], 'strides': [[1, 1, 1], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], 'n_blocks_per_stage': [1, 3, 4, 6, 6], 'n_conv_per_stage_decoder': [1, 1, 1, 1], 'conv_bias': True, 'norm_op': 'torch.nn.modules.instancenorm.InstanceNorm3d', 'norm_op_kwargs': {'eps': 1e-05, 'affine': True}, 'dropout_op': None, 'dropout_op_kwargs': None, 'nonlin': 'torch.nn.LeakyReLU', 'nonlin_kwargs': {'inplace': True}}, '_kw_requires_import': ['conv_op', 'norm_op', 'dropout_op', 'nonlin']}, 'batch_dice': False} 
+ 
+These are the global plan.json settings:
+ {'dataset_name': 'Dataset501_TotalSegV3', 'plans_name': 'nnUNetResEncUNetMPlans', 'original_median_spacing_after_transp': [1.5, 1.5, 1.5], 'original_median_shape_after_transp': [211, 221, 232], 'image_reader_writer': 'SimpleITKIO', 'transpose_forward': [0, 1, 2], 'transpose_backward': [0, 1, 2], 'experiment_planner_used': 'nnUNetPlannerResEncM', 'label_manager': 'LabelManager', 'foreground_intensity_properties_per_channel': {'0': {'max': 28988.0, 'mean': -39.062076568603516, 'median': 43.0, 'min': -9292.0, 'percentile_00_5': -1003.0, 'percentile_99_5': 1601.0, 'std': 532.5633544921875}}} 
+ 
+2026-11-29 17:29:16.819110: Unable to plot network architecture: nnUNet_compile is enabled! 
+2026-11-29 17:29:16.987768:  
+2026-11-29 17:29:16.988103: Epoch 499 
+2026-11-29 17:29:16.988584: Current learning rate: 4e-05 
+2026-11-29 17:35:40.371085: round 499: 3 sites x 80 steps in 383 s 
+2026-11-29 17:35:40.375329: train steps 364 s of 383 s 
+2026-11-29 17:36:28.569967: train_loss -0.0333 
+2026-11-29 17:36:28.574730: val_loss 0.1226 
+2026-11-29 17:36:28.580212: Pseudo dice [np.float32(0.0), np.float32(0.0), np.float32(0.9472), np.float32(0.6787), np.float32(0.8427), np.float32(0.8532), np.float32(0.8127), np.float32(0.7483), np.float32(0.7953), np.float32(0.9708), np.float32(0.7665), np.float32(0.7945), np.float32(0.7736), np.float32(0.6169), np.float32(0.5884), np.float32(0.7439), np.float32(0.4379), np.float32(0.739), np.float32(0.396), np.float32(0.3577), np.float32(0.093), np.float32(0.5608), np.float32(0.1939), np.float32(0.441), np.float32(0.3182), np.float32(0.2222), np.float32(0.1995), np.float32(0.9344), np.float32(0.4556), np.float32(0.4605), np.float32(0.6178), np.float32(0.0), np.float32(0.27), np.float32(0.2643), np.float32(0.178), np.float32(0.4759), np.float32(0.6947), np.float32(0.6826), np.float32(0.7111), np.float32(0.0), np.float32(0.0), np.float32(0.5322), np.float32(0.5259), np.float32(0.92), np.float32(0.6964), np.float32(0.9321), np.float32(0.8309), np.float32(0.8767), np.float32(0.9652), np.float32(0.7012), np.float32(0.2198), np.float32(0.0), np.float32(0.7587), np.float32(0.7437), np.float32(0.0013), np.float32(0.2155), np.float32(0.0), np.float32(0.7121), np.float32(0.4499), np.float32(0.0952), np.float32(0.3024), np.float32(0.1692), np.float32(0.2766), np.float32(0.1239), np.float32(0.1034), np.float32(0.7445), np.float32(0.1343), np.float32(0.1762), np.float32(0.2318), np.float32(0.5552), np.float32(0.315), np.float32(0.3116), np.float32(0.1472), np.float32(0.2175), np.float32(0.3381), np.float32(0.1022), np.float32(0.2181), np.float32(0.8929), np.float32(0.645), np.float32(0.7977), np.float32(0.8582), np.float32(0.7529), np.float32(0.8996), np.float32(0.7723), np.float32(0.8638), np.float32(0.8409), np.float32(0.7263), np.float32(0.6661), np.float32(0.8829), np.float32(0.7706), np.float32(0.8989), np.float32(0.8644), np.float32(0.7779), np.float32(0.7341), np.float32(0.5996), np.float32(0.5852), np.float32(0.6272), np.float32(0.6318), np.float32(0.7215), np.float32(0.7961), np.float32(0.6498), np.float32(0.6109), np.float32(0.8616), np.float32(0.8739), np.float32(nan), np.float32(0.7668), np.float32(0.5683), np.float32(0.7161), np.float32(0.7727), np.float32(0.7595), np.float32(0.6913), np.float32(0.6238), np.float32(0.5457), np.float32(0.5605), np.float32(0.4892), np.float32(0.4801), np.float32(0.5436)] 
+2026-11-29 17:36:28.581729: Epoch time: 431.6 s 
+2026-11-29 17:36:33.092128: Training done. 
+2026-11-29 17:36:33.234677: nnU-Net validation skipped: the test split is evaluated with evaluate.py 

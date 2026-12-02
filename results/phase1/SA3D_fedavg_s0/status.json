@@ -1,0 +1,19 @@
+{
+ "experiment": "SA3D_fedavg_s0",
+ "steps": 0,
+ "best validation Dice": NaN,
+ "trained": true,
+ "predicted": true,
+ "evaluated": true,
+ "predictions": 109,
+ "done": true,
+ "sessions": [
+  "fedmed-s010",
+  "fedmed-s003",
+  "fedmed-s004",
+  "fedmed-s005",
+  "fedmed-s006",
+  "fedmed-s007"
+ ],
+ "error": null
+}
