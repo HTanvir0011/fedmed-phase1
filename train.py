@@ -416,7 +416,8 @@ def run_central(tr, items, cache, allowed=None, parts=None):
 
 def resolve_label_sets(spec, sites, names):
     """{site: set of class ids} from federated.label_sets: a mapping, or a YAML file holding one, of site -> class-name
-    patterns (fnmatch: 'rib_*'; '*' = everything; '@group' = a list under the file's `groups:`). With `sites:` in the
+    patterns (fnmatch: 'rib_*'; '*' = everything; '@group' = a list under the file's `groups:`; '!pattern' removes
+    matches). With `sites:` in the
     file, that key holds the mapping; `groups:` may also name a YAML file of groups, relative to the label-set file.
     Every site must be listed, and each must annotate at least one class."""
     here = Path('.')
@@ -432,7 +433,9 @@ def resolve_label_sets(spec, sites, names):
     out = {}
     for s in sites:
         pats = expand(sites_spec[s])
-        out[s] = {i for i, n in enumerate(names) if i and any(fnmatch.fnmatchcase(n, p) for p in pats)}
+        drop = [p[1:] for p in pats if p.startswith('!')]
+        out[s] = {i for i, n in enumerate(names) if i and any(fnmatch.fnmatchcase(n, p) for p in pats if p[0] != '!')
+                  and not any(fnmatch.fnmatchcase(n, p) for p in drop)}
         assert out[s], f'site {s}: no class matches {pats}'
     return out
 

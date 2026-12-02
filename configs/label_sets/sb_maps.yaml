@@ -23,7 +23,8 @@ kits23:  # 1 kidney, 2 tumour, 3 cyst; TotalSegmentator has kidney cysts (kidney
   2: kidney_<side>  # a tumour belongs to its kidney (whole-organ convention)
   3: kidney_cyst_<side>
 pediatric:  # Pediatric-CT-SEG RTSTRUCT contour names (TCIA). Not mapped: Bones, Femoral-Head-* (only part of the femur),
-  # Lung_L / Lung_R (whole lungs; ours are lobes), Spinal-Canal (contains the cord), Skin, Gonads, Thymus, Uterus.
+  # Lung_L / Lung_R (whole lungs; ours are lobes), Spinal-Canal (contains the cord), Skin, Gonads, Thymus, Uterus,
+  # UteroCervix, Breast-Left / Breast-Right (fetch_sb.UNMAPPED; any other name is reported).
   Adrenal-Left: adrenal_gland_left
   Adrenal-Right: adrenal_gland_right
   Bladder: urinary_bladder

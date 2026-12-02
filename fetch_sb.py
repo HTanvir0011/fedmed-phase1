@@ -4,8 +4,9 @@ passes through this PC, and a dataset fits a kernel's 20 GB output. One kernel p
 
     python kaggle_run.py push fedmed-sb-kits23 --cpu -- bash -c "python fetch_sb.py kits23 --classes {PREPARED}/classes.json --out /kaggle/working/sb"
     python kaggle_run.py push fedmed-sb-amos --cpu -- bash -c "python fetch_sb.py amos --classes {PREPARED}/classes.json --out /kaggle/working/sb"
-    python kaggle_run.py push fedmed-sb-ped --cpu -- bash -c "pip install -q 'pydicom<3' dcmrtstruct2nii &&
-        python fetch_sb.py pediatric --workers 4 --classes {PREPARED}/classes.json --out /kaggle/working/sb"
+    python kaggle_run.py push fedmed-sb-ped-0 --cpu -- bash -c "pip install -q 'pydicom<3' dcmrtstruct2nii &&
+        python fetch_sb.py pediatric --part 0 --parts 2 --workers 4 --classes {PREPARED}/classes.json --out /kaggle/working/sb"
+    (and fedmed-sb-ped-1 with --part 1: all 359 patients in one kernel ran past Kaggle's 12 h limit)
 
 (paths inside one quoted bash -c string: Git Bash rewrites a lone /kaggle/... argument into a Windows path; the
 RTSTRUCT converter dcmrtstruct2nii 5 still calls pydicom.read_file, which pydicom 3 removed.)
@@ -45,8 +46,10 @@ MAPS = yaml.safe_load((HERE / 'configs' / 'label_sets' / 'sb_maps.yaml').read_te
 NBIA = 'https://services.cancerimagingarchive.net/nbia-api/services/v1'  # TCIA's public API: no login for open collections
 AMOS_ZIP = 'https://zenodo.org/api/records/7155725/files/amos22.zip/content', '67717b2a483ac0744c89c3016b7aaef7'
 AMOS_NAMES = {1: 'spleen', 2: 'right kidney', 3: 'left kidney', 4: 'gall bladder', 5: 'esophagus', 6: 'liver',
-              7: 'stomach', 8: 'aorta', 9: 'postcava', 10: 'pancreas', 11: 'right adrenal gland',
+              7: 'stomach', 8: 'arota', 9: 'postcava', 10: 'pancreas', 11: 'right adrenal gland',
               12: 'left adrenal gland', 13: 'duodenum', 14: 'bladder', 15: 'prostate/uterus'}  # what sb_maps.yaml assumes
+# ('arota': the release's own spelling of label 8, the aorta)
+UNMAPPED = ('Bones', 'Femoral-Head', 'Lung', 'Spinal-Canal', 'Skin', 'Gonads', 'Thymus', 'Uterus', 'UteroCervix', 'Breast')
 SPACING, SPLIT = 1.5, (0.7, 0.1)  # train, validation; the rest is test
 
 
@@ -234,35 +237,46 @@ def get_series(uid, dst, tries=8):
             time.sleep(30 * attempt)
 
 
+def roi_key(name):
+    """A contour's name as sb_maps.yaml writes it: the RTSTRUCT holds 'Kidney Right', dcmrtstruct2nii's file 'Kidney-Right'
+    (18 Nov: matching the raw names dropped every two-word organ)."""
+    return name.replace(' ', '-')
+
+
+def unknown(names):
+    """Contour names neither mapped (sb_maps.yaml) nor known to be left out: reported, to extend the map if needed."""
+    return [n for n in names if roi_key(n) not in MAPS['pediatric'] and not roi_key(n).startswith(UNMAPPED)]
+
+
 def named_masks(files, ct):
-    """{class name: mask on ct's grid} from mask_<contour name>.nii.gz files, per sb_maps.yaml; returns also the
-    contour names it does not know (neither mapped nor listed as left out), to be reported."""
-    out, unknown = {}, []
-    for f in files:
-        name = Path(f).name[len('mask_'):].removesuffix('.nii.gz')
-        target = MAPS['pediatric'].get(name)
+    """{class name: mask on ct's grid} from mask_<contour name>.nii.gz files, per sb_maps.yaml, and the names among
+    them that unknown() reports."""
+    out, names = {}, [Path(f).name[len('mask_'):].removesuffix('.nii.gz') for f in files]
+    for f, name in zip(files, names):
+        target = MAPS['pediatric'].get(roi_key(name))
         if target:
             m = sitk.GetArrayFromImage(resample(sitk.ReadImage(str(f)), label=True, ref=ct)) > 0
             out[target] = out.get(target, False) | m
-        elif not name.startswith(('Bones', 'Femoral-Head', 'Lung', 'Spinal-Canal', 'Skin', 'Gonads', 'Thymus', 'Uterus')):
-            unknown.append(name)
-    return out, unknown
+    return out, unknown(names)
 
 
 def one_patient(job):
     pid, ct_uid, rt_uid, out, ids = job
-    from dcmrtstruct2nii import dcmrtstruct2nii  # installed in the kernel only
+    from dcmrtstruct2nii import dcmrtstruct2nii, list_rt_structs  # installed in the kernel only
     work = Path('/tmp/ped') / pid
     shutil.rmtree(work, ignore_errors=True)
     try:
         get_series(ct_uid, work / 'ct')
         get_series(rt_uid, work / 'rt')
         rt, ct_dir = next((work / 'rt').rglob('*.dcm')), next((work / 'ct').rglob('*.dcm')).parent
-        dcmrtstruct2nii(str(rt), str(ct_dir), str(work / 'nii'), mask_foreground_value=1)
+        names = list_rt_structs(str(rt))  # only the mapped contours: rasterising skin and bones took most of the time
+        dcmrtstruct2nii(str(rt), str(ct_dir), str(work / 'nii'), mask_foreground_value=1,
+                        structures=[n for n in names if roi_key(n) in MAPS['pediatric']])
         ct = load_ct(work / 'nii' / 'image.nii.gz')
-        masks, unknown = named_masks(sorted((work / 'nii').glob('mask_*.nii.gz')), ct)
+        masks, _ = named_masks(sorted((work / 'nii').glob('mask_*.nii.gz')), ct)
         write_case(out, f'pediatric_{pid}', 'pediatric', ct, masks, ids)
-        return pid, f'{len(masks)} classes' + (f'; unknown contours {unknown}' if unknown else '')
+        new = unknown(names)
+        return pid, f'{len(masks)} classes' + (f'; unknown contours {new}' if new else '')
     except Exception as err:  # reported; the patient is simply missing from the package (rerun the kernel to retry)
         return pid, f'FAILED: {err!r}'
     finally:

@@ -297,6 +297,31 @@ def test_automatic_mode_decodes_only_classes_the_presence_head_finds(monkeypatch
                              {'auto_3d': True}, torch.device('cpu'), None)
 
 
+def test_automatic_mode_diagnostics_swap_in_reference_presence_and_boxes(monkeypatch):
+    import types
+    import evaluate
+    calls = []
+
+    def decode(sam, emb, boxes, classes):  # records (class, box kind) per prompt
+        calls.extend((int(c), 'ref' if float(b[0]) == 100 else 'own') for b, c in zip(boxes, classes))
+        return torch.full((len(classes), 256, 256), 5.0)
+    monkeypatch.setattr(evaluate.M, 'decode', decode)
+    coarse = torch.full((3, 64, 64), -9.0)
+    coarse[:, 8:16, 16:32] = 9.0  # every class has a coarse region (its "own" box)
+    monkeypatch.setattr(evaluate.M, 'presence',
+                        lambda sam, emb, coarse_=False, **k: (torch.tensor([-3., 3, 3]), coarse) if (coarse_ or k.get('coarse'))
+                        else torch.tensor([-3., 3, 3]))  # the head finds classes 2 and 3
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    ref = ([1, 2], torch.tensor([[100., 100, 200, 200], [100., 100, 200, 200]]))  # on the slice: classes 1 and 2
+    for mode, want in [('auto_P', {(1, 'own'), (2, 'own')}), ('auto_PB', {(1, 'ref'), (2, 'ref')}),
+                       ('auto_B', {(2, 'ref'), (3, 'own')})]:  # class 3: a false positive, decoded with its own box
+        calls.clear()
+        preds = {mode: np.zeros((1, 64, 64), np.int64)}
+        evaluate.diagnose(sam, None, (1024, 1024), (64, 64), torch.device('cpu'), ref, [mode], preds, 0, 0.3, 0.05)
+        assert set(calls) == want, mode
+        assert set(np.unique(preds[mode])) <= {0} | {c for c, _ in want}
+
+
 def test_3d_self_prompting_keeps_one_connected_structure_per_class():
     from evaluate import boxes_3d_auto
     prob, grid = np.zeros((6, 3), np.float32), np.zeros((6, 3, 64, 64), np.float16)
@@ -448,9 +473,18 @@ def test_label_set_files_cover_every_structure():
     g = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'groups.yaml').read_text())
     member = [[k for k, pats in g.items() if any(fnmatch.fnmatchcase(n, p) for p in pats)] for n in names[1:]]
     assert all(len(m) == 1 for m in member)  # every structure in exactly one anatomical group
-    for f in ['sa_p1', 'sa_p2', 'sa_p3_rho25', 'sa_p3_rho50']:
+    for f in ['sa_p1', 'sa_p2', 'sa_p3_rho25', 'sa_p3_rho50', 'sa_p4']:
         sets = resolve_label_sets(str(ROOT / 'configs' / 'label_sets' / f'{f}.yaml'), ['J', 'other', 'unknown'], names)
         assert set().union(*sets.values()) == set(range(1, len(names)))  # every structure annotated somewhere
+    p4 = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'sa_p4.yaml').read_text())['sites']
+    sb = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'sb.yaml').read_text())['sites']
+    assert p4['J'] == sb['totalseg'] == ['*']  # P4 = S-B's label structure on S-A's sites
+    assert set(p4['other']) == set(sb['amos']) and set(p4['unknown']) == set(sb['pediatric'])
+    sites = ['totalseg', 'amos', 'kits23', 'pediatric']  # S-B P2: disjoint, each external site within its real labels
+    full, p2 = (resolve_label_sets(str(ROOT / 'configs' / 'label_sets' / f'{f}.yaml'), sites, names) for f in ('sb', 'sb_p2'))
+    assert sum(map(len, p2.values())) == len(set().union(*p2.values())) == len(names) - 1
+    assert all(p2[s] <= full[s] for s in sites) and len(p2['totalseg']) == len(names) - 1 - len(set().union(
+        *(full[s] for s in sites[1:])))
 
 
 def test_largest_components_keep_one_blob_per_class():
@@ -707,6 +741,19 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
     labelled = {'A': {'liver', 'aorta'}, 'B': {'spleen', 'aorta'}}
     assert rows and {r['site'] for r in rows} == {'A', 'B'}
     assert all(r['structure'] in labelled[r['site']] or int(r['pred_voxels']) == 0 for r in rows)  # others: not scored
+    real = tmp_path / 'eval_real'  # S-B P2: scored on the datasets' real labels, not the (smaller) training label sets
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split', 'test',
+                    '--prompts', 'auto', '--skip-volumes', '1', '--save-nifti', '0', '--overlays', '0', '--out', str(real),
+                    '--set', 'federated.score_site_labels=true',
+                    'federated.score_label_sets={A: [liver, aorta, spleen], B: [spleen]}'], cwd=ROOT, check=True)
+    with open(real / 'metrics_volume.csv') as f:
+        rows2 = list(csv.DictReader(f))
+    labelled = {'A': {'liver', 'aorta', 'spleen'}, 'B': {'spleen'}}
+    assert rows2 and all(r['structure'] in labelled[r['site']] or int(r['pred_voxels']) == 0 for r in rows2)
+    with open(tmp_path / 'runs' / 'partial_federated' / 'eval_test' / 'metrics_volume.csv') as f:
+        first = {r['subject'] for r in csv.DictReader(f)}  # the scan --max-volumes 1 scored
+    skipped = {r['subject'] for r in rows2}  # --skip-volumes 1: every other test scan
+    assert len(first) == 1 and not first & skipped and {r['subject'] for r in rows} <= first | skipped
     run = tmp_path / 'runs' / 'presence'  # presence + coarse-mask head with distillation (pilots6 recipe)
     subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *partial, 'model.presence=true',
                     'model.locate=true', 'model.presence_queries=true', 'train.head_lr_mult=3'], cwd=ROOT, check=True)
@@ -717,6 +764,20 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
         subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto',
                         '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0', '--set',
                         'prompt.presence_threshold=0.3', *extra], cwd=ROOT, check=True)
+    dx = tmp_path / 'dx'  # automatic-mode diagnostics: auto_PB = the oracle prompts + auto's largest-component step
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto', 'auto_P',
+                    'auto_B', 'auto_PB', 'oracle', '--max-volumes', '1', '--save-nifti', '1', '--overlays', '0', '--out',
+                    str(dx), '--set', 'prompt.presence_threshold=0.3'], cwd=ROOT, check=True)
+    assert set(json.loads((dx / 'summary.json').read_text())['modes']) == {'auto', 'auto_P', 'auto_B', 'auto_PB', 'oracle'}
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(next((dx / 'nifti').glob(f'*_{m}.nii.gz')))))  # noqa: E731
+    import evaluate
+    assert np.array_equal(read('auto_PB'), evaluate.largest_components(read('oracle')))
+    box = tmp_path / 'box'  # pred3d: boxes from a 3D model's label map; the reference as that map gives the oracle prompts
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'oracle', 'pred3d',
+                    '--box-dir', str(prep / 'labels'), '--max-volumes', '1', '--save-nifti', '1', '--overlays', '0',
+                    '--out', str(box), '--set', 'prompt.expand_px=0'], cwd=ROOT, check=True)
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(next((box / 'nifti').glob(f'*_{m}.nii.gz')))))  # noqa: E731
+    assert read('oracle').any() and np.array_equal(read('pred3d'), read('oracle'))
     # personalised federated LoRA (FedSA-LoRA style: up-factors A stay at each site) and the naive baseline
     run = tmp_path / 'runs' / 'personal'
     subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *common, 'federated.mu=0',

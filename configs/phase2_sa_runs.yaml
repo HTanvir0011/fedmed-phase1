@@ -78,6 +78,26 @@ arms:
   SA_ffa: {mode: federated, sets: ['model.freeze=["*.B"]']}              # FFA-LoRA: input-side factor frozen, shared
   SA_iat: {mode: federated, sets: ['federated.local=["vision_encoder.*.B", "mask_decoder.*.A"]', federated.sor=1.0e-4]}  # IAT: split + SOR (lambda as paper; rho 0.9, eps 1e-8 ours; MLP LoRA under the encoder rule)
   SA_fedclasp: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5]}
+  # ablation added 22 Nov (user: "Yes, run ablation"): FedCLASP without the 1/pi_c loss reweighting, because on S-B the
+  # full method fell below FedAvg while label-aware averaging (MENU) and distillation (ConDist) alone did not
+  SA_fedclasp_norw: {mode: federated, sets: [federated.aggregate=label_aware, federated.distill=0.5]}
+  # added 22 Nov (user: "continue the experiment"): the primary comparison under protocol P2, disjoint label sets (no
+  # structure annotated at two sites), with the final recipe (the P2 pilots ran an early recipe without the presence head)
+  SA_fedavg_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p2.yaml]}
+  SA_fedclasp_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p2.yaml, federated.aggregate=label_aware,
+                                           federated.reweight=true, federated.distill=0.5]}
+  # added 26 Nov (revision plan, user: "Yes, use them"): (1) compute-matched FedAvg: FedCLASP trained 4.59 h on average
+  # against FedAvg's 3.52 h for the same 20,000 steps (x 1.30), so FedAvg gets 26,000 steps; is FedCLASP's gain only
+  # compute? (2) domain-shift control, protocol P4 (sa_p4.yaml): S-B's label structure on S-A's single dataset. FedCLASP
+  # lost to FedAvg on S-B; if it also loses here, S-B's label structure explains the loss, if it wins, the shift between
+  # datasets does. Central gives the non-federated reference under the same labels, as SB_central does on S-B.
+  SA_fedavg_cm: {mode: federated, sets: [train.max_steps=26000]}
+  SA_fedavg_p4: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml]}
+  SA_fedclasp_p4: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml, federated.aggregate=label_aware,
+                                           federated.reweight=true, federated.distill=0.5]}
+  SA_fedclasp_norw_p4: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml,
+                                                federated.aggregate=label_aware, federated.distill=0.5]}
+  SA_central_p4: {mode: central, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml]}
 pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
   SA_central_pilot: {mode: central, sets: [train.max_steps=20000]}       # RQ1: does the prompt mix close the box gap?
   SA_fedavg_pilot: {mode: federated, sets: [train.max_steps=20000]}
@@ -157,3 +177,20 @@ pilots6:  # the per-class-query recipe (common + common6), validation only; the 
   SA_central_long_pilot6: {mode: central, sets: [train.max_steps=20000]}  # how automatic mode grows with training
   SA_fedclasp_long_pilot6: {mode: federated, sets: [train.max_steps=20000, federated.aggregate=label_aware,
                                                     federated.reweight=true, federated.distill=0.5]}
+# 3D federated baselines (added 26 Nov, revision plan item 6, user: "Yes, build them"): nnU-Net v2.8.1 ResEnc-M on our
+# split, the Phase 1 nnU-Net reference's network, preprocessing and prediction, trained federated under protocol P1 by
+# nnunet_prepare.py's nnUNetTrainer_FedPartial (FedAvg simulated in one process, the sites and FedAvg weights of the 2D
+# runs): FedAvg with the marginal loss (Shi et al., MedIA 2021) and ConDistFL (Wang et al., 2023: marginal loss plus
+# conditional distillation from the round's global model, weight 1, from round 2). One GPU per run, two runs per session;
+# a round = 3 sites x local_steps3d iterations at batch 2 (nnU-Net's epoch is 250). Scored like the Phase 1 nnU-Net:
+# its label maps with evaluate.py --pred-dir, so automatic mode of every 2D arm compares with them scan for scan.
+arms3d:
+  SA3D_fedavg: [--label-sets, configs/label_sets/sa_p1.yaml]
+  SA3D_condist: [--label-sets, configs/label_sets/sa_p1.yaml, --distill, '1.0']
+# Speed test (27 Nov, fedmed-3dsmoke3 on a T4 x 2, both arms at once): 240 steps per round in 255 s (FedAvg) and 344 s
+# (ConDistFL, the teacher's extra forward pass), the GPU busy 98% of each round (no wait for augmentation); training
+# loss after 22 rounds 0.65, as the Phase 1 nnU-Net's 0.63 at epoch 20. 500 rounds = 120,000 steps at batch 2, half
+# nnU-Net's default 1,000 epochs: ~37 h (FedAvg) and ~49 h (ConDistFL) per run, ~150 GPU-h for the six with two runs a
+# session.
+rounds3d: 500
+local_steps3d: 80

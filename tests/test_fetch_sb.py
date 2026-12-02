@@ -121,6 +121,11 @@ def test_pediatric_contours_map_by_name_and_unknown_ones_are_reported(tmp_path):
     masks, unknown = fetch_sb.named_masks(sorted(tmp_path.glob('mask_*.nii.gz')), ct)
     assert sorted(masks) == ['colon', 'liver'] and masks['colon'].sum() == 18  # colon = large intestine + rectum
     assert unknown == ['Thyroid']  # Bones: known and left out; Thyroid: not in the map -> reported
+    names = ['Liver', 'Kidney Right', 'Gall Bladder', 'Large Intestine', 'Breast Left', 'UteroCervix', 'Femoral Head Lef',
+             'Thyroid']  # as list_rt_structs gives them on Kaggle: spaces, where the mask files have hyphens
+    assert fetch_sb.unknown(names) == ['Thyroid']
+    assert [n for n in names if fetch_sb.roi_key(n) in fetch_sb.MAPS['pediatric']] == [
+        'Liver', 'Kidney Right', 'Gall Bladder', 'Large Intestine']  # what one_patient asks dcmrtstruct2nii to rasterise
 
 
 def test_split_is_seeded_70_10_20_per_dataset(tmp_path, classes):

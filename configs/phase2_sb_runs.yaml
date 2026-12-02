@@ -18,7 +18,8 @@
 # the session attaches them, merges them with TotalSegmentator into /tmp/sb and trains and evaluates there; evaluate.py
 # scores each scan on its own dataset's label set (federated.score_site_labels). Pilots first (as in S-A: a pipeline
 # bug must not spend dozens of sessions).
-hosts: [redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna, tipusultanprince12]  # S-B runs stay on these accounts
+hosts: [redoyahmmed, mdfuadurrahmansojib, rafidasharminlubna, tipusultanprince12,  # S-B runs stay on these accounts
+        rashidhasina, figemini, atikahamed55, jahidhashan10, tanvirhossin24231e14]  # added 21-22 Nov: packages rebuilt there, index files byte-identical
 common:  # the S-A main recipe (common + common6 + budget + autoeval of phase2_sa_runs.yaml) on the S-B sites
   - model.class_tokens=117
   - model.decoder_lora_rank=4
@@ -36,7 +37,7 @@ common:  # the S-A main recipe (common + common6 + budget + autoeval of phase2_s
   - federated.score_site_labels=true  # evaluation: a scan is scored on the structures its own dataset labels
 seeds: [0, 1, 2]
 eval_prompts: [auto, oracle]  # 3D boxes left out
-main_eval_volumes: 200  # test scans per run, site-balanced (50 a site; amos has ~60): ~52,000 slices, ~4 h on a T4
+main_eval_volumes: 160  # test scans per run, site-balanced (40 a site): the pilots took 1.05 h for 40, so ~4.2 h
 main_eval_hours: 6.0  # the evaluation starts only with this much session left (it writes nothing if cut short)
 arms:
   SB_local: {mode: local, sets: []}                                       # every site alone (4 x 20,000 steps)
@@ -45,6 +46,26 @@ arms:
   SB_menu: {mode: federated, sets: [federated.aggregate=label_aware]}
   SB_condist: {mode: federated, sets: [federated.distill=0.5]}
   SB_fedclasp: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5]}
+  # ablation added 22 Nov: FedCLASP without the 1/pi_c reweighting (full FedCLASP fell below FedAvg on S-B; MENU and
+  # ConDist alone did not); enters the scheduler released by hand, not held (the pilots it waits for are done)
+  SB_fedclasp_norw: {mode: federated, sets: [federated.aggregate=label_aware, federated.distill=0.5]}
+  # added 22 Nov: personalised federated LoRA on S-B, where per-site models beat every federated method (each site's
+  # own model scores its own scans, as SA_fedsa / SA_iat); released by hand like the ablation
+  SB_fedsa: {mode: federated, sets: ['federated.local=["*.A"]']}
+  SB_iat: {mode: federated, sets: ['federated.local=["vision_encoder.*.B", "mask_decoder.*.A"]', federated.sor=1.0e-4]}
+  # added 27 Nov (revision plan, user: "Yes, build all"): label-overlap control, protocol P2 (sb_p2.yaml: every structure
+  # labelled at one site only, as S-A P2). Scored on each dataset's real labels, the same scans as the arms above, so a
+  # structure hidden from a site in training is scored where its dataset has it (e.g. the 20 organs on TotalSegmentator)
+  SB_fedavg_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
+                                         federated.score_label_sets=configs/label_sets/sb.yaml]}
+  SB_fedclasp_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
+                                           federated.score_label_sets=configs/label_sets/sb.yaml, federated.aggregate=label_aware,
+                                           federated.reweight=true, federated.distill=0.5]}
+  SB_fedclasp_norw_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
+                                                federated.score_label_sets=configs/label_sets/sb.yaml,
+                                                federated.aggregate=label_aware, federated.distill=0.5]}
+  SB_central_p2: {mode: central, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
+                                        federated.score_label_sets=configs/label_sets/sb.yaml]}
 pilots:  # validation scans only, 10,000 steps; the main runs wait for both
   SB_fedavg_pilot: {mode: federated, sets: [train.max_steps=10000]}
   SB_fedclasp_pilot: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,

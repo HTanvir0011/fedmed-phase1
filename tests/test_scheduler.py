@@ -121,10 +121,22 @@ def test_phase2_runs_only_where_todays_code_is(tmp_path, monkeypatch):
     assert set(kn.pick(st, 'A', now=NOW)) == set(pilots[:2]) and not kn.needs_code(st, 'A', NOW)
 
 
+def test_idle_accounts_get_todays_code_for_a_run_between_sessions(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    st = state('A')
+    for x in st['exps'].values():
+        x['status'] = 'done'
+    e = 'SB_fedclasp_s2'  # nothing pending: one Phase 2 run between sessions, its account short of quota
+    st['exps'][e].update(status='active', account='B', kernel='fedmed-s011', kernel_user='B', sessions=1)
+    assert kn.needs_code(st, 'A', NOW)  # A must hold today's code before it can take e over
+    st['accounts']['B']['running'] = dict(kernel='fedmed-s012', exps=[e], pushed=NOW)
+    assert not kn.needs_code(st, 'A', NOW)  # e runs again: nothing waits
+
+
 def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
     main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e and kn.EXPS[e]['data'] is None]
-    assert len(main) == 33 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']
+    assert len(main) == 57 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']  # 19 arms x 3
     assert '--split' not in kn.EXPS[main[0]]['eval_args']  # test scans: the default split
     sets = kn.EXPS[main[0]]['set']  # the final recipe: presence + coarse-mask head with its own class queries
     assert {'model.presence=true', 'model.locate=true', 'model.presence_queries=true', 'train.keep=last',
@@ -151,7 +163,7 @@ def test_sb_runs_only_on_hosts_holding_their_data_and_first_there(tmp_path, monk
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
     hosts, pilots, sb_main = kn._sb['hosts'], list(kn._sb['pilots']), kn._sb_main
     assert all(kn.EXPS[e]['data'] == 'sb' and kn.EXPS[e]['account'] == hosts for e in pilots + sb_main)
-    assert len(sb_main) == 18 and all(kn.EXPS[e]['after'] == pilots and kn.EXPS[e]['hold'] for e in sb_main)
+    assert len(sb_main) == 39 and all(kn.EXPS[e]['after'] == pilots and kn.EXPS[e]['hold'] for e in sb_main)  # 13 arms x 3
     monkeypatch.setattr(kn, 'STATE', tmp_path / 'scheduler.json')
     fresh = kn.load_state()['exps']  # the main runs enter the state held; the S-A main runs (released) do not
     assert fresh[sb_main[0]]['hold'] and not fresh['SA_fedclasp_s0'].get('hold')
@@ -172,6 +184,35 @@ def test_sb_runs_only_on_hosts_holding_their_data_and_first_there(tmp_path, monk
     assert set(kn.pick(st, h, now=NOW)) & set(sb_main)  # pilots done: the main runs (no hold in this state)
     st['exps'][sb_main[0]]['hold'] = True
     assert sb_main[0] not in kn.pick(st, h, now=NOW)
+
+
+
+def test_3d_baselines_run_one_per_gpu_only_where_nnunet_data_is_and_wait_for_release(tmp_path, monkeypatch):
+    monkeypatch.setattr(kn, 'RESULTS', tmp_path)
+    runs = kn._main3d
+    assert len(runs) == 6 and all(kn.EXPS[e]['kind'] == 'nnunet' and kn.EXPS[e]['data'] == 'nnunet' and kn.EXPS[e]['hold']
+                                  and kn.EXPS[e]['trainer'] == 'nnUNetTrainer_FedPartial' for e in runs)  # 2 arms x 3
+    assert '--distill' in kn.EXPS['SA3D_condist_s1']['set'] and kn.EXPS['SA3D_condist_s1']['set'][-2:] == ['--seed', '1']
+    st = state('A')
+    for e, x in st['exps'].items():
+        x['status'] = 'pending' if e in runs else 'done'
+        x['hold'] = e in runs
+    for u in 'AC':
+        st['accounts'][u]['code'] = kn.CODE_VERSION
+    assert kn.pick(st, 'A', now=NOW) == {}  # held until released by hand
+    for e in runs:
+        st['exps'][e]['hold'] = False
+    assert kn.pick(st, 'A', now=NOW) == {runs[0]: 0, runs[1]: 1}  # one run per GPU: FedAvg and ConDistFL, seed 0
+    assert kn.pick(st, 'C', now=NOW) == {}  # C holds no nnU-Net data
+    assert kn.pick(st, 'A', hours=2.5, now=NOW) == {}  # a new run starts only in a session of 3 h or more
+    nb = kn.notebook('fedmed-s099', {e: dict(gpu=g, set=kn.EXPS[e]['set'], state='new') for g, e in enumerate(runs[:2])},
+                     kn.COMMON_SETS)
+    code = '\n'.join(''.join(c['source']) for c in nb['cells'])
+    assert "'trainer': 'nnUNetTrainer_FedPartial'" in code and "'--label-sets'" in code
+    assert "*x['set'], '--prepared', str(PREP)" in code and "x['kind'] == 'nnunet' and not x.get('trainer')" in code
+    monkeypatch.chdir(tmp_path)  # write_job writes kaggle_jobs/ here
+    job = kn.write_job('alice', 'fedmed-s001', {runs[0]: dict(gpu=0, set=kn.EXPS[runs[0]]['set'], state='new')}, [])
+    assert {f'alice/{k}' for k in kn.NNUNET_KERNELS} <= set(json.loads((job / 'kernel-metadata.json').read_text())['kernel_sources'])
 
 
 def test_an_sb_session_attaches_the_host_packages_and_trains_on_the_merge(tmp_path, monkeypatch):

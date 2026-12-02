@@ -1,0 +1,13 @@
+# Scenario S-B, protocol P2: disjoint label sets (no structure annotated at two sites), the label-overlap control on the
+# real federation (S-A P2's counterpart). Each of the 20 structures the external datasets label stays at exactly one of
+# them, by region; TotalSegmentator keeps the other 97. Arms trained on this file are scored on sb.yaml (each dataset's
+# real labels: federated.score_label_sets), so structures hidden from a site in training are scored where its dataset
+# has them. A leading '!' removes the matching classes from the site's set.
+groups: groups.yaml
+sites:
+  totalseg: ['*', '!spleen', '!kidney_left', '!kidney_right', '!gallbladder', '!esophagus', '!liver', '!stomach', '!aorta',
+             '!inferior_vena_cava', '!pancreas', '!adrenal_gland_left', '!adrenal_gland_right', '!duodenum',
+             '!urinary_bladder', '!kidney_cyst_left', '!kidney_cyst_right', '!heart', '!colon', '!prostate', '!small_bowel']
+  kits23: [kidney_left, kidney_right, kidney_cyst_left, kidney_cyst_right]
+  amos: [liver, spleen, pancreas, stomach, gallbladder, aorta, inferior_vena_cava, adrenal_gland_left, adrenal_gland_right]
+  pediatric: [heart, esophagus, duodenum, small_bowel, colon, urinary_bladder, prostate]

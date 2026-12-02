@@ -1,0 +1,11 @@
+# Scenario S-A, protocol P4 (domain-shift control, added 26 Nov 2026): the label structure of scenario S-B (sb.yaml) on
+# S-A's sites, so one dataset (no cross-dataset shift in scanners, populations or annotation protocols) carries S-B's
+# partial labels. J (71% of the training slices, as totalseg's 74% in S-B) annotates all 117 structures, as totalseg;
+# other (19%) the 14 structures of AMOS; unknown (the paediatric group, 10%) the 16 of Pediatric-CT-SEG. KiTS23's
+# kidney-only set has no counterpart: S-A has three sites. tests/test_sanity.py checks these lists against sb.yaml.
+sites:
+  J: ['*']
+  other: [spleen, kidney_left, kidney_right, gallbladder, esophagus, liver, stomach, aorta, inferior_vena_cava, pancreas,
+          adrenal_gland_left, adrenal_gland_right, duodenum, urinary_bladder]
+  unknown: [adrenal_gland_left, adrenal_gland_right, urinary_bladder, duodenum, esophagus, gallbladder, heart, kidney_left,
+            kidney_right, colon, liver, pancreas, prostate, small_bowel, spleen, stomach]

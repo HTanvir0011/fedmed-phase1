@@ -1,20 +1,35 @@
-# FedMed-LoRA on TotalSegmentator v3
+# FedMed-LoRA and FedCLASP: federated SAM for whole-body CT
 
-A reproduction and adaptation of **FedMed-LoRA** (Zhou et al., *Complex & Intelligent Systems*, 2026,
-[doi:10.1007/s40747-026-02548-1](https://doi.org/10.1007/s40747-026-02548-1)): a frozen SAM image encoder with two
-LoRA paths, one on the attention Q/V projections and one on both MLP linears, plus optional factor-wise FedAvg.
-The paper validated the method on FLARE22 and Synapse abdominal CT. Here it runs on
-**TotalSegmentator v3.0.0** (1939 CTs, all **117 structures**). Nothing in this repository is a paper result.
+Phase 1 reproduces **FedMed-LoRA** (Zhou et al., *Complex & Intelligent Systems*, 2026,
+[doi:10.1007/s40747-026-02548-1](https://doi.org/10.1007/s40747-026-02548-1)), a frozen SAM image encoder with LoRA
+on the attention Q/V projections and both MLP linears, on **TotalSegmentator v3.0.0** (1,939 CTs, all **117
+structures**). Phase 2 builds **FedCLASP**, a federated self-prompting SAM for partially labelled CT, and benchmarks it
+against 11 baselines and two federated 3D nnU-Nets in a simulated and a real federation.
 
-## Status (2026-11-03)
+**Start with [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)**: status, rules, data, methods, results and infrastructure.
+
+## Status (2026-12-02)
 
 | Item | State |
 |---|---|
-| Code | Implemented. 11 tests pass on synthetic data (`python -m pytest tests`); GPU smoke test passed on the real SAM ViT-B |
-| SAM weights | `checkpoints/sam-vit-base` = `facebook/sam-vit-base` @ `70c1a07f894e…`, `model.safetensors` sha256 `892c410e…c579` |
-| Data | `Totalsegmentator_dataset_v300.zip` downloading to `data/totalseg_v3/` (MD5-checked against Zenodo), then uploaded as the private Kaggle dataset `shadmanshahriarmahi/totalsegmentator-v3` |
-| Dataset audit (Phase 1) | **Not run yet.** It needs the data: `prepare_data.py` writes `data/prepared/audit.md` |
-| Training / results | **None yet.** No metric in this repo comes from a real run |
+| Experiments | All finished (Phase 1, Phase 2, revision diagnostics and controls, 3D baselines), three seeds each |
+| Paper | Springer Nature package in `paper_springer/` (manuscript, supplement, LaTeX zip, cover letter); author details still to fill |
+| Tests | 94 pytest tests (`python -m pytest tests --basetemp <writable dir>`) |
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `*.py` (root), `fedmed_lora/` | Training, evaluation, data preparation, Kaggle scheduler, nnU-Net, analysis scripts (kept at the root: imports and the Kaggle code bundle use these paths) |
+| `configs/` | Hyperparameters, run matrices, label sets |
+| `tests/` | pytest suite |
+| `results/phase1/<run>/` | Every run's config, training summary, evaluation tables and figures (all phases; weights and NIfTI excluded) |
+| `results/phase2_*/` | Analysis outputs: summary tables, decomposition, error categories, gradients, S-B evaluations |
+| `paper_springer/` | Paper sources, figure and table scripts, notes, submission package |
+| `docs/` | Proposals and summaries (PDF); `docs/archive/` older drafts |
+| `tools/scratchpad_archive/` | Helper scripts used during the runs (Kaggle side kernels, watchers, extra analyses) |
+
+Not in git: `data/`, `checkpoints/`, model weights (`*.pt`), NIfTI volumes and the Kaggle token file.
 
 ## Architecture
 
@@ -53,7 +68,7 @@ adapted projections, and it is checked in the tests.
 | `fetch_ct.py` | Copies the CT volumes from the remote zip into Kaggle kernel outputs |
 | `fetch_sb.py` | Scenario S-B data (KiTS23, Pediatric-CT-SEG) fetched inside Kaggle CPU kernels and kept resampled to 1.5 mm, so a dataset fits a kernel's 20 GB output |
 | `totalseg_predict.py` | TotalSegmentator 2.18 (released nnU-Net) label maps for the test scans, in our class ids |
-| `nnunet_prepare.py` | Our own nnU-Net (ResEnc-M) on our split: plan, preprocess in parts, assemble, train, predict |
+| `nnunet_prepare.py` | Our own nnU-Net (ResEnc-M) on our split: plan, preprocess in parts, assemble, train, predict (test CTs above 20M voxels in overlapping parts, joined) |
 | `phase1_summary.py` | Executed summary notebook over every finished Phase 1 experiment (tables, figures, tests) |
 | `fedmed_lora/` | `data.py` (I/O, preprocessing, prompts), `model.py` (LoRA injection), `metrics.py`, `utils.py` |
 | `configs/default.yaml` | Every hyperparameter, with `[paper]` marking values the article reports |

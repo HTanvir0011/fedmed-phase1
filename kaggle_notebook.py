@@ -66,15 +66,17 @@ EXPS = {}  # name -> title, short label, question, kind (train | totalseg | nnun
 
 
 def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None,
-         phase=1, eval_args=(), eval_hours=None, min_hours=0.0, data=None, hold=False):
+         phase=1, eval_args=(), eval_hours=None, min_hours=0.0, data=None, hold=False, trainer=None):
     """phase 2: runs only on accounts whose code kernel holds the current code (see code_version); eval_args are added
     to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation. min_hours: start it
     only in a session at least this long (a pilot then trains and is evaluated in one session). account: the one
     account, or a list of accounts, that may run it. data='sb': scenario S-B, on the account's S-B dataset packages
-    joined with TotalSegmentator (see fetch_sb.py). hold: enters the scheduler state held, to start once reviewed."""
+    joined with TotalSegmentator (see fetch_sb.py); data='nnunet': only accounts holding nnU-Net's preprocessed data.
+    hold: enters the scheduler state held, to start once reviewed. trainer: a kind='nnunet' run's nnU-Net trainer (sets
+    = its nnunet_prepare.py train options; one GPU, unlike the Phase 1 nnU-Net, which takes both)."""
     EXPS[name] = dict(title=title, short=short, question=question, kind=kind, mode=mode, set=list(sets),
                       eval=evaluate, after=list(after), account=account, phase=phase, eval_args=list(eval_args),
-                      eval_hours=eval_hours, min_hours=min_hours, data=data, hold=hold)
+                      eval_hours=eval_hours, min_hours=min_hours, data=data, hold=hold, trainer=trainer)
 
 
 _add('E0_frozen', 'E0 Frozen SAM ViT-B (no adaptation)', 'E0 frozen', 'How well does SAM do without any adaptation?',
@@ -136,9 +138,16 @@ for _name in _main:
                                   *_arm['sets'], f'train.seed={_seed}'],
          phase=2, eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'],
          after=_plan['main_after'])
+_main3d = [f'{a}_s{s}' for s in _plan.get('seeds', []) for a in _plan.get('arms3d', {})]
+for _name in _main3d:  # 3D federated baselines: nnU-Net under protocol P1, scored like the Phase 1 nnU-Net
+    _arm, _seed = _plan['arms3d'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-A 3D baseline: {_name}', _name.replace('_', ' '),
+         'Federated 3D baseline (nnU-Net, partial labels P1), scenario S-A, test scans', kind='nnunet',
+         sets=[*_arm, '--rounds', str(_plan['rounds3d']), '--local-steps', str(_plan['local_steps3d']), '--seed', _seed],
+         phase=2, data='nnunet', min_hours=3.0, trainer='nnUNetTrainer_FedPartial', hold=True)  # released by hand
 SB_RUNS = Path('configs') / 'phase2_sb_runs.yaml'  # scenario S-B1: real federation of four CT datasets
 _sb = yaml.safe_load(SB_RUNS.read_text(encoding='utf-8')) if SB_RUNS.exists() else {}
-SB_KERNELS = ['fedmed-sb-kits23', 'fedmed-sb-amos', 'fedmed-sb-ped']  # a host's dataset packages (fetch_sb.py outputs)
+SB_KERNELS = ['fedmed-sb-kits23', 'fedmed-sb-amos', 'fedmed-sb-ped-0', 'fedmed-sb-ped-1']  # a host's packages (fetch_sb.py)
 _sb_eval = ['--prompts', *_sb.get('eval_prompts', []), '--save-nifti', '0', '--overlays', '0']
 for _name, _arm in _sb.get('pilots', {}).items():
     _add(_name, f'Phase 2 S-B pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-B, validation scans only',
@@ -159,7 +168,7 @@ PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'Me
             'FT_full_s2', *_plan['pilots'], *_plan.get('pilots2', {}), *_plan.get('pilots3', {}), *_plan.get('pilots4', {}),
             *_plan.get('pilots5', {}), *_plan.get('pilots6', {}),
             *_sb.get('pilots', {}), *_sb_main,  # only the S-B hosts can run these: there they come before S-A's main runs
-            *_main]
+            *_main, *_main3d]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 
@@ -329,7 +338,8 @@ def state_of(e):
     val = [r for r in rows if 'val_dice_pairs' in r]
     preds = [p for p in (RES[e] / 'run' / 'preds').glob('s*.nii.gz') if '.tmp.' not in p.name]
     kind, predicted = EXPS[e]['kind'], len(preds) == len(splits['test'])
-    fold = RES[e] / 'run' / 'nnunet_results' / 'Dataset501_TotalSegV3' / 'nnUNetTrainer_FedMed__nnUNetResEncUNetMPlans__3d_fullres' / 'fold_0'
+    fold = (RES[e] / 'run' / 'nnunet_results' / 'Dataset501_TotalSegV3' /
+            f"{EXPS[e].get('trainer') or 'nnUNetTrainer_FedMed'}__nnUNetResEncUNetMPlans__3d_fullres" / 'fold_0')
     epochs = [l for l in open(RES[e] / 'logs' / 'train.log', errors='replace') if l.startswith('Epoch ')] if (RES[e] / 'logs' / 'train.log').exists() else []
     trained = {'train': (RES[e] / 'run' / 'summary.json').exists(), 'totalseg': predicted,
                'nnunet': (fold / 'checkpoint_final.pth').exists()}[kind]
@@ -374,7 +384,8 @@ for e, x in EXPS.items():
     if x['kind'] == 'totalseg':
         table[e] = 'TotalSegmentator==2.18.0, task total, full resolution'
     if x['kind'] == 'nnunet':
-        table[e] = 'nnunetv2==2.8.1, ResEnc-M preset, 3d_fullres, fold 0 = our train / val split, 1,000 epochs'
+        table[e] = ('nnunetv2==2.8.1, ResEnc-M preset, 3d_fullres, fold 0 = our train / val split, ' +
+                    (f"{x['trainer']}: {' '.join(x['set'])}" if x.get('trainer') else '1,000 epochs'))
 table"""),
     ('md', """## 5. Training and evaluation
 Each GPU works through its experiments in turn: training (resumed if it ran before), then evaluation on every test
@@ -425,13 +436,14 @@ def argv(e, stage):
     nn = ['--work', '/tmp/nnunet', '--results', str(RES[e] / 'run' / 'nnunet_results'), '--deadline', dl]
     if stage == 'train' and x['kind'] == 'nnunet':
         nnunet_ready()
-        return [sys.executable, 'nnunet_prepare.py', 'train', *nn]
+        return [sys.executable, 'nnunet_prepare.py', 'train', *nn, *x['set'], '--prepared', str(PREP)]
     if stage == 'train':
         return [sys.executable, 'train.py', '--mode', x['mode'], '--out', str(RES[e] / 'run'), '--set', *COMMON, *x['set'],
                 *([f'data.root={SB_ROOT}', f'data.prepared={SB_PREP}'] if x.get('sb') else []), f'train.deadline={dl}', *EXTRA]
     if stage == 'predict' and x['kind'] == 'nnunet':
         nnunet_ready()
-        return [sys.executable, 'nnunet_prepare.py', 'predict', *nn, '--out', str(RES[e] / 'run' / 'preds')]
+        return [sys.executable, 'nnunet_prepare.py', 'predict', *nn, '--out', str(RES[e] / 'run' / 'preds'),
+                '--trainer', x.get('trainer') or 'nnUNetTrainer_FedMed']
     if stage == 'predict':
         return [totalseg_python(), 'totalseg_predict.py', '--root', str(ROOT), '--prepared', str(PREP),
                 '--out', str(RES[e] / 'run' / 'preds'), '--deadline', dl]
@@ -492,7 +504,8 @@ while True:
                 continue
             log = RES[e] / 'logs' / f'{stage}.log'
             cmd = argv(e, stage)
-            gpu_list = ','.join(map(str, range(n_gpu))) if x['kind'] == 'nnunet' else str(g % n_gpu)  # nnU-Net: every GPU
+            # the Phase 1 nnU-Net takes every GPU; the federated ones (a trainer named) one each
+            gpu_list = ','.join(map(str, range(n_gpu))) if x['kind'] == 'nnunet' and not x.get('trainer') else str(g % n_gpu)
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu_list, PYTHONUNBUFFERED='1')
             print(f'[{e}] GPU {g % n_gpu}, {stage}: ' + ' '.join(Path(cmd[0]).name if i == 0 else c for i, c in enumerate(cmd)), flush=True)
             running[g] = (e, stage, subprocess.Popen(cmd, cwd=CODE, env=env, stdout=open(log, 'ab'), stderr=subprocess.STDOUT), log)
@@ -697,12 +710,14 @@ def notebook(session, exps, common, hours=12.0):
     payload = {e: dict(gpu=x['gpu'], title=EXPS[e]['title'], short=EXPS[e]['short'], kind=EXPS[e]['kind'],
                        mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'),
                        **({'eval_args': EXPS[e]['eval_args'], 'eval_hours': EXPS[e]['eval_hours']}
-                          if EXPS[e]['phase'] == 2 else {}), **({'sb': True} if EXPS[e]['data'] == 'sb' else {}))
+                          if EXPS[e]['phase'] == 2 else {}), **({'sb': True} if EXPS[e]['data'] == 'sb' else {}),
+                       **({'trainer': EXPS[e]['trainer']} if EXPS[e]['trainer'] else {}))
                for e, x in exps.items()}
     rows = '\n'.join(f"| {EXPS[e]['title']} | {x['gpu']} | {x['state']} | {EXPS[e]['question']} | "
                      + (f"`train.py --mode {EXPS[e]['mode']}" + (f" --set {' '.join(x['set'])}" if x['set'] else '') + '`'
-                        if EXPS[e]['kind'] == 'train' else {'totalseg': 'TotalSegmentator 2.18.0',
-                                                             'nnunet': 'nnU-Net v2.8.1 ResEnc-M, 1,000 epochs'}[EXPS[e]['kind']])
+                        if EXPS[e]['kind'] == 'train' else f"`nnunet_prepare.py train {' '.join(x['set'])}`"
+                        if EXPS[e]['trainer'] else {'totalseg': 'TotalSegmentator 2.18.0',
+                                                    'nnunet': 'nnU-Net v2.8.1 ResEnc-M, 1,000 epochs'}[EXPS[e]['kind']])
                      + ' |' for e, x in exps.items())
     src = [('md', INTRO.format(session=session, rows=rows))] + CELLS
     fill = lambda t: (t.replace('__EXPS__', pprint.pformat(payload, width=110, sort_dicts=False)).replace('__SESSION__', session)
@@ -893,12 +908,16 @@ CODE_VERSION = code_version()
 
 def needs_code(st, user, now=None):
     """Whether this account should get today's code before its next session: Phase 2 work waits (so a free GPU can take
-    it) and its quota is not kept for nnU-Net. Phase 1 runs may continue on it: with the default config the new code
-    computes exactly what the old one did (checked by the tests)."""
+    it) and its quota is not kept for nnU-Net. Waiting work is a pending Phase 2 run or an active one between sessions,
+    which may have to move here (22 Nov: with nothing pending, an evaluation stranded on an account short of quota found
+    no host with today's code). Phase 1 runs may continue on it: with the default config the new code computes exactly
+    what the old one did (checked by the tests)."""
     now = now or time.time()
     acc = st['accounts'].get(user, {})
+    running = {e for a in st['accounts'].values() if a.get('running') for e in a['running']['exps']}
+    waiting = lambda x, e: x['status'] == 'pending' or (x['status'] == 'active' and e not in running)
     return (acc.get('code') != CODE_VERSION and now >= acc.get('nnunet_only_until', 0)
-            and any(EXPS[e]['phase'] == 2 and st['exps'][e]['status'] == 'pending' for e in PRIORITY))
+            and any(EXPS[e]['phase'] == 2 and waiting(st['exps'][e], e) for e in PRIORITY))
 
 
 def update_code(st, user, token, timeout=3600):
@@ -1032,7 +1051,7 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     mine = [e for e in PRIORITY if fits(e) and st['exps'][e]['account'] == user and st['exps'][e]['status'] == 'active']
     ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and may_run(e, user)
     current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
-    has_data = lambda e: EXPS[e]['data'] != 'sb' or sb_ready(st, user, token)  # asked last: only where e may run
+    has_data = lambda e: {'sb': sb_ready, 'nnunet': nn_ready}.get(EXPS[e]['data'], lambda *_: True)(st, user, token)
 
     def stranded(e):
         x = st['exps'][e]

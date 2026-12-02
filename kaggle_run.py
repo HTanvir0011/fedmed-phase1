@@ -25,7 +25,7 @@ USER = os.environ.get('KAGGLE_USER', 'shadmanshahriarmahi')  # the account KAGGL
 PREPARED_DATASET = f'{USER}/fedmed-prepared'  # prepare_data.py output (merged labels, splits, audit)
 CT_KERNELS = [f'fedmed-ct-{k}' for k in range(4)]  # fetch_ct.py outputs: the CTs (Kaggle never finished processing the 37 GB zip as a dataset)
 CODE = ['fedmed_lora', 'configs', 'prepare_data.py', 'train.py', 'evaluate.py', 'predict.py', 'benchmark.py',
-        'fetch_ct.py', 'fetch_sb.py', 'totalseg_predict.py', 'nnunet_prepare.py', 'requirements.txt']
+        'fetch_ct.py', 'fetch_sb.py', 'totalseg_predict.py', 'nnunet_prepare.py', 'phase2_grad.py', 'requirements.txt']
 
 BOOT = r'''import base64, io, os, subprocess, sys, tarfile
 from pathlib import Path
@@ -86,6 +86,7 @@ def main():
     ap.add_argument('--accelerator', default='NvidiaTeslaT4', help='Kaggle machine_shape, e.g. NvidiaTeslaT4 or NvidiaL4')
     ap.add_argument('--after', nargs='*', default=[], help='kernels whose outputs are attached as inputs')
     ap.add_argument('--no-data', action='store_true', help='do not attach the TotalSegmentator dataset')
+    ap.add_argument('--datasets', nargs='*', default=[], help='further datasets (owner/slug) attached as inputs')
     argv = sys.argv[1:]
     cut = argv.index('--') if '--' in argv else len(argv)  # everything after -- is the command, never parsed here
     a, cmd = ap.parse_args(argv[:cut]), argv[cut + 1:]
@@ -103,7 +104,7 @@ def main():
     (job / 'script.py').write_text(f'CODE = {bundle()!r}\nCMD = {shlex.join(cmd)!r}\n' + BOOT, encoding='utf-8')
     meta = dict(id=kid, title=a.name, code_file='script.py', language='python', kernel_type='script', is_private=True,
                 enable_gpu=not a.cpu, enable_tpu=False, enable_internet=True,
-                dataset_sources=[] if a.no_data else [PREPARED_DATASET],
+                dataset_sources=([] if a.no_data else [PREPARED_DATASET]) + a.datasets,
                 kernel_sources=[f'{USER}/{k}' for k in a.after + ([] if a.no_data else CT_KERNELS)], competition_sources=[], model_sources=[],
                 machine_shape='' if a.cpu else a.accelerator)
     (job / 'kernel-metadata.json').write_text(json.dumps(meta, indent=1), encoding='utf-8')

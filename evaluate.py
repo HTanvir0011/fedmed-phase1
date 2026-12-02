@@ -11,6 +11,15 @@ Prompt modes derived from the reference masks:
 Automatic (models with class tokens only; not in the default list):
   auto     self-prompting: every class token alone, then token + the box of its own mask; every slice, largest 3D
            component per structure; the reference is used only for scoring
+Diagnostics of the automatic mode (each replaces one of its two decisions with the reference, all else as auto):
+  auto_P   which structures are on the slice from the reference (P), their boxes from the model's coarse masks
+  auto_B   the structures the presence head finds; those really on the slice get the oracle box (B), the others
+           (false positives) keep their own box
+  auto_PB  both from the reference: the oracle prompts with auto's largest-component step
+           (auto_PB - auto splits into a presence part and a box part; 1 - auto_PB is what the masks lose)
+A 3D model as SAM's localiser (automatic when that model is):
+  pred3d   the oracle mode's prompts, but every box from an automatic 3D model's label map (--box-dir <id>.nii.gz,
+           e.g. a federated nnU-Net's predictions) instead of the reference: what SAM adds to a 3D model's localisation
 --pred-dir scores label maps <subject>.nii.gz from an automatic method instead (class ids as in classes.json), for
 example TotalSegmentator or nnU-Net, with exactly the same metrics.
 Metrics: Dice, IoU, precision, recall, HD95 and NSD at --nsd-tol mm (TotalSegmentator's 3 mm), per 3D volume and per
@@ -62,6 +71,8 @@ def overlay(hu, lab, palette):
 
 
 AUTO = 'auto'  # self-prompting (FedCLASP deployment): no reference is used, every slice is segmented
+DECOMP = ('auto_P', 'auto_B', 'auto_PB')  # diagnostics: the reference stands in for presence (P) and/or boxes (B)
+SELF = (AUTO, *DECOMP)  # modes with automatic mode's per-slice decoding and largest-component step
 
 
 def region_box(fg, margin):
@@ -160,10 +171,11 @@ def largest_components(pred):
 
 
 @torch.no_grad()
-def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
+def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None):
     """Label map per prompt mode: one encoder pass per slice serves every mode; overlapping boxes go to the highest logit.
-    Mode 'auto' needs a model with class tokens and uses no reference: it runs on every slice (see auto_slice)."""
-    if AUTO in modes and getattr(sam, 'class_tokens', None) is None:
+    Mode 'auto' needs a model with class tokens and uses no reference: it runs on every slice (see auto_slice).
+    boxmap: mode 'pred3d''s source of boxes, a 3D model's label map on lab's grid."""
+    if any(m in SELF for m in modes) and getattr(sam, 'class_tokens', None) is None:
         raise SystemExit("prompt mode 'auto' needs a model trained with class tokens (model.class_tokens)")
     boxes3d = {c + 1: (s[0].start, s[0].stop - 1, (s[2].start, s[1].start, s[2].stop - 1, s[1].stop - 1))
                for c, s in enumerate(ndimage.find_objects(lab)) if s is not None}
@@ -173,14 +185,21 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
     if auto3d and not hasattr(getattr(sam, 'presence_head', None), 'pix'):
         raise SystemExit('prompt.auto_3d needs the coarse-mask head (a model trained with model.locate)')
     smooth = AUTO in modes and getattr(sam, 'presence', False) and (p.get('presence_smooth_mm', 0) > 0 or auto3d)
+    if smooth and any(m in DECOMP for m in modes):
+        raise SystemExit('the auto_P / auto_B / auto_PB diagnostics decompose per-slice automatic mode only')
     probs, embs = (np.zeros((len(lab), sam.class_tokens.shape[0] - 1), np.float32), {}) if smooth else (None, None)
     grids = np.zeros((len(lab), sam.class_tokens.shape[0] - 1, 64, 64), np.float16) if auto3d else None
     for z in range(len(lab)):
         hw = data.resized_hw(*lab[z].shape, sp[1:])
         # one generator per (subject, slice, mode): a mode's boxes do not depend on which other modes are run
-        prompts = {m: slice_prompts(m, lab[z], boxes3d, z, hw, p, np.random.default_rng([j, z, zlib.crc32(m.encode())]))
-                   for m in modes if m != AUTO}
-        if AUTO not in modes and not any(ids_ for ids_, _ in prompts.values()):
+        prompts = {m: slice_prompts('oracle' if m == 'pred3d' else m, boxmap[z] if m == 'pred3d' else lab[z], boxes3d, z,
+                                    hw, p, np.random.default_rng([j, z, zlib.crc32(m.encode())]))
+                   for m in modes if m not in SELF}
+        # the diagnostics' reference prompts: exactly the oracle mode's boxes (same generator)
+        ref = (slice_prompts('oracle', lab[z], boxes3d, z, hw, p, np.random.default_rng([j, z, zlib.crc32(b'oracle')]))
+               if any(m in DECOMP for m in modes) else ([], None))
+        if (not any(m in (AUTO, 'auto_B') for m in modes) and not any(ids_ for ids_, _ in prompts.values())
+                and not ref[0]):
             continue
         image = data.sam_image(ct[z], d['windows'], hw, d.get('pixel_norm', 'imagenet')).to(dev)
         with amp():
@@ -196,6 +215,8 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
                 if cls:
                     best, arg = logits.max(0)
                     preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
+            if any(m in DECOMP for m in modes):
+                diagnose(sam, emb, hw, lab[z].shape, dev, ref, modes, preds, z, thr, floor)
             for m, (cls, boxes) in prompts.items():
                 if not cls:
                     continue
@@ -225,9 +246,39 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp):
             if cls:
                 best, arg = logits.max(0)
                 preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
-    if AUTO in modes:
-        preds[AUTO] = largest_components(preds[AUTO])
+    for m in modes:
+        if m in SELF:
+            preds[m] = largest_components(preds[m])
     return preds
+
+
+def diagnose(sam, emb, hw, shape, dev, ref, modes, preds, z, thr, floor):
+    """One slice of the auto_P / auto_B / auto_PB diagnostics (module docstring). ref: the oracle prompts (class ids,
+    boxes) of the slice. Overlaps go to the highest logit, as in every mode."""
+    ref_ids, ref_boxes = ref
+    box_of = {c: ref_boxes[k] for k, c in enumerate(ref_ids)}
+
+    def put(m, ids, logits):
+        if ids:
+            best, arg = logits.max(0)
+            preds[m][z] = np.where((best > 0).cpu().numpy(), np.asarray(ids)[arg.cpu().numpy()], 0)
+
+    def decode(ids):  # token + oracle box for structures on the slice
+        b, c = torch.stack([box_of[i] for i in ids]).to(dev), torch.as_tensor(ids, device=dev)
+        return torch.cat([M.to_original(M.decode(sam, emb, bb, cc), hw, shape) for bb, cc in zip(b.split(16), c.split(16))])
+
+    if 'auto_P' in modes and ref_ids:
+        put('auto_P', *auto_slice(sam, emb, hw, shape, dev, floor=floor, classes=torch.as_tensor(ref_ids, device=dev)))
+    if 'auto_PB' in modes and ref_ids:
+        put('auto_PB', list(ref_ids), decode(list(ref_ids)))
+    if 'auto_B' in modes:
+        found = (M.presence(sam, emb).float().sigmoid() > thr).nonzero().flatten() + 1  # the presence head's classes
+        hit = [int(c) for c in found if int(c) in box_of]
+        miss = torch.as_tensor([int(c) for c in found if int(c) not in box_of], device=dev, dtype=torch.long)
+        fp_ids, fp_logits = auto_slice(sam, emb, hw, shape, dev, floor=floor, classes=miss) if len(miss) else ([], None)
+        parts = ([decode(hit)] if hit else []) + ([fp_logits] if fp_ids else [])
+        if parts:
+            put('auto_B', hit + list(fp_ids), torch.cat(parts))
 
 
 def crop(shape, *boxes):
@@ -276,8 +327,11 @@ def main():
     ap.add_argument('--prompts', nargs='+', default=PROMPTS)
     ap.add_argument('--pred-dir', help='label maps <subject>.nii.gz from an automatic method, scored instead of SAM')
     ap.add_argument('--pred-name', default='auto', help='mode name for the --pred-dir results')
+    ap.add_argument('--box-dir', help="prompt mode pred3d: a 3D model's label maps <subject>.nii.gz, the source of its boxes")
     ap.add_argument('--nsd-tol', type=float, default=3.0, help='NSD tolerance in mm (TotalSegmentator uses 3 mm)')
     ap.add_argument('--max-volumes', type=int, default=0, help='0 = whole split; otherwise a fixed site-balanced subset')
+    ap.add_argument('--skip-volumes', type=int, default=0, help='leave out the first N scans of that site-balanced order '
+                    '(the scans --max-volumes N scored), e.g. to score the rest of a split later')
     ap.add_argument('--save-nifti', type=int, default=2, help='save predicted label maps for the first N subjects')
     ap.add_argument('--overlays', type=int, default=3, help='save PNG overlays for the first N subjects')
     ap.add_argument('--workers', type=int, default=2, help='processes computing metrics while the GPU predicts')
@@ -289,6 +343,8 @@ def main():
     a = ap.parse_args()
     if not a.run and not (a.pred_dir and a.out):
         ap.error('give --run, or --pred-dir with --out')
+    if 'pred3d' in a.prompts and not a.pred_dir and not a.box_dir:
+        ap.error('prompt mode pred3d needs --box-dir')
     run = Path(a.run) if a.run else None
     base = (json.loads((run / 'config.json').read_text(encoding='utf-8')) if run
             else load_config([Path(__file__).parent / 'configs' / 'default.yaml']))
@@ -311,9 +367,12 @@ def main():
                                                           cfg['train']['seed'])[0]
     per_site = sites is not None and (not sites['aggregate'] or sites.get('personal'))  # one model per site
     scored = None  # federated.score_site_labels (S-B): a scan's reference holds only its own dataset's structures, so the
-    if f.get('score_site_labels') and f.get('label_sets'):  # others, predicted there, have no reference to be scored on
+    # others, predicted there, have no reference to be scored on. federated.score_label_sets: each dataset's real labels
+    # when the run trained on fewer (S-B P2), so structures hidden from a site in training are scored where they exist
+    spec = f.get('score_label_sets') or f.get('label_sets')
+    if f.get('score_site_labels') and spec:
         scored = {s: np.array(sorted(v)) for s, v in resolve_label_sets(
-            f['label_sets'], sorted(set(site_of.values())), [n for n, _ in sorted(classes.items(), key=lambda kv: kv[1])]).items()}
+            spec, sorted(set(site_of.values())), [n for n, _ in sorted(classes.items(), key=lambda kv: kv[1])]).items()}
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     sam, amp = None, None
     if not a.pred_dir:
@@ -326,11 +385,12 @@ def main():
 
     ids, items = data.split_items(d['root'], d['prepared'], a.split)
     order = np.random.default_rng(0).permutation(len(ids))  # same subset for every model
-    if a.max_volumes:  # round-robin over sites so every site is equally represented
+    if a.max_volumes or a.skip_volumes:  # round-robin over sites so every site is equally represented
         by_site = {}
         for j in order:
             by_site.setdefault(site_of.get(ids[j], '?'), []).append(j)
-        order = [j for row in itertools.zip_longest(*by_site.values()) for j in row if j is not None][:a.max_volumes]
+        order = [j for row in itertools.zip_longest(*by_site.values()) for j in row if j is not None]
+        order = order[a.skip_volumes:][:a.max_volumes or None]
     vol_rows, pairs = [], {m: {} for m in modes}
     t0, pending = time.time(), []
     pool = ProcessPoolExecutor(a.workers, mp_context=multiprocessing.get_context('spawn')) if a.workers else None
@@ -365,7 +425,9 @@ def main():
                     print(f'skipping {sid}: no model for site {site!r}', flush=True)
                     continue
                 M.load_trainable(sam, torch.load(run / 'sites' / sites['files'][site], map_location='cpu'))
-            preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp)
+            boxmap = data.read_lps(Path(a.box_dir) / f'{sid}.nii.gz')[0] if 'pred3d' in modes else None
+            assert boxmap is None or boxmap.shape == lab.shape, f'{sid}: box map {boxmap.shape} vs reference {lab.shape}'
+            preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap)
         if scored is not None and site in scored:
             preds = {m: np.where(np.isin(v, scored[site]), v, 0).astype(v.dtype) for m, v in preds.items()}
         args = (sid, site, lab, preds, sp, names, a.nsd_tol)
