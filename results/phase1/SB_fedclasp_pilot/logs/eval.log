@@ -1,0 +1,45 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  78%|███████▊  | 246/314 [00:00<00:00, 2456.42it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2543.15it/s]
+1/40 s1194: 147 slices, 37s
+2/40 kits23_case_00243: 307 slices, 142s
+3/40 amos_0073: 304 slices, 238s
+4/40 pediatric_Pediatric-CT-SEG-5AFEEC27: 234 slices, 300s
+5/40 s1799: 364 slices, 425s
+6/40 kits23_case_00194: 450 slices, 567s
+7/40 amos_0273: 326 slices, 669s
+8/40 pediatric_Pediatric-CT-SEG-0C74FB06: 250 slices, 734s
+9/40 s1330: 231 slices, 816s
+10/40 kits23_case_00107: 280 slices, 911s
+11/40 amos_0259: 260 slices, 994s
+12/40 pediatric_Pediatric-CT-SEG-3B10B8AB: 407 slices, 1121s
+13/40 s0862: 183 slices, 1179s
+14/40 kits23_case_00515: 217 slices, 1244s
+15/40 amos_0350: 316 slices, 1335s
+16/40 pediatric_Pediatric-CT-SEG-A783807D: 443 slices, 1478s
+17/40 s0417: 86 slices, 1498s
+18/40 kits23_case_00587: 160 slices, 1550s
+19/40 amos_0208: 275 slices, 1640s
+20/40 pediatric_Pediatric-CT-SEG-D428FA7F: 220 slices, 1699s
+21/40 s1947: 467 slices, 1838s
+22/40 kits23_case_00449: 417 slices, 1958s
+23/40 amos_0244: 407 slices, 2092s
+24/40 pediatric_Pediatric-CT-SEG-D83E98D5: 206 slices, 2147s
+25/40 s0109: 303 slices, 2250s
+26/40 kits23_case_00166: 206 slices, 2311s
+27/40 amos_0276: 256 slices, 2385s
+28/40 pediatric_Pediatric-CT-SEG-F8B985D0: 256 slices, 2456s
+29/40 s1789: 593 slices, 2669s
+30/40 kits23_case_00512: 144 slices, 2717s
+31/40 amos_0036: 414 slices, 2865s
+32/40 pediatric_Pediatric-CT-SEG-B5DBD686: 418 slices, 2991s
+33/40 s1919: 1148 slices, 3330s
+34/40 kits23_case_00129: 160 slices, 3379s
+35/40 amos_0274: 388 slices, 3503s
+36/40 pediatric_Pediatric-CT-SEG-D85B40C5: 218 slices, 3560s
+37/40 s1753: 116 slices, 3584s
+38/40 kits23_case_00111: 310 slices, 3676s
+39/40 amos_0094: 304 slices, 3769s
+40/40 pediatric_Pediatric-CT-SEG-A5DBC434: 254 slices, 3836s
+/kaggle/working/code/evaluate.py:418: RuntimeWarning: Mean of empty slice
+  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
+auto {'volumes': 40, 'dice_volume_macro': 0.0666555591049279, 'nsd_volume_macro': 0.06742582003040963, 'hd95_volume_macro_mm': 135.2683785671924, 'dice_subject_mean': 0.1847325980917473, 'dice_subject_std': 0.11221273554193284, 'dice_subject_ci95': (0.15504544702133738, 0.21912909101707265), 'nsd_subject_mean': 0.1887190041066308, 'missed_volumes': 430, 'false_positive_volumes': 54, 'dice_pairs': 0.10438726916917763, 'nsd_pairs': 0.09787145608248507, 'hd95_pairs_mm': 42.59530904762986}
+oracle {'volumes': 40, 'dice_volume_macro': 0.7871851001979296, 'nsd_volume_macro': 0.8686767259663088, 'hd95_volume_macro_mm': 5.970708852944949, 'dice_subject_mean': 0.824131852675207, 'dice_subject_std': 0.06373246944270897, 'dice_subject_ci95': (0.8054834584292394, 0.8440871995257413), 'nsd_subject_mean': 0.8808367693695679, 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.8071578857151535, 'nsd_pairs': 0.8440052661446781, 'hd95_pairs_mm': 7.164883720848808}

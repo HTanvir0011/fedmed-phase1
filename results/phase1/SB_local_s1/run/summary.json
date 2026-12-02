@@ -1,0 +1,46 @@
+{
+ "steps": 80000,
+ "best_val": 0.876644293889995,
+ "hours": 11.806,
+ "resumes": 1,
+ "trainable_params": 2233345,
+ "per_site": {
+  "amos": {
+   "site": "amos",
+   "steps": 20000,
+   "best_val": 0.8794644665984354,
+   "hours": 2.79,
+   "resumes": 0,
+   "trainable_params": 2233345
+  },
+  "kits23": {
+   "site": "kits23",
+   "steps": 20000,
+   "best_val": 0.9143984517696953,
+   "hours": 2.739,
+   "resumes": 0,
+   "trainable_params": 2233345
+  },
+  "pediatric": {
+   "site": "pediatric",
+   "steps": 20000,
+   "best_val": 0.8650845031541093,
+   "hours": 2.755,
+   "resumes": 0,
+   "trainable_params": 2233345
+  },
+  "totalseg": {
+   "site": "totalseg",
+   "steps": 20000,
+   "best_val": 0.8476297540377399,
+   "hours": 3.522,
+   "resumes": 1,
+   "trainable_params": 2233345
+  }
+ },
+ "select_metric": "dice_pairs",
+ "peak_gpu_gb": 4.61,
+ "lora": "dual",
+ "rank": 8,
+ "mode": "local"
+}

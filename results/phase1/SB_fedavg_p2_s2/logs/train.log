@@ -1,0 +1,20 @@
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 9, 'kits23': 4, 'pediatric': 7, 'totalseg': 97}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  70%|███████   | 220/314 [00:00<00:00, 2177.28it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2524.78it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.8016, macro 0.7827 (best 0.8016, no gain 0/5)
+step 4000: val dice pairs 0.8071, macro 0.7864 (best 0.8071, no gain 0/5)
+step 6000: val dice pairs 0.8071, macro 0.7859 (best 0.8071, no gain 0/5)
+step 8000: val dice pairs 0.8148, macro 0.7912 (best 0.8148, no gain 0/5)
+step 10000: val dice pairs 0.8183, macro 0.7919 (best 0.8183, no gain 0/5)
+step 12000: val dice pairs 0.8216, macro 0.7933 (best 0.8216, no gain 0/5)
+step 14000: val dice pairs 0.8239, macro 0.7962 (best 0.8239, no gain 0/5)
+step 16000: val dice pairs 0.8236, macro 0.7938 (best 0.8239, no gain 0/5)
+step 18000: val dice pairs 0.8255, macro 0.7976 (best 0.8255, no gain 0/5)
+step 20000: val dice pairs 0.8284, macro 0.8020 (best 0.8284, no gain 0/5)
+{'steps': 20000, 'best_val': 0.8283515631355869, 'hours': 3.428, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.65, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}
