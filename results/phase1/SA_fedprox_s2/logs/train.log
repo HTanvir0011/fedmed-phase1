@@ -1,0 +1,20 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  73%|███████▎  | 228/314 [00:00<00:00, 2279.46it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2401.45it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2100: val dice pairs 0.8113, macro 0.7914 (best 0.8113, no gain 0/5)
+step 4200: val dice pairs 0.8213, macro 0.7986 (best 0.8213, no gain 0/5)
+step 6000: val dice pairs 0.8312, macro 0.8066 (best 0.8312, no gain 0/5)
+step 8100: val dice pairs 0.8327, macro 0.8093 (best 0.8327, no gain 0/5)
+step 10200: val dice pairs 0.8389, macro 0.8132 (best 0.8389, no gain 0/5)
+step 12000: val dice pairs 0.8396, macro 0.8148 (best 0.8396, no gain 0/5)
+step 14100: val dice pairs 0.8388, macro 0.8071 (best 0.8396, no gain 0/5)
+step 16200: val dice pairs 0.8433, macro 0.8170 (best 0.8433, no gain 0/5)
+step 18000: val dice pairs 0.8439, macro 0.8139 (best 0.8439, no gain 0/5)
+step 20100: val dice pairs 0.8469, macro 0.8185 (best 0.8469, no gain 0/5)
+{'steps': 20100, 'best_val': 0.846937012719161, 'hours': 3.534, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.62, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

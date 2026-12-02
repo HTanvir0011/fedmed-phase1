@@ -1,13 +1,14 @@
 {
  "experiment": "SA_fedclasp_s1",
- "steps": 5150,
- "best validation Dice": 0.8206,
- "trained": false,
+ "steps": 20100,
+ "best validation Dice": 0.8474,
+ "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
+  "fedmed-s008",
   "fedmed-s008"
  ],
  "error": null

@@ -1,0 +1,4 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA_condist_s0,auto,109,0.2758,0.2945,0.3088 ± 0.1009,0.2893–0.3280,0.3586,0.3578,60.35,1019,559,2233345,4.423,20100
+SA_condist_s0,oracle,109,0.8348,0.9157,0.8356 ± 0.0443,0.8271–0.8432,0.8432,0.8893,4.57,2,0,2233345,4.423,20100
+SA_condist_s0,box3d,109,0.5761,0.644,0.5914 ± 0.0679,0.5792–0.6048,0.5054,0.5388,22.47,0,0,2233345,4.423,20100

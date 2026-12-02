@@ -1,7 +1,7 @@
 {
  "data": {
   "root": "/tmp/ct_root",
-  "prepared": "/kaggle/input/datasets/rafidasharminlubna/fedmed-prepared",
+  "prepared": "/kaggle/input/datasets/tanvirhossin24231e14/fedmed-prepared",
   "windows": [
    [
     -160,
@@ -68,7 +68,7 @@
   "min_delta": 0.001,
   "head_lr_mult": 3,
   "keep": "last",
-  "deadline": 1794862203
+  "deadline": 1795281194
  },
  "federated": {
   "client_key": "institute",

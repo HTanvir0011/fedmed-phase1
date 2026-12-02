@@ -4,12 +4,13 @@
  "best validation Dice": 0.8786,
  "trained": true,
  "predicted": false,
- "evaluated": false,
+ "evaluated": true,
  "predictions": "",
- "done": false,
+ "done": true,
  "sessions": [
   "fedmed-s009",
-  "fedmed-s004"
+  "fedmed-s004",
+  "fedmed-s006"
  ],
  "error": null
 }

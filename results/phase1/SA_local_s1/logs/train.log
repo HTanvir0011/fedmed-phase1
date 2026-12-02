@@ -52,3 +52,19 @@ step 6000: val dice pairs 0.7658, macro 0.7412 (best 0.7670, no gain 0/5)
 step 8000: val dice pairs 0.7676, macro 0.7438 (best 0.7676, no gain 0/5)
 step 10000: val dice pairs 0.7748, macro 0.7507 (best 0.7748, no gain 0/5)
 paused at the deadline; run train.py again with --out /kaggle/working/results/SA_local_s1/run to continue
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  72%|███████▏  | 226/314 [00:00<00:00, 2258.03it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2258.29it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+site unknown: 247 training scans, 27 validation scans
+resumed from /kaggle/working/results/SA_local_s1/run/sites_runs/unknown/state.pt at step 11124 (best 0.7748, resume 1)
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 12000: val dice pairs 0.7768, macro 0.7486 (best 0.7768, no gain 0/5)
+step 14000: val dice pairs 0.7780, macro 0.7483 (best 0.7780, no gain 0/5)
+step 16000: val dice pairs 0.7771, macro 0.7481 (best 0.7780, no gain 0/5)
+step 18000: val dice pairs 0.7822, macro 0.7554 (best 0.7822, no gain 0/5)
+step 20000: val dice pairs 0.7858, macro 0.7491 (best 0.7858, no gain 0/5)
+{'steps': 60000, 'best_val': 0.8444843147915746, 'hours': 8.891, 'resumes': 1, 'trainable_params': 2233345, 'per_site': {'J': {'site': 'J', 'steps': 20000, 'best_val': 0.8776058646123234, 'hours': 3.295, 'resumes': 0, 'trainable_params': 2233345}, 'other': {'site': 'other', 'steps': 20000, 'best_val': 0.8700421765845802, 'hours': 2.837, 'resumes': 1, 'trainable_params': 2233345}, 'unknown': {'site': 'unknown', 'steps': 20000, 'best_val': 0.7858049031778204, 'hours': 2.759, 'resumes': 1, 'trainable_params': 2233345}}, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.48, 'lora': 'dual', 'rank': 8, 'mode': 'local'}
