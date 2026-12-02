@@ -1,0 +1,263 @@
+%% Supplementary Information, Springer Nature sn-jnl template (single-column layout).
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{textcomp}
+\newcommand{\twoline}[1]{\begin{tabular}[c]{@{}c@{}}#1\end{tabular}}
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.9}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\raggedbottom
+
+\begin{document}
+
+\title[Supplementary Information]{Supplementary Information: Federated adaptation of the Segment Anything Model for whole-body CT: prompted segmentation transfers, automatic localisation does not}
+
+\author*[1]{\fnm{[TODO: First]} \sur{[TODO: Author]}}\email{[TODO: institutional e-mail]}
+\affil*[1]{\orgdiv{[TODO: Department]}, \orgname{[TODO: University]}, \orgaddress{\city{[TODO: City]}, \country{[TODO: Country]}}}
+
+\maketitle
+
+\noindent This supplement gives the implementation details and training cost of every 2D method (Table~S1), the preliminary prompted-segmentation study that fixed the LoRA placement (Table~S2), all pairwise comparisons on S-A (Table~S3), the compute-matched and label-structure controls (Table~S4), the error decomposition and error categories by anatomical group (Table~S5), the per-dataset differences and the reliability of the distillation teacher in S-B (Table~S6) and the gradient-alignment summary (Table~S7). Definitions and statistics are those of the main paper: Dice per patient over the structures present in the reference, seeds averaged per patient for paired tests, 95\% percentile bootstrap confidence intervals (1,000 resamples) and Wilcoxon signed-rank tests with Holm correction within each family.
+
+
+\section*{S1 Implementation details}
+
+\begin{table}[!ht]
+\caption{Implementation details shared by all 2D methods (top) and training cost per method on S-A (bottom; hours of training per run, mean $\pm$ SD over three seeds, measured on one NVIDIA T4 and including periodic validation)}\label{tab:s1}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.78\textwidth}@{}}
+\toprule
+Item & Setting\\
+\midrule
+Backbone & SAM ViT-B (\texttt{facebook/sam-vit-base}), all base weights frozen\\
+Encoder LoRA & rank 8, $\alpha=8$; Q and V of the fused QKV projection and both MLP layers, 12 blocks\\
+Decoder LoRA & rank 4, $\alpha=4$; Q and V of the 7 attention modules\\
+Class tokens & 117 $\times$ 256, $\mathcal{N}(0,0.02^2)$; appended to the box-corner tokens\\
+Head & class queries (stop-gradient tokens + offsets); 1 cross-attention layer, 8 heads; presence MLP; mask MLP $\times$ pixel features ($3\times3$ and $1\times1$ conv), $64\times64$ map\\
+Input & 3 CT windows; longer side resized to 1,024 px; ImageNet normalisation; zero padding\\
+Augmentation & rotation $\pm10^\circ$, scale 0.9--1.1; no flips\\
+Prompts & $\leq$16 per slice; tight 0.4 / shifted 0.2 / 3D-extent 0.2 / token only 0.2\\
+Losses & BCE + soft Dice (masks); BCE (presence); $10\times$BCE + Dice (coarse map)\\
+Optimiser & AdamW, lr $10^{-4}$ (head $3\times10^{-4}$), weight decay 0.01, clip 1.0, fp16 autocast, constant lr\\
+Federation & 100 local steps per site per round, fresh optimiser per round, weights by labelled slices; 67 rounds (S-A) or 50 rounds (S-B)\\
+Distillation & teacher = round's global model, from round 2; weight 0.5; teacher presence $>0.9$; $\leq$4 token-only mask targets\\
+Inference & presence $>0.3$; coarse peak $\geq0.05$; region $\geq$10 px; box +10\%; largest 3D component per structure\\
+Parameters & 2,233,345 trainable of 95,969,073 (FFA-LoRA 1,702,913)\\
+\botrule
+\end{tabular}
+\par\medskip
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccc@{}}
+\toprule
+Method & Steps & Trainable parameters & Training hours\\
+\midrule
+Centralised & 20,000 & 2,233,345 & 3.73 $\pm$ 0.36 \\
+Local (per site) & 20,000 & 2,233,345 & 9.36 $\pm$ 0.69\footnotemark[1] \\
+FedAvg & 20,100 & 2,233,345 & 3.52 $\pm$ 0.20 \\
+FedAvg, compute-matched & 26,100 & 2,233,345 & 4.18 $\pm$ 0.14 \\
+FedProx & 20,100 & 2,233,345 & 3.51 $\pm$ 0.02 \\
+Naive & 20,100 & 2,233,345 & 3.55 $\pm$ 0.28 \\
+MENU-style & 20,100 & 2,233,345 & 3.26 $\pm$ 0.06 \\
+ConDist-style & 20,100 & 2,233,345 & 4.70 $\pm$ 0.24 \\
+FedSA-LoRA & 20,100 & 2,233,345 & 3.37 $\pm$ 0.12 \\
+FFA-LoRA & 20,100 & 1,702,913 & 3.29 $\pm$ 0.20 \\
+IAT & 20,100 & 2,233,345 & 3.54 $\pm$ 0.02 \\
+FedCLASP w/o reweighting & 20,100 & 2,233,345 & 4.50 $\pm$ 0.25 \\
+FedCLASP & 20,100 & 2,233,345 & 4.59 $\pm$ 0.16 \\
+\botrule
+\end{tabular*}
+\footnotetext[1]{Sum over the three site models.}
+\end{table}
+
+All 2D methods share the settings in Table~\ref{tab:s1}. A federated round consists of 100 steps at each site, one axial slice per step, so that one round in S-A has 300 steps and training stopped at the first round boundary after 20,000 steps. FedCLASP and the ConDist-style arm run the teacher's image encoder once more per step, which explains their longer training. The federated 3D models (nnU-Net v2.8.1, ResEnc-M, 3D full resolution, patch $112\times112\times128$) trained for 500 rounds of 80 iterations per site and took 33.4--34.5 hours (FedAvg-3D) and 47.2--48.8 hours (ConDistFL-3D) per run on one T4.
+
+\section*{S2 Preliminary prompted study}
+
+\begin{table}[!ht]
+\caption{Preliminary study on S-A with full labels and box prompts (Dice per patient on the 109 test scans, mean $\pm$ SD over three seeds). Oracle: tight box on every slice; shifted: box corners moved by up to 20 pixels; 3D box: one box per structure. The dual placement (third row) was used in all federated experiments}\label{tab:s2}
+\footnotesize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}>{\raggedright\arraybackslash}p{0.36\textwidth}cccc@{}}
+\toprule
+Model & Trainable & Oracle & Shifted & 3D box\\
+\midrule
+SAM ViT-B, frozen & 0 & 0.732 & 0.695 & 0.426 \\
+MedSAM, frozen & 0 & 0.699 & 0.602 & 0.389 \\
+LoRA, attention Q, V & 294,912 & 0.879 & 0.694 & 0.553 \\
+LoRA, MLP & 737,280 & 0.889 & 0.712 & 0.576 \\
+\textbf{LoRA, attention + MLP} & 1,032,192 & 0.891 & 0.716 & 0.589 \\
+\quad rank 4 & 516,096 & 0.888 & 0.706 & 0.571 \\
+\quad rank 16 & 2,064,384 & 0.894 & 0.716 & 0.585 \\
+Full fine-tuning & 93,729,252 & 0.902 & 0.728 & 0.597 \\
+\quad FedAvg, 3 sites & 1,032,192 & 0.885 & 0.699 & 0.567 \\
+\quad Local, per site & 1,032,192 & 0.891 & 0.713 & 0.579 \\
+\midrule
+nnU-Net, central (automatic) & -- & \multicolumn{3}{c}{0.865} \\
+TotalSegmentator (automatic)\footnotemark[1] & -- & \multicolumn{3}{c}{0.885} \\
+\botrule
+\end{tabular*}
+\footnotetext[1]{Public TotalSegmentator model; it was trained on data that include part of this test set, so it is not a fair comparison and is listed for orientation only.}
+\end{table}
+
+Table~\ref{tab:s2} motivated the LoRA placement. Placing LoRA in both the attention and the MLP layers came within 0.011 Dice of full fine-tuning with 1.1\% of its trainable parameters, and FedAvg with full labels lost only 0.006 relative to local training. SDs over seeds were at most 0.016 (not shown).
+
+\section*{S3 Pairwise comparisons on S-A}
+
+\begin{table}[!ht]
+\caption{FedCLASP against every other 2D method on S-A in automatic mode (109 patients). Holm correction over the eleven comparisons}\label{tab:s3}
+\footnotesize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccc@{}}
+\toprule
+Comparison & Other Dice & Difference [95\% CI] & $p$ (Holm)\\
+\midrule
+$-$ FedAvg & 0.271 & +0.034 [+0.028, +0.040] & $<$0.0001 \\
+$-$ Local & 0.276 & +0.029 [+0.006, +0.054] & 0.0478 \\
+$-$ Centralised & 0.418 & $-$0.113 [$-$0.121, $-$0.105] & $<$0.0001 \\
+$-$ FedProx & 0.235 & +0.070 [+0.061, +0.078] & $<$0.0001 \\
+$-$ Naive & 0.161 & +0.144 [+0.135, +0.153] & $<$0.0001 \\
+$-$ MENU-style & 0.296 & +0.009 [+0.005, +0.013] & $<$0.0001 \\
+$-$ ConDist-style & 0.294 & +0.010 [+0.006, +0.015] & $<$0.0001 \\
+$-$ FedSA-LoRA & 0.180 & +0.125 [+0.110, +0.143] & $<$0.0001 \\
+$-$ FFA-LoRA & 0.210 & +0.095 [+0.088, +0.103] & $<$0.0001 \\
+$-$ IAT & 0.195 & +0.110 [+0.097, +0.125] & $<$0.0001 \\
+$-$ w/o reweighting & 0.298 & +0.007 [+0.002, +0.011] & 0.0025 \\
+\botrule
+\end{tabular*}
+\end{table}
+
+\section*{S4 Controls}
+
+\begin{table}[!ht]
+\caption{Controls in automatic mode. Compute: FedAvg trained for 26,100 steps to match FedCLASP's training time. P4: the S-B label structure on the S-A sites. P2: every structure annotated at exactly one site, in S-A and in S-B. Each block is its own Holm family; positive differences favour the first-named method}\label{tab:s4}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llccc@{}}
+\toprule
+Control & Comparison & $n$ & Difference [95\% CI] & $p$ (Holm)\\
+\midrule
+Compute, all & FedAvg-cm $-$ FedCLASP & 109 & +0.018 [+0.013, +0.023] & $<$0.0001 \\
+ & FedAvg-cm $-$ FedAvg & 109 & +0.052 [+0.044, +0.059] & $<$0.0001 \\
+Compute, annotated & FedAvg-cm $-$ FedCLASP & 103 & +0.015 [+0.009, +0.021] & $<$0.0001 \\
+Compute, elsewhere & FedAvg-cm $-$ FedCLASP & 96 & +0.009 [$-$0.001, +0.018] & 0.0197 \\
+\midrule
+P4, all & FedCLASP $-$ FedAvg & 109 & $-$0.003 [$-$0.007, +0.001] & 0.1016 \\
+ & FedCLASP-nrw $-$ FedAvg & 109 & +0.017 [+0.010, +0.023] & $<$0.0001 \\
+P4, elsewhere & FedCLASP $-$ FedAvg & 54 & $-$0.003 [$-$0.010, +0.003] & 0.3035 \\
+ & FedCLASP-nrw $-$ FedAvg & 54 & +0.011 [+0.003, +0.020] & 0.0071 \\
+\midrule
+S-A P2, all & FedCLASP $-$ FedAvg & 109 & +0.052 [+0.047, +0.057] & $<$0.0001 \\
+S-A P2, elsewhere & FedCLASP $-$ FedAvg & 102 & +0.079 [+0.067, +0.091] & $<$0.0001 \\
+S-B P2, all & FedCLASP $-$ FedAvg & 338 & +0.084 [+0.074, +0.095] & $<$0.0001 \\
+ & FedCLASP-nrw $-$ FedAvg & 338 & +0.095 [+0.084, +0.108] & $<$0.0001 \\
+S-B P2, hidden & FedCLASP $-$ FedAvg & 232 & +0.106 [+0.098, +0.114] & $<$0.0001 \\
+ & FedCLASP-nrw $-$ FedAvg & 232 & +0.115 [+0.107, +0.123] & $<$0.0001 \\
+\botrule
+\end{tabular*}
+\footnotetext{FedAvg-cm: FedAvg with 26,100 steps; FedCLASP-nrw: FedCLASP without reweighting. Annotated: structures annotated at the scan's own site; elsewhere / hidden: structures annotated only at other sites.}
+\end{table}
+
+The compute control removes FedCLASP's advantage over FedAvg on S-A, whereas the disjoint-label controls (P2) show a clear advantage in both federations (Table~\ref{tab:s4}). Under P4, reweighting is what costs FedCLASP its advantage: without it, FedCLASP beats FedAvg by 0.017.
+
+\section*{S5 Failure analysis by anatomical group}
+
+\begin{table}[!ht]
+\caption{Automatic-mode failure by anatomical group on S-A (three seeds). Automatic and corrected Dice (true presence and true boxes) for FedCLASP; share of the gap caused by localisation for FedCLASP and centralised training; and where FedCLASP's automatic masks land, as a percentage of the structures present, with the neighbouring-level rate of centralised training for comparison. Ribs and vertebrae are separated from the other musculoskeletal structures}\label{tab:s5}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{FedCLASP Dice} & \multicolumn{2}{c}{Localisation share of the gap}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+(a) Group & Automatic & Corrected & FedCLASP & Centralised\\
+\midrule
+Ribs and vertebrae & 0.104 & 0.844 & 69\% & 59\% \\
+Other musculoskeletal & 0.538 & 0.831 & 57\% & 52\% \\
+Brain and cord & 0.701 & 0.864 & 69\% & 58\% \\
+Thorax & 0.580 & 0.828 & 65\% & 52\% \\
+Thoracic vessels & 0.297 & 0.786 & 76\% & 68\% \\
+Abdomen & 0.351 & 0.773 & 69\% & 69\% \\
+Abdominal vessels & 0.115 & 0.708 & 85\% & 84\% \\
+\botrule
+\end{tabular*}
+\par\medskip
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccccc@{}}
+\toprule
+& \multicolumn{4}{c}{FedCLASP masks (\%)} & Centralised (\%)\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-6}
+(b) Group & Right & \twoline{Neighbouring\\level} & Another & Missed & \twoline{Neighbouring\\level}\\
+\midrule
+Ribs and vertebrae & 30 & 42 & 6 & 20 & 40 \\
+Other musculoskeletal & 80 & 0 & 8 & 7 & 0 \\
+Brain and cord & 94 & 0 & 2 & 2 & 0 \\
+Thorax & 76 & 0 & 9 & 9 & 0 \\
+Thoracic vessels & 36 & 0 & 30 & 26 & 0 \\
+Abdomen & 51 & 0 & 19 & 23 & 0 \\
+Abdominal vessels & 36 & 0 & 46 & 10 & 0 \\
+\botrule
+\end{tabular*}
+\footnotetext{Of FedCLASP's neighbouring-level errors, 83.7\% (left ribs), 81.9\% (right ribs) and 79.1\% (vertebrae) were off by exactly one level; centralised training: 90.6\%, 86.4\% and 82.9\%.}
+\end{table}
+
+\section*{S6 Real federation: datasets and teacher reliability}
+
+\begin{table}[!ht]
+\caption{S-B: FedCLASP minus FedAvg in automatic Dice per dataset (all 339 test scans; Holm over the four datasets)}\label{tab:s6a}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccc@{}}
+\toprule
+Dataset & Patients & Difference [95\% CI] & $p$ (Holm)\\
+\midrule
+TotalSegmentator & 109 & $-$0.013 [$-$0.016, $-$0.009] & $<$0.0001 \\
+AMOS & 60 & $-$0.053 [$-$0.057, $-$0.049] & $<$0.0001 \\
+KiTS23 & 98 & $-$0.087 [$-$0.097, $-$0.078] & $<$0.0001 \\
+Pediatric-CT-SEG & 71 & $-$0.068 [$-$0.073, $-$0.062] & $<$0.0001 \\
+\botrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[!ht]
+\caption{Reliability of the distillation teacher in S-B with disjoint labels (P2): automatic Dice [95\% CI] and presence precision of the final global model on structures hidden from the scan's own site, compared with the same structures in S-A}\label{tab:s6b}
+\footnotesize\setlength{\tabcolsep}{2.2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}>{\raggedright\arraybackslash}p{0.5\textwidth}ccc@{}}
+\toprule
+Model and structures & $n$ & Dice & Precision\\
+\midrule
+FedCLASP, TotalSeg.\ scans, hidden & 101 & 0.182 [0.163, 0.201] & 0.761 \\
+FedAvg, TotalSeg.\ scans, hidden & 101 & 0.087 [0.077, 0.099] & 0.755 \\
+FedCLASP, TotalSeg.\ scans, annotated & 109 & 0.195 [0.181, 0.209] & 0.918 \\
+S-A FedCLASP-P2, same structures & 101 & 0.220 [0.203, 0.237] & 0.842 \\
+FedCLASP, external scans, hidden & 131 & 0.236 [0.222, 0.249] & 0.971 \\
+FedAvg, external scans, hidden & 131 & 0.121 [0.108, 0.134] & 0.973 \\
+FedCLASP, external scans, annotated & 131 & 0.228 [0.218, 0.239] & 0.982 \\
+S-A FedCLASP-P2, same structures & 101 & 0.191 [0.168, 0.217] & 0.859 \\
+\botrule
+\end{tabular*}
+\end{table}
+
+FedCLASP lost to FedAvg on every S-B dataset, most on KiTS23 and Pediatric-CT-SEG and least on TotalSegmentator (Table~\ref{tab:s6a}). With disjoint labels, its global model was a far better teacher than FedAvg's on hidden structures (Table~\ref{tab:s6b}): 0.182 versus 0.087 on TotalSegmentator scans and 0.236 versus 0.121 on the external scans, with equal presence precision. On TotalSegmentator scans it was weaker than the S-A model on the same structures (difference $-0.038$, Holm $p=0.004$), whereas on the external scans it was stronger ($+0.045$, Holm $p<0.001$).
+
+\section*{S7 Gradient alignment}
+
+\begin{table}[!ht]
+\caption{Noise-corrected cross-site gradient alignment per structure (final models, three seeds pooled; structures annotated at two or more sites). One-sided Mann--Whitney tests of S-A greater than S-B: FedAvg $p=0.006$, FedCLASP $p=0.014$}\label{tab:s7}
+\footnotesize\setlength{\tabcolsep}{2.4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccc@{}}
+\toprule
+Arm & Structures & Median & Mean [95\% CI] & \twoline{Cross /\\within cosine}\\
+\midrule
+S-A FedAvg & 39 & 0.887 & 0.856 [0.771, 0.936] & 0.370 / 0.442\\
+S-A FedCLASP & 38 & 0.866 & 0.830 [0.734, 0.921] & 0.368 / 0.445\\
+S-B FedAvg & 20 & 0.705 & 0.637 [0.510, 0.762] & 0.265 / 0.461\\
+S-B FedCLASP & 20 & 0.646 & 0.647 [0.507, 0.780] & 0.276 / 0.472\\
+\botrule
+\end{tabular*}
+\end{table}
+
+Within-site cosines were similar in the two federations, so the lower alignment in S-B reflects disagreement between sites rather than noisier gradients (Table~\ref{tab:s7}). Of 540 site pairs, 72 with a within-site cosine below 0.1 were excluded.
+
+\end{document}

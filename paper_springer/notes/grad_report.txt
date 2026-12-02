@@ -1,0 +1,9 @@
+72 of 540 site pairs left out (within-site cosine < 0.1)
+|             |   structures |   alignment median | alignment mean [95% CI]   |   cross cosine |   within-site cosine |
+|:------------|-------------:|-------------------:|:--------------------------|---------------:|---------------------:|
+| SA_fedavg   |           39 |              0.887 | 0.856 [0.771, 0.936]      |          0.37  |                0.442 |
+| SA_fedclasp |           38 |              0.866 | 0.830 [0.734, 0.921]      |          0.368 |                0.445 |
+| SB_fedavg   |           20 |              0.705 | 0.637 [0.510, 0.762]      |          0.265 |                0.461 |
+| SB_fedclasp |           20 |              0.646 | 0.647 [0.507, 0.780]      |          0.276 |                0.472 |
+SA_fedavg vs SB_fedavg: median 0.887 vs 0.705, Mann-Whitney p = 0.0058 (S-A greater)
+SA_fedclasp vs SB_fedclasp: median 0.866 vs 0.646, Mann-Whitney p = 0.014 (S-A greater)

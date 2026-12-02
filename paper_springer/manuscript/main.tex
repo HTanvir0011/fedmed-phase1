@@ -1,0 +1,493 @@
+%% Springer Nature sn-jnl template v3.1 (December 2024), two-column layout (iicol option).
+%% One .tex file as the template requires; figures are separate files (Fig1.pdf ... Fig9.pdf).
+\documentclass[pdflatex,sn-mathphys-num,iicol]{sn-jnl}
+
+%%%% Standard packages of the Springer Nature template
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathrsfs}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+
+%%%% Additions (kept few)
+\usepackage{array}
+\usepackage{bm}
+\usepackage{xurl}% long proceedings URLs in the reference list may break at any character
+\newcommand{\twoline}[1]{\begin{tabular}[c]{@{}c@{}}#1\end{tabular}}
+\setlength{\emergencystretch}{2em}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dbltopfraction}{0.90}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\raggedbottom
+\AtBeginDocument{\let\burl\url}% the bibliography style otherwise prints URLs with \textsf, which breaks on underscores
+
+\begin{document}
+
+\title[Federated SAM for whole-body CT]{Federated adaptation of the Segment Anything Model for whole-body CT: prompted segmentation transfers, automatic localisation does not}
+
+\author*[1]{\fnm{[TODO: First]} \sur{[TODO: Author]}}\email{[TODO: institutional e-mail]}
+\author[1]{\fnm{[TODO: Second]} \sur{[TODO: Author]}}
+\author[2]{\fnm{[TODO: Supervisor]} \sur{[TODO: Author]}}
+
+\affil*[1]{\orgdiv{[TODO: Department]}, \orgname{[TODO: University]}, \orgaddress{\city{[TODO: City]}, \country{[TODO: Country]}}}
+\affil[2]{\orgdiv{[TODO: Department]}, \orgname{[TODO: University]}, \orgaddress{\city{[TODO: City]}, \country{[TODO: Country]}}}
+
+\abstract{\textbf{Purpose:} Promptable foundation models could let hospitals train one whole-body CT segmentation model together without sharing images, even when each hospital annotates different structures. We asked whether such a model can also segment automatically, without a clinician's prompt, and where it fails.
+
+\textbf{Methods:} We adapted the Segment Anything Model (SAM, ViT-B) with low-rank adaptation and built FedCLASP, which adds class tokens, a presence-and-localisation head for self-prompting, label-aware aggregation, loss reweighting and distillation. We compared it with eleven federated, personalised and partial-label baselines and two federated 3D nnU-Net models, three seeds each, in a three-site federation built from TotalSegmentator (1,895 CT scans, 117 structures) and a real federation of four public datasets (339 test scans). Oracle substitution decomposed the automatic-mode error, and a pre-specified decision rule defined what would justify a new-method claim.
+
+\textbf{Results:} With correct boxes, all non-personalised federated SAM variants reached a Dice score of 0.83; without prompts they reached 0.16--0.31 (centralised 0.42). FedCLASP exceeded FedAvg by 0.034 (95\% CI 0.028--0.040), but FedAvg given equal compute exceeded FedCLASP by 0.018, and FedAvg won by 0.053 in the real federation. Localisation caused 69\% of the automatic-mode gap, and 42\% of ribs and vertebrae were segmented at a neighbouring level. Boxes from federated 3D models closed 40--46\% of the gap yet stayed below those 3D models (0.514--0.522 versus 0.560--0.566); only a centrally trained localiser closed 94\%.
+
+\textbf{Conclusion:} Federated SAM learns prompted segmentation well, but automatic whole-body segmentation fails at localisation. Federated 3D models are currently the better automatic choice.}
+
+\keywords{Federated learning, Segment Anything Model, Whole-body CT segmentation, Partial labels, Foundation models, Failure analysis}
+
+\maketitle
+
+%% ===================================================================================================================
+\section{Introduction}\label{sec:intro}
+
+Whole-body CT segmentation has become a routine building block of radiological research and practice. Delineating organs, bones, muscles and vessels supports radiotherapy planning, surgical planning, body-composition analysis and opportunistic screening, and models such as TotalSegmentator now label more than one hundred structures in a single pass~\cite{wasserthal2023totalsegmentator}. These models, like the nnU-Net framework on which many of them are built~\cite{isensee2021nnunet}, were trained on large collections of scans pooled in one place. For most hospitals, pooling is exactly what is difficult: privacy law, data-governance rules and institutional policy restrict the transfer of patient images~\cite{rieke2020future,sheller2020federated}. Federated learning (FL) offers a way around the problem. Each site trains a shared model on its own data and sends only model updates to a server, which aggregates them~\cite{mcmahan2017fedavg,kairouz2021advances}; the approach has already supported large multi-institutional studies in medical imaging~\cite{dayan2021exam,pati2022fets}.
+
+Two properties of real multi-institutional CT data make federated whole-body segmentation harder than the textbook setting. The first is that labels are partial. Each hospital annotates the structures that its own clinical work requires---a urology group its kidneys, a thoracic group its lungs and great vessels---so a structure that is background in one site's masks may simply be unlabelled rather than absent~\cite{fang2020pann,shi2021marginal,zhang2021dodnet}. Naive training then teaches the model to suppress organs that are present but unannotated, and federated methods designed for this setting have so far handled a few abdominal organs~\cite{xu2023fedmenu,wang2023condistfl}. The second is that sites differ in scanners, protocols, body regions and patients, including children, and such heterogeneity is known to slow and destabilise federated optimisation~\cite{li2020fedprox,karimireddy2020scaffold,li2022noniid}.
+
+Promptable foundation models look like an attractive answer to both problems. The Segment Anything Model (SAM) separates a large image encoder from a light mask decoder that is driven by prompts such as points or boxes~\cite{kirillov2023sam}. Adapted to medical images, it segments almost any structure inside a box~\cite{ma2024medsam,cheng2023sammed2d,mazurowski2023sam,huang2024sam}, and low-rank adaptation (LoRA)~\cite{hu2022lora} makes it cheap both to fine-tune and to communicate, which has motivated federated variants~\cite{sun2024ffalora,guo2025fedsalora,liu2024fedfms}. Because a promptable model learns what the content of a box looks like rather than a fixed list of output channels, it should be well placed to pool partial annotations: every site's labels teach the same decoder.
+
+The difficulty is the prompt itself. A radiologist may draw a box around one lesion, but nobody will draw 117 boxes on every slice of a scan. For whole-body segmentation the model has to prompt itself: it must decide which structures are present on each slice and where they lie, and only then segment them. Self-prompting and class-conditioned variants of SAM have been proposed~\cite{shaharabany2023autosam,wu2023selfprompt,yue2024surgicalsam,lin2024samct,xie2024masksam}, almost all trained on centrally pooled data. Federated SAM studies have mostly addressed communication, privacy and personalisation~\cite{liu2024fedfms,deer2024,asokan2025peft,wang2026pfedsam}, and the closest work, Fed3D-KDNet, combined an automatic prompt generator with partially labelled clients on abdominal multi-organ CT~\cite{fed3dkdnet2025}. Whether a federated, partially labelled SAM can segment a whole body without prompts---and, if it cannot, which component fails---has not been tested.
+
+This study set out to answer that question. We built FedCLASP (Federated Class-token, Label-Aware Self-Prompting), a federated SAM adaptation that adds learnable class tokens, a head that predicts which structures are present and where, label-aware aggregation of the class tokens, reweighting of the loss for rarely annotated structures and prompt-space distillation from the global model. We then benchmarked it against eleven federated, personalised and partial-label baselines and against two federated 3D nnU-Net models, in a three-site federation built from TotalSegmentator v3 and in a real federation of four public CT datasets. Before the decisive experiments we fixed a decision rule stating what evidence would justify presenting FedCLASP as a new method. Only one of its four criteria was met. The paper therefore reports what the experiments located rather than a new state of the art. Our contributions are:
+\begin{itemize}
+\item A benchmark of federated promptable segmentation of 117 structures under partial labels, covering twelve 2D methods and two federated 3D models with three seeds each, in a simulated three-site federation (1,895 CT scans) and a real four-dataset federation (339 test scans).
+\item A decomposition of the automatic-mode error by oracle substitution, showing that localisation, not mask quality or presence detection, causes most of the failure, and that most misplaced masks fall on a neighbouring rib or vertebra or on another structure.
+\item A localiser-swap experiment that bounds what better boxes can buy: 3D self-prompting closes 7\% of the gap, boxes from federated 3D models 40--46\%, and boxes from a centrally trained nnU-Net 94\%.
+\item Controls that separate method from compute and label structure from domain shift, showing that FedCLASP's advantage over FedAvg disappears at matched compute, and that its partial-label components help when sites share no labels but hurt in the real federation.
+\end{itemize}
+In short, federated SAM learns to segment but not to find: with correct boxes every non-personalised federated variant reached a Dice score of 0.83, and without them it reached at most 0.31.
+
+%% ===================================================================================================================
+\section{Related work}\label{sec:related}
+
+\subsection{Segment Anything in medicine and automatic prompting}
+
+SAM was trained on more than one billion natural-image masks and segments an object given a point, a box or a mask~\cite{kirillov2023sam}. Early evaluations on medical images found its zero-shot accuracy to vary widely across structures and modalities and to depend strongly on the prompt~\cite{mazurowski2023sam,huang2024sam}. Fine-tuning closed much of that gap: MedSAM adapted SAM on a large multi-modality collection of image--mask pairs~\cite{ma2024medsam}, SAM-Med2D and SAM-Med3D did the same for 2D slices and volumes~\cite{cheng2023sammed2d,wang2024sammed3d}, and adapter- or LoRA-based variants such as SAMed, the Medical SAM Adapter and MA-SAM fine-tuned only a small fraction of the weights~\cite{zhang2023samed,wu2025medsamadapter,chen2024masam}. All of these models still need prompts or a fixed output layer. Automatic variants replace the human prompt with a learned one: AutoSAM trains a network that produces the prompt embedding~\cite{shaharabany2023autosam}, self-prompting methods derive boxes or points from a coarse prediction~\cite{wu2023selfprompt}, SurgicalSAM and SAMCT condition the decoder on class prototypes or task indicators~\cite{yue2024surgicalsam,lin2024samct}, and MaskSAM pairs SAM with mask classification in the spirit of MaskFormer~\cite{xie2024masksam,cheng2021maskformer,cheng2022mask2former}. FedCLASP borrows two ideas from this line of work---class tokens as prompts and per-class queries that predict presence and coarse masks---but none of these studies trained in a federation, used partial labels or covered more than a few dozen structures.
+
+\subsection{Learning from partial labels}
+
+Partial labels arise whenever datasets annotated for different purposes are combined. Fang and Yan trained a single network over partially labelled abdominal datasets with multi-scale feature abstraction~\cite{fang2020pann}; Shi et al.~\cite{shi2021marginal} introduced the marginal loss, which merges unlabelled classes with the background, and the exclusion loss; DoDNet conditioned a dynamic segmentation head on the task~\cite{zhang2021dodnet}; and the CLIP-driven universal model used text embeddings of organ names as class queries across many public CT datasets~\cite{liu2023clipdriven}. These methods assume central access to all data. We use the marginal loss in our federated 3D baselines and test its federated counterparts in 2D.
+
+\subsection{Federated segmentation with partial labels and foundation models}
+
+FedAvg averages locally trained weights~\cite{mcmahan2017fedavg}; FedProx adds a proximal term against client drift~\cite{li2020fedprox}; SCAFFOLD corrects drift with control variates~\cite{karimireddy2020scaffold}; and personalised methods keep some parameters local, such as normalisation layers in FedBN or the output head in FedRep~\cite{li2021fedbn,collins2021fedrep}. Benchmarks such as FLamby showed that realistic cross-silo heterogeneity changes the ranking of these methods~\cite{terrail2022flamby,li2022noniid}. For partially labelled multi-organ CT, Fed-MENU learned one expert encoder per organ so that sites with different label sets could still share features~\cite{xu2023fedmenu}; ConDistFL let local models learn the organs they lack from the global model through conditional distillation~\cite{wang2023condistfl}; Kim et al.~\cite{kim2024distillation} distilled from the global model and from organ-specific models to stop clients forgetting during local training, on eight abdominal datasets covering seven organs; FedIOD regularised a shared encoder with pseudo full labels built from learned inter-organ dependencies~\cite{wan2024fediod}; and UFPS addressed class collision and client drift with unified label learning and sharpness-aware minimisation~\cite{jiang2024ufps}. All of these used convolutional networks on a handful of abdominal structures.
+
+For foundation models, FFA-LoRA freezes the randomly initialised LoRA factor because the two factors are trained together but averaged separately~\cite{sun2024ffalora}; FedSA-LoRA shares only the factor that learns general knowledge~\cite{guo2025fedsalora}; DEeR removes the aggregation deviation and regulates privacy noise~\cite{deer2024}; and IAT personalises the encoder and decoder differently because they face different kinds of shift~\cite{zhao2026iat}. FedFMS showed that federated fine-tuning of SAM can match centralised training~\cite{liu2024fedfms}, Asokan et al.~\cite{asokan2025peft} found that federating only a small part of SAM works best, and pFedSAM and DSFedMed personalised or distilled federated foundation models~\cite{wang2026pfedsam,zhang2026dsfedmed}. Fed3D-KDNet is closest to our setting: it adapted SAM to 3D CT with an automatic prompt generator and used global and local distillation for partially labelled clients~\cite{fed3dkdnet2025}. Table~\ref{tab:related} places our study among the partial-label and automatic studies. To our knowledge, no previous study combines more than 100 structures, partial labels, automatic prompting, a real multi-dataset federation and federated 3D baselines, and none decomposes why automatic federated segmentation fails.
+
+\begin{table}[!t]
+\caption{Closest previous studies on automatic or partial-label segmentation. FL: federated; PL: partial labels; SAM: builds on the Segment Anything Model; Auto: segments without user prompts at test time. Data as described in each paper's abstract; results are not comparable across studies}\label{tab:related}
+\footnotesize\setlength{\tabcolsep}{2pt}\def\Y{$\checkmark$}\def\N{--}
+\begin{tabular*}{\columnwidth}{@{\extracolsep\fill}>{\raggedright\arraybackslash}p{0.27\columnwidth}>{\raggedright\arraybackslash}p{0.37\columnwidth}cccc@{}}
+\toprule
+Study & Data & FL & PL & SAM & Auto\\
+\midrule
+AlZubi and Mukhtar (2025)~\cite{fed3dkdnet2025} & 7 clients, multi-organ CT incl.\ BTCV & \Y & \Y & \Y & \Y\\
+Xie et al.\ (2025)~\cite{xie2024masksam} & AMOS, ACDC, Synapse & \N & \N & \Y & \Y\\
+Kim et al.\ (2024)~\cite{kim2024distillation} & 8 abdominal CT datasets, 7 organs & \Y & \Y & \N & \Y\\
+Wan et al.\ (2024)~\cite{wan2024fediod} & LiTS, KiTS, MSD, BTCV, ACDC & \Y & \Y & \N & \Y\\
+Xu et al.\ (2023)~\cite{xu2023fedmenu} & 6 abdominal CT datasets & \Y & \Y & \N & \Y\\
+Wang et al.\ (2023)~\cite{wang2023condistfl} & 4 abdominal CT datasets & \Y & \Y & \N & \Y\\
+Liu et al.\ (2023)~\cite{liu2023clipdriven} & 14 CT datasets, 25 organs, 6 tumours & \N & \Y & \N & \Y\\
+\textbf{This study} & 4 CT datasets, 117 structures & \Y & \Y & \Y & \Y\\
+\botrule
+\end{tabular*}
+\footnotetext{This study additionally compares with federated 3D models, controls for compute and label structure, and decomposes the automatic-mode error.}
+\end{table}
+
+%% ===================================================================================================================
+\section{Materials and methods}\label{sec:methods}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig1.pdf}
+\caption{Study workflow. (1) Two federations: three sites formed from one dataset (S-A) and four public datasets (S-B); the small squares mark the six anatomical groups, filled when the site annotates at least one structure of the group. (2) Each site trains on its own scans and labels and a server averages the updates; we trained twelve 2D SAM-based methods and two 3D nnU-Net models, three seeds each. (3) Held-out test scans are segmented with oracle prompts, with one 3D box per structure, and automatically. (4) The automatic-mode failure is decomposed, better localisers are swapped in, controls separate method from compute and label structure, and a pre-specified decision rule (criteria C1--C4) states whether a new-method claim is justified}\label{fig:workflow}
+\end{figure*}
+
+\subsection{Study design}
+
+Figure~\ref{fig:workflow} summarises the study. We trained every method in two federations, evaluated it with and without prompts on held-out test scans, and then analysed the automatic-mode failure with oracle substitution, localiser swaps and controls. Before the diagnostic and control experiments we fixed the decision rule described in Section~\ref{sec:stats}. All experiments used public, de-identified data.
+
+\subsection{Data and federations}\label{sec:data}
+
+\begin{table*}[!t]
+\caption{Sites of the two federations. Scans used for training, validation and testing; number of the 117 TotalSegmentator structures annotated at the site (S-A: protocol P1); and, for S-A, median age (interquartile range) and the most frequent scanner vendor}\label{tab:sites}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llcccl@{}}
+\toprule
+Federation & Site or dataset & Train / val. / test & Structures & Age, years & Vendor\\
+\midrule
+S-A & J (institution J) & 1,050 / 117 / 55 & 95 & 64 (53--75) & Siemens 82\% \\
+S-A & O (other institutions) & 311 / 34 / 29 & 42 & 65 (54--73) & Siemens 59\% \\
+S-A & U (no institution recorded) & 247 / 27 / 25 & 22 & 6 (4--9) & GE 60\% \\
+\midrule
+S-B & TotalSegmentator~\cite{wasserthal2023totalsegmentator} & 1,608 / 178 / 109 & 117 & \multicolumn{2}{l}{adults and children, many protocols} \\
+S-B & AMOS (CT)~\cite{ji2022amos} & 210 / 30 / 60 & 14 & \multicolumn{2}{l}{adults, abdominal CT} \\
+S-B & KiTS23~\cite{heller2023kits21,kits23web} & 342 / 49 / 98 & 4 & \multicolumn{2}{l}{adults with renal masses} \\
+S-B & Pediatric-CT-SEG~\cite{jordan2022pediatric} & 251 / 36 / 72 & 16 & \multicolumn{2}{l}{children} \\
+\botrule
+\end{tabular*}
+\end{table*}
+
+\textit{Scenario S-A: one dataset, three sites.} TotalSegmentator v3.0.0 contains 1,939 CT scans from routine clinical practice, each with reference masks of 117 structures~\cite{wasserthal2023totalsegmentator}. We excluded 44 scans without any labelled voxel, kept the official test split (109 scans) and drew a validation set of 10\% of each institution's training scans, which left 1,608 scans for training. All scans are natively 1.5~mm isotropic. Sites were defined by the institution recorded in the dataset's metadata, merging institutions with fewer than 20 test scans: institution J (site J), the remaining named institutions (site O) and scans without an institution (site U), which are mostly paediatric (median age 6 years) and mostly from GE scanners (Table~\ref{tab:sites}). Each scan counts as one patient because the dataset provides no patient identifier.
+
+To create partial labels, we grouped the 117 structures into six anatomical groups---musculoskeletal (73, including 24 ribs and 25 vertebrae), brain and spinal cord (2), thorax (10), thoracic vessels (10), abdomen (16) and abdominal vessels (6)---and let each site annotate only some groups (Fig.~\ref{fig:data}b). Under the main protocol P1, site J annotates the musculoskeletal, neurological and thoracic groups (95 structures), site O the abdominal and thoracic groups (42) and site U the abdominal groups (22), so 42 structures are annotated at two sites and every structure at least once. Two control protocols changed only the label sets: in P2 every structure is annotated at exactly one site (J 75, O 20, U 22), and in P4 the S-A sites receive the label structure of the S-B federation (J all 117, O the 14 AMOS structures, U the 16 Pediatric-CT-SEG structures). Test scans were always scored against their complete 117-structure reference.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig2.pdf}
+\caption{The two federations. (a) CT scans per site and split. (b) Number of structures annotated at each site per anatomical group (in brackets: structures in the group; column totals below the site names). S-A uses protocol P1; the S-B datasets keep their own label sets after mapping to the TotalSegmentator classes. TS, TotalSegmentator; KiTS, KiTS23; Ped, Pediatric-CT-SEG}\label{fig:data}
+\end{figure*}
+
+\textit{Scenario S-B: a real federation of four datasets.} The second federation treats four public CT datasets as four sites (Table~\ref{tab:sites}, Fig.~\ref{fig:data}): TotalSegmentator with its own split and all 117 structures; the 300 CT scans of AMOS with public labels~\cite{ji2022amos}, of which 14 structures map onto TotalSegmentator classes; the 489 cases of KiTS23~\cite{heller2023kits21,kits23web}, whose kidney and tumour masks map to the left or right kidney and whose cysts map to the kidney cyst classes, giving four structures; and 359 patients of Pediatric-CT-SEG from The Cancer Imaging Archive~\cite{jordan2022pediatric,clark2013tcia}, whose radiotherapy contours give 16 structures. Labels without a counterpart, such as AMOS's prostate/uterus label or the paediatric whole lungs and bones, were set to background and treated as unannotated. The external datasets were reoriented and resampled to 1.5~mm isotropic voxels (linear interpolation for CT, nearest neighbour for labels) and split 70/10/20 per dataset with a fixed seed. Each S-B test scan is scored only on the structures its own dataset annotates. We first evaluated a site-balanced subset of 160 test scans and then the remaining 179; all S-B results reported here use all 339 test scans (338 patients with at least one scored structure).
+
+\subsection{FedCLASP: a self-prompting SAM for partial labels}\label{sec:model}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig3.pdf}
+\caption{FedCLASP architecture. A CT slice, windowed into three channels, passes through SAM's ViT-B image encoder, adapted with LoRA in the query and value projections and in both MLP layers of all twelve blocks. A learnable token per structure acts as a class prompt. The presence-and-localisation head lets class queries attend over the image embedding and predicts, for every structure, a presence probability and a $64\times64$ coarse map. In automatic mode, structures with presence above 0.3 receive a box from their coarse map, and SAM's mask decoder, adapted with LoRA, decodes the class token together with the box. Coloured elements are trained; outlined elements are frozen SAM weights}\label{fig:arch}
+\end{figure*}
+
+\textit{Backbone and adaptation.} FedCLASP builds on SAM with a ViT-B image encoder~\cite{kirillov2023sam,dosovitskiy2021vit} (Fig.~\ref{fig:arch}). Each axial slice is mapped to three channels by three CT windows (soft tissue $[-160, 240]$, lung $[-1350, 150]$ and bone $[-500, 1300]$~HU), resized so that its longer physical side spans 1,024 pixels, normalised and zero-padded to $1024\times1024$; the encoder turns it into a $256\times64\times64$ embedding. All SAM weights stay frozen. LoRA~\cite{hu2022lora} adds a trainable low-rank update to a frozen linear map $W_0$,
+\begin{equation}
+h = W_0x + \tfrac{\alpha}{r}\,AB\,x, \qquad A\in\mathbb{R}^{d_\mathrm{out}\times r},\; B\in\mathbb{R}^{r\times d_\mathrm{in}},
+\label{eq:lora}
+\end{equation}
+with $A$ initialised to zero. We used rank $r=8$ ($\alpha=8$) in the query and value projections and in both MLP layers of all twelve encoder blocks, a placement chosen in a preliminary study of prompted segmentation (Supplementary Table~S2), and rank 4 in the query and value projections of the seven attention modules of the mask decoder.
+
+\textit{Class tokens as prompts.} Every structure $c$ has a learnable 256-dimensional token $t_c$. A prompt for structure $c$ consists of SAM's two box-corner embeddings followed by $t_c$; a token-only prompt replaces the corners with SAM's not-a-point embedding. The decoder therefore always knows which structure it is asked for, and the same box can mean ``liver'' or ``right kidney'' depending on the token.
+
+\textit{Presence and coarse localisation.} To prompt itself, the model must decide which structures appear on a slice and roughly where. A light head performs both tasks for all 117 structures at once. Its query for structure $c$ is $\tilde q_c=\mathrm{sg}(t_c)+u_c$, where $\mathrm{sg}$ stops gradients into the class token and $u_c$ is the head's own learnable offset. The queries attend over the image embedding $E$ with SAM's positional encoding $P$ through one multi-head attention layer (eight heads) with a residual connection and layer normalisation, $h_c=\mathrm{LN}(\tilde q_c+\mathrm{MHA}(\tilde q_c, E+P, E))$. Two small MLPs map $h_c$ to a presence logit $s_c$ and to a mask embedding $m_c$, and a $3\times3$ and a $1\times1$ convolution turn $E$ into pixel features $F$, so that the coarse map is
+\begin{equation}
+q_c(g) = m_c^{\top}F(g)/\sqrt{256}
+\label{eq:coarse}
+\end{equation}
+for each cell $g$ of a $64\times64$ grid, one cell covering $16\times16$ pixels, in the manner of MaskFormer's per-query masks~\cite{cheng2021maskformer}. FedCLASP trains 2,233,345 of its 95,969,073 parameters (2.3\%): 1,032,192 in the encoder LoRA, 23,552 in the decoder LoRA, 30,208 in the class tokens and 1,147,393 in the head.
+
+\textit{Training examples.} Each training step uses one axial slice drawn from a random training scan of the site (eight slices per scan draw), restricted to slices that show at least one structure the site annotates, with random rotation ($\pm10^\circ$) and scaling (0.9--1.1) but no flips, which would swap left and right structures. Every annotated structure with at least 10 pixels on the slice receives a prompt (at most 16 per slice). To prepare the decoder for imperfect automatic boxes, each prompt is drawn from a mixture: a tight box enlarged by up to 20 pixels per side (probability 0.4), a box whose corners are shifted by up to $\pm20$ pixels (0.2), the in-plane box of the structure's whole 3D extent (0.2), or no box, the class token alone (0.2).
+
+\textit{Losses.} For the prompts with a non-empty target, the mask loss is the sum of binary cross-entropy and soft Dice at the original slice resolution. The presence head is trained with binary cross-entropy against $a_c=1$ for annotated structures with at least 10 pixels on the slice and $a_c=0$ for annotated structures absent from it; structures the site does not annotate, and specks of 1--9 pixels, give no loss. With $K$ the structures of known presence and $P\subseteq K$ those present,
+\begin{align}
+\mathcal{L}_\mathrm{pres} &= \frac{1}{|K|}\sum_{c\in K} w_c\,\mathrm{BCE}(s_c, a_c),\label{eq:pres}\\
+\mathcal{L}_\mathrm{loc} &= \frac{10}{|K|}\sum_{c\in K}\frac{w_c}{|G|}\sum_{g\in G}\mathrm{BCE}\big(q_c(g),\tau_c(g)\big) \nonumber\\
+&\quad + \frac{1}{|P|}\sum_{c\in P} w_c\,\mathrm{Dice}\big(\sigma(q_c),\tau_c\big),\label{eq:loc}
+\end{align}
+where $\tau_c(g)$ is the fraction of cell $g$ covered by structure $c$, $G$ the cells inside the slice and $w_c$ a class weight ($w_c=1$ unless reweighting is used). The factor 10 brings the mostly empty cell-wise cross-entropy to the scale of the other terms. The local objective is $\mathcal{L}_\mathrm{mask}+\mathcal{L}_\mathrm{pres}+\mathcal{L}_\mathrm{loc}$, plus the distillation term below.
+
+\subsection{Federated training with partial labels}\label{sec:fl}
+
+Training proceeds in rounds. In each round every site starts from the global model, trains for 100 steps with AdamW~\cite{loshchilov2019adamw} (learning rate $10^{-4}$, $3\times10^{-4}$ for the head; weight decay 0.01; gradient clipping at 1.0; mixed precision), and returns its weights, which the server averages with weights $p_k$ proportional to the site's number of labelled training slices (S-A: J 0.709, O 0.195, U 0.096). Training stopped at the first round boundary after 20,000 steps in total (67 rounds and 20,100 steps in S-A, 50 rounds in S-B), and the final model was evaluated. FedCLASP adds three components to this FedAvg baseline.
+
+\textit{Label-aware token averaging.} A site that does not annotate structure $c$ never gives its token a meaningful update, so averaging it in would only dilute the token. After FedAvg, each class-token row (and the head's query offset $u_c$) is therefore averaged over the annotating sites only,
+\begin{equation}
+t_c^{(r+1)} = \frac{\sum_{k:\,c\in L_k} n_k\, t_{c,k}^{(r+1)}}{\sum_{k:\,c\in L_k} n_k},
+\label{eq:labelaware}
+\end{equation}
+where $L_k$ is the label set and $n_k$ the number of labelled slices of site $k$.
+
+\textit{Annotation-frequency reweighting.} Structures annotated only at small sites contribute few gradients. With $\pi_c=\sum_{k:\,c\in L_k}p_k$, the share of training data in which structure $c$ is annotated, every loss term of structure $c$ is weighted by
+\begin{equation}
+w_c = \bar{\pi}/\pi_c, \qquad \bar{\pi}=\frac{1}{|\{c:\pi_c>0\}|}\sum_{c:\,\pi_c>0}\pi_c .
+\label{eq:reweight}
+\end{equation}
+Under P1 this gives $w_c=2.28$ for the 22 abdominal structures annotated only at sites O and U, against 0.94 and 0.73 for the others.
+
+\textit{Positive-only prompt-space distillation.} A site sees, but does not label, structures that other sites annotate. From the second round on, a frozen copy of the round's global model acts as a teacher for these structures, in the spirit of ConDistFL~\cite{wang2023condistfl} but in prompt space. On each slice, the structures $S$ that the site does not annotate and that the teacher detects with presence probability above 0.9 are distilled:
+\begin{align}
+\mathcal{L}_\mathrm{KD} &= \frac{1}{|S|}\sum_{c\in S}\Big[\mathrm{BCE}(s_c,\hat{a}_c) + \mathrm{BCE}_{10}(q_c,\hat{q}_c)\Big]\nonumber\\
+&\quad + \mathcal{L}_\mathrm{mask}^{M},
+\label{eq:kd}
+\end{align}
+where $\hat{a}_c$ and $\hat{q}_c$ are the teacher's presence probability and coarse map, $\mathrm{BCE}_{10}$ is the cell-wise term of Eq.~\eqref{eq:loc}, and $\mathcal{L}_\mathrm{mask}^{M}$ is the mask loss against the teacher's soft masks for up to four token-only prompts. Unannotated structures are never taught as absent, and an unsure teacher teaches nothing. The term enters the local objective with weight 0.5.
+
+\subsection{Automatic inference}\label{sec:auto}
+
+In automatic mode the model prompts itself slice by slice. Structures with presence probability above 0.3 (chosen on validation scans of the pilot runs) become candidates. For each candidate the coarse map is upsampled to the slice, and the region where it exceeds $\min(0.5,\,0.5\,m_c)$, with $m_c$ the map's peak, is kept if $m_c\geq0.05$ and the region has at least 10 pixels. Connected components smaller than 10\% of the largest are dropped, and the bounding box of the rest, enlarged by 10\% per side, is decoded together with the class token. Pixels take the label of the highest positive logit. After all slices are stacked, each structure keeps its largest 3D connected component. One encoder pass per slice serves all modes.
+
+\subsection{Compared methods}\label{sec:baselines}
+
+All 2D methods share FedCLASP's backbone, LoRA placement, class tokens, presence-and-localisation head, prompt mixture, training budget and automatic inference, so that they differ only in how they learn from partial labels and how they aggregate. \textit{Centralised} training pools all training scans, each with its own site's labels; \textit{local} training gives each site its own model, trained for 20,000 steps on its own data and used for its own test scans. \textit{FedAvg}~\cite{mcmahan2017fedavg} averages all trainable tensors, and unannotated structures receive no loss; \textit{FedProx}~\cite{li2020fedprox} adds a proximal term ($\mu=0.01$); \textit{naive} training treats every unannotated structure as absent in the presence and coarse targets. Two arms isolate FedCLASP's components: \textit{MENU-style} training uses label-aware token averaging alone, the token-level counterpart of Fed-MENU's group-specific parameters~\cite{xu2023fedmenu}, and \textit{ConDist-style} training uses the distillation alone, a prompt-space counterpart of ConDistFL~\cite{wang2023condistfl}; FedCLASP without reweighting removes Eq.~\eqref{eq:reweight}. Three published personalised or LoRA-specific methods complete the 2D set: FFA-LoRA freezes the randomly initialised input-side factor $B$ at all sites~\cite{sun2024ffalora}; FedSA-LoRA shares $B$ and keeps $A$ local~\cite{guo2025fedsalora}; and IAT shares $A$ and keeps $B$ local in the encoder, the reverse in the decoder, with a subspace-orthogonality regulariser~\cite{zhao2026iat}. Personalised models are evaluated at their own site. Because FedCLASP's head and teacher pass made each step about 1.3 times slower than FedAvg's (4.59 $\pm$ 0.16 versus 3.52 $\pm$ 0.20 hours of training per run), a \textit{compute-matched} FedAvg ran for 26,100 steps (87 rounds).
+
+\textit{Federated 3D baselines.} To compare with the strongest automatic segmenters, we trained nnU-Net v2~\cite{isensee2021nnunet} with the residual-encoder (ResEnc-M) 3D full-resolution configuration~\cite{isensee2024nnunetrevisited} (patch $112\times112\times128$, batch 2) in the same three S-A sites under P1. Each of 500 rounds is one nnU-Net epoch in which every site trains 80 iterations from the global weights with SGD (momentum 0.99, Nesterov, polynomial learning-rate decay from 0.01), after which all weights are averaged with the site weights. Partial labels are handled with the marginal loss~\cite{shi2021marginal}, which merges the logits of background and of the site's unannotated structures before the Dice and cross-entropy terms (FedAvg-3D); ConDistFL-3D adds ConDistFL's conditional distillation~\cite{wang2023condistfl} of the global model over background and unannotated structures (weight 1.0, from round 2). Sampling oversamples only the site's annotated structures, and augmentation follows nnU-Net's defaults. A centrally trained nnU-Net (same configuration, full labels, 1,000 epochs) served as an upper reference for localisation.
+
+\subsection{Failure analysis}\label{sec:failure}
+
+\textit{Evaluation modes.} Besides automatic mode, every 2D model was evaluated with \textit{oracle} prompts (on every slice, a tight box around each reference structure, enlarged by up to 20 pixels per side) and with one \textit{3D box} per structure (the in-plane box of its whole reference extent, given on every slice it spans). Three diagnostic modes replace one automatic decision at a time with the reference: \textit{true presence} (the structures present on the slice, with the model's own boxes), \textit{true boxes} (the model's own detections, with reference boxes for those truly present) and \textit{both}, followed by the same largest-component step as automatic mode.
+
+\textit{Decomposition.} With $A$, $A_P$, $A_B$ and $A_{PB}$ the patient's Dice in automatic mode, with true presence, with true boxes and with both, the gap $A_{PB}-A$ is split by the Shapley value over the two possible orders~\cite{shapley1953},
+\begin{align}
+\Delta_\mathrm{pres} &= \tfrac12\big[(A_P-A)+(A_{PB}-A_B)\big],\nonumber\\
+\Delta_\mathrm{box} &= \tfrac12\big[(A_B-A)+(A_{PB}-A_P)\big],
+\label{eq:shapley}
+\end{align}
+which add up to the gap exactly. We report both terms overall and per anatomical group, with ribs and vertebrae as a group of their own.
+
+\textit{Where masks land.} For every structure present in a scan we assigned the automatic prediction to the reference label it overlaps most: the right structure, a neighbouring rib or vertebra (same rib side or spinal column, another level), the left--right counterpart, another structure, or background; structures without any prediction count as missed.
+
+\textit{Localiser swaps.} We tested three localisers in place of the per-slice coarse maps: 3D self-prompting, which stacks the coarse maps of all slices, keeps the largest 26-connected 3D component per structure and prompts every slice it reaches; boxes taken slice by slice from the label maps predicted by FedAvg-3D and ConDistFL-3D; and boxes from the centrally trained nnU-Net. In each case SAM receives the oracle-style box of every structure that the localiser predicts on the slice.
+
+\textit{Gradient alignment.} To test whether sites that annotate the same structure push shared parameters in the same direction, we computed, for the final FedAvg and FedCLASP models of both federations, the gradient of the mask loss with respect to all trainable parameters for each structure annotated at two or more sites, from up to 48 training slices per site split into two halves. With $w_k$ the cosine between the two halves of site $k$ (a measure of gradient noise) and $\mathrm{cross}_{kl}$ the mean cosine between halves of sites $k$ and $l$, the noise-corrected alignment is
+\begin{equation}
+\mathrm{align}_{kl} = \mathrm{cross}_{kl}/\sqrt{w_k\,w_l},
+\label{eq:align}
+\end{equation}
+which approaches 1 when the two sites agree up to noise. Site pairs with $\min(w_k,w_l)<0.1$ were excluded.
+
+\subsection{Metrics, statistics and decision rule}\label{sec:stats}
+
+For each scan we computed the Dice score and the normalised surface distance at 3~mm (NSD)~\cite{nikolov2021nsd} of every structure present in the reference, scoring a missed structure as 0, and averaged them into one value per patient; false-positive structures were counted separately~\cite{maierhein2024metrics}. Tables give the mean $\pm$ SD over the three seeds of each seed's mean over patients. For paired comparisons, each patient's score was first averaged over seeds; we report the mean difference with a 95\% percentile bootstrap confidence interval (1,000 resamples of patients)~\cite{efron1994bootstrap} and the two-sided Wilcoxon signed-rank test~\cite{wilcoxon1945}, Holm-corrected within each family of comparisons~\cite{holm1979}. Gradient alignments of the two federations were compared with a one-sided Mann--Whitney test.
+
+The study protocol specified one primary endpoint before the main runs: FedCLASP should exceed FedAvg in automatic Dice per patient on S-A under P1 by at least 0.020 with $p<0.05$. After the main results, and before the diagnostic and control experiments, we added a stricter decision rule for claiming a new method, with four criteria that all had to hold: (C1) a single error source explains at least 60\% of the automatic-mode gap $A_{PB}-A$; (C2) a federated fix closes at least 50\% of that gap; (C3) FedCLASP beats both federated 3D models on structures not annotated at the scan's own site (lower confidence bound above 0) and is non-inferior overall (lower bound above $-0.02$); and (C4) FedCLASP is non-inferior to FedAvg in the real federation S-B.
+
+\subsection{Implementation}
+
+All 2D models were implemented in PyTorch~\cite{paszke2019pytorch} with SAM from Hugging Face Transformers~\cite{wolf2020transformers} and trained on Kaggle sessions with two NVIDIA T4 GPUs (16~GB), one run per GPU; sites were simulated sequentially in one process. Each 2D run took 3.3--4.9 hours of training; each 3D run 33--49 hours. Including evaluation, diagnostics and preliminary runs, the study used about 1,575 GPU-hours. Every method was trained with seeds 0, 1 and 2. [TODO: authors' statement on the use of AI tools, if any, as required by Springer Nature policy.]
+
+%% ===================================================================================================================
+\section{Results}\label{sec:results}
+
+We first ask whether federated training with partial labels harms SAM's ability to segment when it is given a box, then measure how far it falls without one, locate the failure, test whether better localisers repair it, and finally move from the simulated to the real federation. Unless stated otherwise, numbers are Dice scores per patient on the S-A test set (109 scans), averaged over three seeds, with paired differences and 95\% bootstrap confidence intervals in brackets.
+
+\begin{table*}[!t]
+\caption{Segmentation of 117 structures on the S-A test set (109 CT scans). Mean $\pm$ SD over three seeds of the Dice score and normalised surface distance (NSD) per patient. Automatic: no prompt, the model finds the structures itself. ``Not annotated'': automatic Dice on structures that the scan's own site does not annotate. FP and Missed: false-positive and missed structures per scan in automatic mode. 3D box: one box per structure, enclosing it in all slices. Oracle: a tight box on every slice, derived from the reference mask}\label{tab:sa}
+\footnotesize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccccccc@{}}
+\toprule
+& \multicolumn{5}{c}{Automatic} & \multicolumn{2}{c}{Prompted}\\
+\cmidrule(lr){2-6}\cmidrule(lr){7-8}
+Method & Dice & NSD & \twoline{Dice, not\\annotated} & FP & Missed & \twoline{Dice,\\3D box} & \twoline{Dice,\\oracle boxes}\\
+\midrule
+Centralised (pooled data) & 0.418 $\pm$ 0.031 & 0.453 $\pm$ 0.033 & 0.377 $\pm$ 0.032 & 3.8 & 7.2 & 0.658 $\pm$ 0.005 & 0.847 $\pm$ 0.001 \\
+Local (no federation) & 0.276 $\pm$ 0.004 & 0.296 $\pm$ 0.005 & 0.000 $\pm$ 0.000 & 7.8 & 22.3 & 0.515 $\pm$ 0.007 & 0.750 $\pm$ 0.010 \\
+\midrule
+FedAvg~\cite{mcmahan2017fedavg} & 0.271 $\pm$ 0.020 & 0.290 $\pm$ 0.020 & 0.226 $\pm$ 0.031 & 4.1 & 10.2 & 0.592 $\pm$ 0.009 & 0.833 $\pm$ 0.001 \\
+FedProx~\cite{li2020fedprox} & 0.235 $\pm$ 0.021 & 0.251 $\pm$ 0.023 & 0.190 $\pm$ 0.038 & 4.8 & 12.4 & 0.585 $\pm$ 0.003 & 0.831 $\pm$ 0.001 \\
+Naive partial labels & 0.161 $\pm$ 0.043 & 0.169 $\pm$ 0.045 & 0.084 $\pm$ 0.034 & 1.0 & 40.7 & 0.590 $\pm$ 0.005 & 0.834 $\pm$ 0.002 \\
+MENU-style & 0.296 $\pm$ 0.006 & 0.313 $\pm$ 0.006 & 0.260 $\pm$ 0.012 & 2.7 & 12.1 & 0.591 $\pm$ 0.004 & 0.833 $\pm$ 0.001 \\
+ConDist-style & 0.294 $\pm$ 0.018 & 0.313 $\pm$ 0.020 & 0.258 $\pm$ 0.028 & 4.6 & 10.7 & 0.590 $\pm$ 0.001 & 0.834 $\pm$ 0.001 \\
+FedSA-LoRA~\cite{guo2025fedsalora} & 0.180 $\pm$ 0.013 & 0.191 $\pm$ 0.011 & 0.015 $\pm$ 0.005 & 4.3 & 18.4 & 0.511 $\pm$ 0.001 & 0.789 $\pm$ 0.004 \\
+FFA-LoRA~\cite{sun2024ffalora} & 0.210 $\pm$ 0.011 & 0.224 $\pm$ 0.011 & 0.182 $\pm$ 0.012 & 4.9 & 14.8 & 0.542 $\pm$ 0.001 & 0.812 $\pm$ 0.001 \\
+IAT~\cite{zhao2026iat} & 0.195 $\pm$ 0.005 & 0.207 $\pm$ 0.006 & 0.055 $\pm$ 0.007 & 3.8 & 15.0 & 0.544 $\pm$ 0.001 & 0.817 $\pm$ 0.000 \\
+\midrule
+FedCLASP w/o reweighting & 0.298 $\pm$ 0.014 & 0.318 $\pm$ 0.015 & 0.265 $\pm$ 0.023 & 3.6 & 11.1 & 0.596 $\pm$ 0.007 & 0.834 $\pm$ 0.002 \\
+\textbf{FedCLASP} & \textbf{0.305 $\pm$ 0.013} & \textbf{0.323 $\pm$ 0.015} & \textbf{0.278 $\pm$ 0.006} & 4.1 & 11.3 & \textbf{0.602 $\pm$ 0.008} & \textbf{0.835 $\pm$ 0.001} \\
+\botrule
+\end{tabular*}
+\footnotetext{Bold: best federated method in each column. MENU-style and ConDist-style are FedCLASP's label-aware token averaging alone and its distillation alone, the prompt-space counterparts of Fed-MENU~\cite{xu2023fedmenu} and ConDistFL~\cite{wang2023condistfl}, not the original methods (Section~\ref{sec:baselines}).}
+\end{table*}
+
+\subsection{Prompted segmentation transfers to the federation}\label{sec:res-prompted}
+
+Federated training with partial labels left SAM's prompted segmentation almost intact (Table~\ref{tab:sa}; open symbols in Fig.~\ref{fig:main}a). With oracle boxes, every non-personalised federated method reached a Dice score between 0.831 and 0.835, within 0.016 of centralised training (0.847) and far above local training (0.750), whose models never saw the structures annotated only at other sites. A box was enough to segment a structure whatever the scan's own site had annotated: FedCLASP's oracle Dice was 0.822 on structures annotated at the scan's site and 0.820 on structures annotated only elsewhere, and FedAvg's 0.819 and 0.816. The personalised methods, which keep part of the adaptation local or freeze one LoRA factor, paid for it even with oracle boxes: FFA-LoRA lost 0.021, IAT 0.016 and FedSA-LoRA 0.044 relative to FedAvg. With a single 3D box per structure, closer to what a clinician might draw, Dice fell to 0.51--0.66 for all methods, but the ranking was unchanged.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig4.pdf}
+\caption{Automatic versus prompted segmentation on S-A (109 test scans, mean $\pm$ SD over three seeds). (a) Dice per patient in automatic mode (filled), with one 3D box per structure (vertical bar) and with oracle slice boxes (open). All non-personalised federated methods segment well when prompted; without prompts they lose 0.53--0.67 Dice. (b) Automatic Dice on structures annotated at the scan's own site (filled) and on structures annotated only at other sites (open). Local training and the personalised methods FedSA-LoRA and IAT almost never segment structures their site does not annotate}\label{fig:main}
+\end{figure*}
+
+\subsection{Without prompts, all methods fall far short}\label{sec:res-auto}
+
+Automatic segmentation told a different story. Federated methods reached between 0.161 (naive training on partial labels) and 0.305 (FedCLASP), against 0.418 for centralised training (Table~\ref{tab:sa}, Fig.~\ref{fig:main}a). FedCLASP was the best federated method: it exceeded FedAvg by 0.034 [0.028, 0.040] (Holm-adjusted $p<10^{-14}$), MENU-style training by 0.009 [0.005, 0.013], ConDist-style training by 0.010 [0.006, 0.015], its own variant without reweighting by 0.007 [0.002, 0.011] and local training by 0.029 [0.006, 0.054] (all comparisons in Supplementary Table~S3). It still trailed centralised training by 0.113 [0.105, 0.121].
+
+The partial-label components did what they were designed to do on the structures a site does not annotate (Fig.~\ref{fig:main}b). FedCLASP reached 0.278 on them, against 0.226 for FedAvg and 0.084 for naive training, which treats unannotated structures as absent. Personalised methods almost never segmented such structures (FedSA-LoRA 0.015, IAT 0.055), because the locally kept parameters learned only the site's own label set.
+
+Two controls qualify this advantage. First, FedCLASP's teacher pass made each training step about 1.3 times slower than FedAvg's (4.6 versus 3.5 GPU hours of training on the same hardware). Given the same compute (26,100 steps), FedAvg reached 0.323 and exceeded FedCLASP by 0.018 [0.013, 0.023]; on structures annotated only elsewhere the two were level (0.287 versus 0.278; difference 0.009 [$-$0.001, 0.018]). On the S-A federation, therefore, FedCLASP's gain over FedAvg is explained by compute rather than by its partial-label design. Second, the design does help when sites share no labels at all. Under protocol P2, in which every structure is annotated at exactly one site, FedCLASP exceeded FedAvg by 0.052 [0.047, 0.057] overall and by 0.079 [0.067, 0.091] on structures annotated only elsewhere (0.247 versus 0.195 overall; FedAvg was not compute-matched in this control).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig5.pdf}
+\caption{Where the automatic-mode gap comes from (S-A, 109 test scans, three seeds). (a) Dice per patient as the model's own presence decisions and boxes are replaced by reference ones: automatic; with the true set of present structures; with true boxes for the structures it detected; with both; and with oracle prompts. Error bars: SD over seeds. (b) For each anatomical group, the automatic Dice (white) and the parts of the gap recovered by true presence (light) and by true boxes (dark), for FedCLASP (upper bar) and centralised training (lower bar); the percentage is the box share of the gap. Localisation dominates in every group}\label{fig:decomp}
+\end{figure*}
+
+\subsection{Localisation, not presence or mask quality, causes most of the gap}\label{sec:res-decomp}
+
+To locate the failure we replaced, one at a time, the two decisions that the automatic mode makes before SAM draws a mask (Fig.~\ref{fig:decomp}a). Giving FedCLASP the reference list of structures present on each slice raised its Dice from 0.305 to 0.393. Giving it reference boxes for the structures it had detected raised it to 0.593. Giving it both raised it to 0.822, only 0.013 below oracle prompting (0.835). SAM's mask decoder, in other words, was not the problem: once a structure was found and placed, it was segmented almost as well as with a hand-drawn box. Of the 0.518 [0.503, 0.531] Dice that separated automatic from fully corrected prompting, the Shapley decomposition attributed 0.359 [0.345, 0.372] (69\%) to localisation and 0.159 [0.148, 0.171] (31\%) to presence detection. FedAvg (67\% localisation) and centralised training (63\%) showed the same pattern, so the failure is neither specific to FedCLASP nor caused by federation alone.
+
+Localisation dominated in every anatomical group (Fig.~\ref{fig:decomp}b), but most strongly for vessels, where it accounted for 85\% of the gap in the abdomen and 76\% in the thorax. Ribs and vertebrae had the largest gap of all (0.740 Dice, 69\% from localisation): FedCLASP's automatic Dice on them was 0.104, although with corrected prompts it reached 0.844.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig6.pdf}
+\caption{Where automatic masks land, as a percentage of the structures present in each scan (S-A test set; voxel overlap of each predicted structure with the reference label map). (a) FedCLASP, FedAvg and centralised training in automatic mode, FedCLASP with 3D self-prompting, and centralised training with true presence, true boxes or oracle prompts. (b) FedCLASP's automatic mode by anatomical group. ``Neighbouring level'': the mask covers the rib or vertebra next to the intended one. Means over three seeds (two for 3D self-prompting)}\label{fig:errors}
+\end{figure*}
+
+Following each automatic prediction to where it actually landed showed what ``localisation'' means in practice (Fig.~\ref{fig:errors}). Of the structures present in a scan, FedCLASP placed 50.2\% on the right structure, missed 16.3\%, put 16.6\% on a neighbouring rib or vertebra, 12.3\% on another structure and 4.5\% on background. Neighbouring-level errors were confined to ribs and vertebrae, where they affected 41.6\% of the structures present; 79--84\% of them were off by exactly one level (Supplementary Table~S5). Centralised training made the same error almost as often (39.6\%), so a slice-wise localiser cannot reliably count ribs and vertebrae whether or not it is trained in a federation. Vessels failed differently: 45.5\% of abdominal vessels were placed on another structure, against 61.1\% for FedAvg and 20.6\% for centralised training. This is where partial labels hurt most and where FedCLASP's label-aware training helped most. Figure~\ref{fig:qual} shows typical cases.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig7.pdf}
+\caption{Qualitative results and what the self-prompting head sees, on one adult S-A test scan (site O; FedCLASP and FedAvg-3D, seed 0). Rows: (a) kidney level, (b) thorax, (c) the slice with the most rib or vertebra level confusion. Columns: reference; FedCLASP in automatic mode; FedCLASP with oracle boxes; FedAvg-3D; and the head's coarse maps for three structures on the slice (colour), with their reference outlines (white). Numbers: mean Dice over the structures on the slice; for the whole scan, Dice per patient was 0.36 (automatic), 0.89 (oracle boxes) and 0.57 (FedAvg-3D). In (c) the coarse map of vertebra L3 (presence probability 0.54) lights up L4 (white outline; presence of L4 0.46), so SAM segments L4 almost perfectly but labels it L3}\label{fig:qual}
+\end{figure*}
+
+\subsection{Better localisers narrow the gap but do not close it}\label{sec:res-localiser}
+
+If localisation is the bottleneck, a better localiser should help. We tested three of increasing strength (Fig.~\ref{fig:localiser}). Assembling the coarse maps of all slices into a volume and keeping the largest connected component per structure (3D self-prompting) raised FedCLASP to 0.341 (+0.036 [0.032, 0.040]), closing only 7\% of the gap; it sharpened masks that were already on the right structure but left the neighbouring-level errors untouched (16.6\% versus 17.5\%; Fig.~\ref{fig:errors}a).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{Fig8.pdf}
+\caption{Dice of SAM in automatic mode when its boxes come from increasingly strong localisers (S-A, 109 test scans, three seeds): its own per-slice coarse maps, 3D self-prompting, the federated 3D models FedAvg-3D and ConDistFL-3D, a centrally trained nnU-Net, and the reference (true presence and boxes). Band: the two federated 3D models on their own. Dash-dotted line: the central nnU-Net on its own}\label{fig:localiser}
+\end{figure}
+
+Boxes from the federated 3D models helped much more. Prompting FedCLASP's SAM with boxes taken from the label maps of FedAvg-3D raised it to 0.514 (+0.209 [0.188, 0.231], 40\% of the gap), and with boxes from ConDistFL-3D to 0.522 (+0.217 [0.195, 0.239], 42\%); for FedAvg-trained SAM the gains were 44\% and 46\%. Yet in every case SAM ended up below the 3D model that supplied its boxes (0.560 for FedAvg-3D and 0.566 for ConDistFL-3D). The 3D models missed 6.7--7.0\% of the structures present, which explains only 14--16\% of the remaining shortfall. The rest came from structures they did find: there, SAM with their boxes reached 0.545--0.579, below the 3D models' own masks (0.596--0.605). SAM did not repair imprecise boxes; it inherited their errors.
+
+The ceiling is high, however. Boxes from the centrally trained nnU-Net, which segments the test set with a Dice of 0.865 on its own, lifted SAM to 0.789, closing 94\% of the gap. With good boxes, federated SAM is an excellent segmenter; the federated localisers available to us were not good enough to provide them.
+
+\subsection{Federated 3D models outperform automatic federated SAM}\label{sec:res-3d}
+
+The federated 3D nnU-Net baselines, trained on the same sites and the same partial labels with the marginal loss, reached 0.560 $\pm$ 0.002 (FedAvg-3D) and 0.566 $\pm$ 0.005 (ConDistFL-3D). FedCLASP's automatic mode trailed them by 0.255 [0.232, 0.278] and 0.261 [0.238, 0.284]. The gap was hardly smaller on the structures that the scan's own site does not annotate, the setting FedCLASP was designed for: 0.228 [0.207, 0.250] and 0.229 [0.208, 0.250].
+
+\subsection{The real federation reverses the partial-label advantage}\label{sec:res-sb}
+
+\begin{table*}[!t]
+\caption{Automatic segmentation in the real federation S-B (339 test scans; each scan is scored on the structures its own dataset annotates). Mean $\pm$ SD over three seeds of the Dice score per patient, overall and per dataset; oracle-box Dice for reference. Last column: difference to FedCLASP with 95\% bootstrap CI (positive: the method beats FedCLASP)}\label{tab:sb}
+\footnotesize\setlength{\tabcolsep}{3.2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccccccc@{}}
+\toprule
+& \multicolumn{5}{c}{Automatic Dice} & & \\
+\cmidrule(lr){2-6}
+Method & All scans & TotalSeg. & AMOS & KiTS23 & Pediatric & Oracle Dice & \twoline{Method $-$ FedCLASP\\{[}95\% CI{]}}\\
+\midrule
+Centralised (pooled data) & 0.557 $\pm$ 0.009 & 0.419 & 0.568 & 0.699 & 0.563 & 0.845 $\pm$ 0.001 & +0.193 [+0.186, +0.199] \\
+Local (no federation) & 0.577 $\pm$ 0.031 & 0.453 & 0.689 & 0.603 & 0.636 & 0.863 $\pm$ 0.002 & +0.213 [+0.196, +0.229] \\
+\midrule
+FedAvg & 0.417 $\pm$ 0.022 & 0.253 & 0.418 & 0.613 & 0.397 & 0.834 $\pm$ 0.003 & +0.053 [+0.048, +0.057] \\
+MENU-style & 0.412 $\pm$ 0.041 & 0.256 & 0.423 & 0.600 & 0.381 & 0.835 $\pm$ 0.002 & +0.047 [+0.043, +0.051] \\
+ConDist-style & 0.420 $\pm$ 0.023 & 0.252 & 0.425 & 0.628 & 0.389 & 0.835 $\pm$ 0.003 & +0.056 [+0.051, +0.061] \\
+FedSA-LoRA & 0.325 $\pm$ 0.025 & 0.230 & 0.382 & 0.339 & 0.404 & 0.840 $\pm$ 0.003 & $-$0.039 [$-$0.053, $-$0.025] \\
+IAT & 0.351 $\pm$ 0.058 & 0.227 & 0.402 & 0.429 & 0.390 & 0.845 $\pm$ 0.002 & $-$0.013 [$-$0.022, $-$0.004] \\
+\midrule
+FedCLASP w/o reweighting & 0.399 $\pm$ 0.043 & 0.249 & 0.399 & 0.590 & 0.366 & 0.833 $\pm$ 0.003 & +0.035 [+0.031, +0.038] \\
+\textbf{FedCLASP} & 0.364 $\pm$ 0.063 & 0.240 & 0.365 & 0.526 & 0.330 & 0.833 $\pm$ 0.003 & -- \\
+\botrule
+\end{tabular*}
+\end{table*}
+
+The real federation of four public datasets reversed FedCLASP's advantage (Table~\ref{tab:sb}). FedAvg reached 0.417 and FedCLASP 0.364, a difference of 0.053 [0.048, 0.057] in FedAvg's favour that appeared at every site: 0.013 on TotalSegmentator, 0.053 on AMOS, 0.068 on Pediatric-CT-SEG and 0.087 on KiTS23 (Supplementary Table~S6). Removing the loss reweighting recovered 0.035 but still left FedCLASP 0.018 [0.016, 0.021] below FedAvg. The published personalised methods fared no better: FedSA-LoRA reached 0.325 and IAT 0.351. Because each S-B test scan is scored only on the structures its own dataset annotates, a local model faces neither missing labels nor domain shift there, and local training (0.577) as well as centralised training (0.557) beat every federated method by at least 0.14.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{Fig9.pdf}
+\caption{Why the partial-label advantage depends on the federation. (a) FedCLASP minus FedAvg in automatic Dice per patient (mean and 95\% bootstrap CI) under five label structures: the S-A sites with overlapping anatomical groups (P1), with every structure annotated at one site only (P2) and with the label sets of the S-B datasets (P4); and the S-B federation with its real label sets and with every structure annotated at one site only (P2). Open symbols: TotalSegmentator sites; filled: four datasets. (b) Noise-corrected alignment of the gradients that different sites send for the same structure (one point per structure and arm, three seeds pooled); higher values mean that sites push shared parameters in more similar directions}\label{fig:sb}
+\end{figure*}
+
+Three controls separate the causes (Fig.~\ref{fig:sb}). When the S-A scans were given the S-B label structure (protocol P4), FedCLASP and FedAvg were level ($-$0.003 [$-$0.007, 0.001], $p=0.10$), so the label structure alone does not explain the loss; most of it comes with the shift between datasets. When the S-B datasets were given disjoint label sets (P2), FedCLASP again beat FedAvg, by 0.084 [0.074, 0.095] overall and by 0.106 [0.098, 0.114] on structures hidden from the scan's own site, so the partial-label machinery still works across real datasets when sites share no labels. Finally, the gradients that sites sent for the same structure were markedly less aligned in S-B than in S-A (median 0.705 versus 0.887 for FedAvg, Mann--Whitney $p=0.006$; 0.646 versus 0.866 for FedCLASP, $p=0.014$; Fig.~\ref{fig:sb}b). Label-aware averaging and reweighting assume that sites annotating the same structure push its parameters in a similar direction; in the real federation that assumption holds less well, and upweighting the rarely annotated structures amplified conflicting updates.
+
+\subsection{The pre-specified decision rule}\label{sec:res-rule}
+
+\begin{table}[!t]
+\caption{Decision rule fixed before the diagnostic and control experiments. A new-method claim required all four criteria}\label{tab:rule}
+\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep\fill}>{\raggedright\arraybackslash}p{.35\columnwidth}>{\raggedright\arraybackslash}p{.46\columnwidth}c@{}}
+\toprule
+Criterion & Observed & Met\\
+\midrule
+C1: one error source causes $\geq$60\% of the automatic gap & Localisation 69\% (presence 31\%) & yes\\
+C2: a federated fix closes $\geq$50\% of the gap & 3D self-prompting 7\%; federated 3D boxes 40--46\%; central nnU-Net boxes 94\% (not federated) & no\\
+C3: beats federated 3D models on structures not annotated at the scan's site & $-$0.228 and $-$0.229 (CIs below 0) & no\\
+C4: non-inferior to FedAvg on S-B & $-$0.053 [$-$0.057, $-$0.048] & no\\
+\botrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:rule} summarises the decision rule that we fixed before running the diagnostic, localiser and control experiments. Only the first criterion was met: the automatic-mode failure has one dominant cause. None of the federated fixes closed half of it, FedCLASP did not beat the federated 3D models where it was meant to be strongest, and it was inferior to FedAvg in the real federation. We therefore report FedCLASP as the strongest 2D partial-label variant we could build and as a reference point for future work, not as a new state of the art.
+
+%% ===================================================================================================================
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Principal findings}
+
+This study asked whether a federated, partially labelled SAM can segment a whole body without prompts, and where it fails if it cannot. Three findings stand out.
+
+First, SAM's segmentation ability survived federation and partial labels remarkably well. With oracle boxes, every non-personalised federated method came within 0.016 Dice of centralised training, and a structure annotated only at another hospital was segmented as well as one annotated locally. For interactive or semi-automatic use, where a clinician or another program supplies the box, partial labels are hardly an obstacle: each site gains the structures that others annotate.
+
+Second, automatic segmentation failed, and the failure had a clear anatomy. Once a structure was found and placed, SAM segmented it almost as well as with a hand-drawn box; most of the shortfall came from finding and placing. The most visible symptom was level confusion in the ribs and spine: in a single axial slice the seventh rib looks much like the sixth or the eighth, and telling them apart requires counting from a landmark outside the slice. That centralised training made the same error almost as often shows that this is a limitation of slice-wise localisation rather than of federation. Vessels failed differently, being placed on neighbouring structures; here partial labels did hurt, and label-aware training helped most.
+
+Third, the partial-label components were not universally beneficial. They clearly helped when sites shared no labels (P2), were cancelled out by compute when the S-A sites shared some anatomical groups, and hurt in the real federation. The gradient analysis offers a mechanism: label-aware averaging and the $1/\pi_c$ reweighting assume that sites annotating the same structure agree on how to update it, and in the real federation, where scanners, populations and label definitions differ, they agreed less.
+
+\subsection{Comparison with previous work}
+
+Automatic SAM variants have reported competitive accuracy on a handful of abdominal organs or surgical instruments~\cite{zhang2023samed,yue2024surgicalsam,xie2024masksam}. Our setting is harder: 117 structures, among them 50 ribs and vertebrae that differ mainly in their position along the body axis and many thin vessels. On the same test set a centrally trained nnU-Net reached 0.865, whereas the centrally trained self-prompting SAM reached 0.418, a reminder that strong 3D convolutional baselines remain difficult to beat when evaluated carefully~\cite{isensee2024nnunetrevisited}. Federated partial-label methods such as Fed-MENU and ConDistFL were developed and evaluated on a few abdominal organs with largely disjoint label sets~\cite{xu2023fedmenu,wang2023condistfl}; our disjoint-label controls agree with their premise, but in a realistic federation with overlapping labels and dataset shift the advantage disappeared, echoing benchmark studies in which the ranking of federated methods changed under realistic heterogeneity~\cite{terrail2022flamby,li2022noniid}. Federated fine-tuning of SAM has been reported to match centralised training~\cite{liu2024fedfms}, consistent with our prompted results. The closest automatic federated SAM, Fed3D-KDNet, reported gains on abdominal multi-organ CT~\cite{fed3dkdnet2025}; our results suggest that such gains should also be checked against federated 3D baselines and at matched compute before they are generalised to whole-body segmentation. Personalised LoRA schemes, which keep one factor or part of the adaptation local~\cite{guo2025fedsalora,zhao2026iat}, were a poor fit for partial labels because the local parameters never learn the structures that other sites annotate.
+
+\subsection{Implications}
+
+For hospitals that want automatic whole-body segmentation from a federation today, our results favour a federated 3D convolutional model trained with a partial-label loss, which was about 0.25 Dice ahead of the best automatic federated SAM. Federated SAM remains valuable where a box is available---for interactive correction, for adding a structure that a site did not annotate, or on top of a strong localiser---but it should not be expected to clean up the predictions of a federated 3D model, because it inherits the errors of the boxes it is given.
+
+For method developers, three lessons generalise beyond FedCLASP. Prompted results overstate how ready a promptable model is for automatic use, so the two modes should be reported separately. Baselines should be matched in compute, since a 1.3-fold difference in training time explained FedCLASP's entire advantage on the simulated federation. And simulated federations built from one dataset can mislead: the method that ranked first on S-A ranked below FedAvg on S-B. The open technical problem is a federated localiser that approaches a centrally trained one, especially for structures whose identity depends on their position along the body axis.
+
+\subsection{Limitations}
+
+Our study has several limitations. The S-A sites were formed from one dataset with one annotation protocol, and their label sets were assigned by anatomical group; the S-B datasets were mapped onto the TotalSegmentator classes, whose definitions do not match every dataset's exactly (KiTS23 kidney masks, for instance, include the tumour), so label-definition shift is part of the S-B result. We adapted a 2D ViT-B SAM, chosen to fit our compute budget of NVIDIA T4 GPUs; larger encoders and natively 3D promptable models~\cite{wang2024sammed3d} may localise better. All 2D methods were trained for the same fixed budget of 20,000 steps, so absolute automatic scores might rise with longer training, although the compute-matched control suggests that the relative conclusions would hold. Each method was run with three seeds. The federation was simulated on shared infrastructure without secure aggregation or differential privacy, and communication cost was not measured. The decision-rule thresholds were judgment calls, made before the experiments but by the same team that designed FedCLASP. Finally, segmentation quality was measured with Dice and NSD against reference masks rather than in a clinical task.
+
+\subsection{Future work}
+
+The results point to localisation as the target. Promising directions are federated 3D localisers trained with level-aware supervision, for example by counting vertebrae from a landmark, combined with SAM as a refiner whose boxes come with an estimate of their own uncertainty; aggregation rules that detect conflicting gradients before reweighting rarely annotated structures; and evaluation in prospective federations across hospitals with their own label policies.
+
+%% ===================================================================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+We asked whether a federated, partially labelled Segment Anything Model can segment the whole body automatically. It can segment almost any structure it is shown: with correct boxes, every non-personalised federated variant reached a Dice score of 0.83, close to centralised training, even for structures that the scan's own hospital never annotated. It cannot, however, reliably find those structures on its own. Without prompts, Dice stayed at or below 0.31 in a simulated three-site federation and at or below 0.42 in a real federation of four datasets. About two thirds of the shortfall came from placing boxes in the wrong location, with level confusion in ribs and vertebrae as its most visible symptom, and the same error appeared under centralised training.
+
+The best partial-label design we could build, FedCLASP, improved on FedAvg only by spending more compute and lost to it in the real federation; it helped clearly only when sites shared no labels. Federated 3D nnU-Net models remained about 0.25 Dice ahead, and boxes taken from them improved SAM without lifting it above the 3D models themselves. Until federated localisers approach centrally trained ones, federated SAM is best used as a prompted segmenter on top of a human prompt or a federated 3D model. New federated self-prompting methods should be judged in automatic mode, at matched compute and in real federations.
+
+\backmatter
+
+\bmhead{Supplementary information}
+The online Supplementary Information contains the implementation details and hyperparameters (Table~S1), the preliminary prompted-segmentation study used to choose the LoRA placement (Table~S2), all pairwise comparisons on S-A (Table~S3), the compute-matched and label-structure controls (Table~S4), the error decomposition and error categories by anatomical group (Table~S5), the per-dataset comparisons in S-B and the reliability of the distillation teacher (Table~S6), and the gradient-alignment summary (Table~S7).
+
+\bmhead{Acknowledgements}
+[TODO: people who helped but are not authors; computing support.] We thank the creators of the TotalSegmentator, AMOS, KiTS23 and Pediatric-CT-SEG datasets for making their data publicly available.
+
+\section*{Declarations}
+
+\bmhead{Funding}
+[TODO: confirm.] This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\bmhead{Competing interests}
+[TODO: confirm.] The authors have no competing interests to declare that are relevant to the content of this article.
+
+\bmhead{Ethics approval and consent to participate}
+[TODO: authors to confirm the wording.] This study used only publicly available, de-identified datasets released by their creators under their respective licences; no new data were collected from human participants. Approval and consent were obtained by the original studies as described in their publications.
+
+\bmhead{Consent for publication}
+Not applicable.
+
+\bmhead{Data availability}
+All data are public: the TotalSegmentator dataset version 3.0.0 from its authors (\url{https://github.com/wasserth/TotalSegmentator}); AMOS (\url{https://doi.org/10.5281/zenodo.7155725}); KiTS23 (\url{https://github.com/neheller/kits23}); and Pediatric-CT-SEG from The Cancer Imaging Archive (\url{https://doi.org/10.7937/TCIA.X0H0-1706}). The site assignment, label sets, data splits and per-patient results needed to reproduce every table are available with the code.
+
+\bmhead{Materials availability}
+Not applicable.
+
+\bmhead{Code availability}
+[TODO: repository URL; use an anonymised link if the journal uses double-blind review.] The code for data preparation, federated training, evaluation, failure analysis and statistics will be made available on publication.
+
+\bmhead{Author contribution}
+[TODO: CRediT roles of each author.]
+
+\bibliography{references}
+
+\end{document}

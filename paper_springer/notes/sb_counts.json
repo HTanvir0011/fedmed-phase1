@@ -1,0 +1,5 @@
+{"totalseg": {"train": 1608, "val": 178, "test": 109},
+ "amos": {"train": 210, "val": 30, "test": 60},
+ "kits23": {"train": 342, "val": 49, "test": 98},
+ "pediatric": {"train": 251, "val": 36, "test": 72},
+ "_source": "S-B package splits (fetch_sb.py, 70/10/20 seeded; TotalSegmentator keeps its own split), totals match results/phase1/SB_fedclasp_s0/run/sites.json site_of: 1895/300/489/359"}

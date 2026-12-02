@@ -1,0 +1,12 @@
+SAM ViT-B, frozen & 0 & 0.732 & 0.695 & 0.426 \\
+MedSAM (ViT-B), frozen & 0 & 0.699 & 0.602 & 0.389 \\
+LoRA in attention Q, V & 294,912 & 0.879 $\pm$ 0.002 & 0.694 $\pm$ 0.011 & 0.553 $\pm$ 0.016 \\
+LoRA in MLP & 737,280 & 0.889 $\pm$ 0.002 & 0.712 $\pm$ 0.004 & 0.576 $\pm$ 0.007 \\
+LoRA in attention and MLP (used) & 1,032,192 & 0.891 $\pm$ 0.001 & 0.716 $\pm$ 0.002 & 0.589 $\pm$ 0.005 \\
+as E3, rank 4 & 516,096 & 0.888 $\pm$ 0.001 & 0.706 $\pm$ 0.003 & 0.571 $\pm$ 0.005 \\
+as E3, rank 16 & 2,064,384 & 0.894 $\pm$ 0.001 & 0.716 $\pm$ 0.008 & 0.585 $\pm$ 0.008 \\
+full fine-tuning & 93,729,252 & 0.902 $\pm$ 0.002 & 0.728 $\pm$ 0.003 & 0.597 $\pm$ 0.006 \\
+as E3, FedAvg over 3 sites, full labels & 1,032,192 & 0.885 $\pm$ 0.001 & 0.699 $\pm$ 0.008 & 0.567 $\pm$ 0.001 \\
+as E3, local training per site & 1,032,192 & 0.891 $\pm$ 0.001 & 0.713 $\pm$ 0.004 & 0.579 $\pm$ 0.003 \\
+nnU-Net ResEnc-M 3D, central, automatic & -- & \multicolumn{3}{c}{0.865} \\
+TotalSegmentator 2.18 (public model), automatic$^{a}$ & -- & \multicolumn{3}{c}{0.885} \\
