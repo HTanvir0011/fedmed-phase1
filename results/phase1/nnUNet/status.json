@@ -1,12 +1,12 @@
 {
  "experiment": "nnUNet",
- "steps": "912",
+ "steps": "time:",
  "best validation Dice": NaN,
- "trained": false,
- "predicted": false,
- "evaluated": false,
- "predictions": "",
- "done": false,
+ "trained": true,
+ "predicted": true,
+ "evaluated": true,
+ "predictions": 109,
+ "done": true,
  "sessions": [
   "fedmed-s002",
   "fedmed-s003",
@@ -21,7 +21,13 @@
   "fedmed-s011",
   "fedmed-s006",
   "fedmed-s007",
-  "fedmed-s002"
+  "fedmed-s002",
+  "fedmed-s003",
+  "fedmed-s004",
+  "fedmed-s005",
+  "fedmed-s006",
+  "fedmed-s007",
+  "fedmed-s008"
  ],
  "error": null
 }
