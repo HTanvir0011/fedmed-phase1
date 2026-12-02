@@ -1,0 +1,13 @@
+{
+ "steps": 26100,
+ "best_val": 0.8521231362701035,
+ "hours": 4.291,
+ "resumes": 1,
+ "stopped": "max_steps",
+ "trainable_params": 2233345,
+ "select_metric": "dice_pairs",
+ "peak_gpu_gb": 4.62,
+ "lora": "dual",
+ "rank": 8,
+ "mode": "federated"
+}

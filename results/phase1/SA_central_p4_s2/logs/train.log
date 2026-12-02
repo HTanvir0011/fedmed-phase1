@@ -1,0 +1,29 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 117, 'other': 14, 'unknown': 16}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  87%|████████▋ | 274/314 [00:00<00:00, 2731.85it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2775.91it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.8270, macro 0.8092 (best 0.8270, no gain 0/5)
+step 4000: val dice pairs 0.8296, macro 0.8088 (best 0.8296, no gain 0/5)
+step 6000: val dice pairs 0.8345, macro 0.8105 (best 0.8345, no gain 0/5)
+step 8000: val dice pairs 0.8417, macro 0.8193 (best 0.8417, no gain 0/5)
+step 10000: val dice pairs 0.8452, macro 0.8216 (best 0.8452, no gain 0/5)
+step 12000: val dice pairs 0.8475, macro 0.8209 (best 0.8475, no gain 0/5)
+step 14000: val dice pairs 0.8477, macro 0.8257 (best 0.8477, no gain 0/5)
+step 16000: val dice pairs 0.8525, macro 0.8292 (best 0.8525, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SA_central_p4_s2/run to continue
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 117, 'other': 14, 'unknown': 16}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  73%|███████▎  | 230/314 [00:00<00:00, 2297.89it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2360.90it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SA_central_p4_s2/run/state.pt at step 17060 (best 0.8525, resume 1)
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 18000: val dice pairs 0.8558, macro 0.8314 (best 0.8558, no gain 0/5)
+step 20000: val dice pairs 0.8567, macro 0.8339 (best 0.8567, no gain 0/5)
+{'steps': 20000, 'best_val': 0.8566640732439296, 'hours': 3.371, 'resumes': 1, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.6, 'lora': 'dual', 'rank': 8, 'mode': 'central'}

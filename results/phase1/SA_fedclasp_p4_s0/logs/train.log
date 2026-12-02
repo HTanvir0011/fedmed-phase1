@@ -1,0 +1,20 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 117, 'other': 14, 'unknown': 16}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  66%|██████▌   | 206/314 [00:00<00:00, 2052.54it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2284.11it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2100: val dice pairs 0.8112, macro 0.8006 (best 0.8112, no gain 0/5)
+step 4200: val dice pairs 0.8160, macro 0.8040 (best 0.8160, no gain 0/5)
+step 6000: val dice pairs 0.8237, macro 0.8084 (best 0.8237, no gain 0/5)
+step 8100: val dice pairs 0.8286, macro 0.8141 (best 0.8286, no gain 0/5)
+step 10200: val dice pairs 0.8286, macro 0.8122 (best 0.8286, no gain 0/5)
+step 12000: val dice pairs 0.8322, macro 0.8184 (best 0.8322, no gain 0/5)
+step 14100: val dice pairs 0.8329, macro 0.8169 (best 0.8329, no gain 0/5)
+step 16200: val dice pairs 0.8360, macro 0.8194 (best 0.8360, no gain 0/5)
+step 18000: val dice pairs 0.8342, macro 0.8169 (best 0.8360, no gain 0/5)
+step 20100: val dice pairs 0.8400, macro 0.8232 (best 0.8400, no gain 0/5)
+{'steps': 20100, 'best_val': 0.8400370660484183, 'hours': 4.195, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.49, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

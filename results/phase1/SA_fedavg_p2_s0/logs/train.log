@@ -1,0 +1,20 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 75, 'other': 20, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  81%|████████  | 254/314 [00:00<00:00, 2539.59it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2706.40it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2100: val dice pairs 0.8119, macro 0.7661 (best 0.8119, no gain 0/5)
+step 4200: val dice pairs 0.8211, macro 0.7673 (best 0.8211, no gain 0/5)
+step 6000: val dice pairs 0.8279, macro 0.7755 (best 0.8279, no gain 0/5)
+step 8100: val dice pairs 0.8267, macro 0.7720 (best 0.8279, no gain 0/5)
+step 10200: val dice pairs 0.8344, macro 0.7813 (best 0.8344, no gain 0/5)
+step 12000: val dice pairs 0.8369, macro 0.7825 (best 0.8369, no gain 0/5)
+step 14100: val dice pairs 0.8353, macro 0.7832 (best 0.8369, no gain 0/5)
+step 16200: val dice pairs 0.8339, macro 0.7735 (best 0.8369, no gain 0/5)
+step 18000: val dice pairs 0.8399, macro 0.7834 (best 0.8399, no gain 0/5)
+step 20100: val dice pairs 0.8372, macro 0.7741 (best 0.8399, no gain 0/5)
+{'steps': 20100, 'best_val': 0.8398899411964001, 'hours': 3.274, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.62, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}
