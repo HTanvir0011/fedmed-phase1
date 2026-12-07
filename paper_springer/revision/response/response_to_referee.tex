@@ -105,7 +105,7 @@ FedCLASP's S-B SD across seeds is 0.063 [\ldots] please report per-seed per-data
 
 \emph{Duplicate patients.} TotalSegmentator has no patient identifiers, so we tested the assumption with an anatomical fingerprint: the volumes of the bones that a scan covers completely, which do not change between examinations of an adult (Supplementary Section S13). A pair of scans counted as a candidate duplicate when it shared at least ten such bones, 80\% of them agreed in volume within 4\%, and sex and age did not contradict it. Pairs from two different institutions, which cannot be one patient, estimate the chance rate. Of 599,063 comparable pairs, 24 were candidates: 19 within one institution, where 3.8 were expected by chance, so about 15 pairs are probably scans of one patient. Two test scans had a candidate twin among the training scans. Without them, every S-A comparison changed by at most 0.002 Dice: FedCLASP minus FedAvg $+$0.033 [0.028, 0.039] instead of $+$0.034, and minus compute-matched FedAvg $-$0.019 instead of $-$0.018.
 
-\emph{Editorial completeness.} The statement on the use of AI tools is in Section 3.9, and all placeholders are replaced (minor comment 1).
+\emph{Editorial completeness.} The statement on the use of AI tools is in Section 3.9, and all placeholders are replaced \pend{authors: names, affiliations, acknowledgements, funding, competing interests, ethics wording and contributions still to be supplied} (minor comment 1).
 \changes Methods (Section 3.2): the duplicate check; Data and code availability statements; Section 3.9: use of AI tools; Supplement: Section S13 and Table~S13.
 
 %% ---------------------------------------------------------------------------------------------------------------
@@ -126,7 +126,7 @@ FedCLASP's S-B SD across seeds is 0.063 [\ldots] please report per-seed per-data
 \item \textit{\color{refgrey}Fig.~7 caption.} The caption now gives the colour scale and says what the white outlines are. A coarse map is a colour overlay whose opacity rises linearly with its probability, from transparent at 0 to 80\% (85\% in row c) at 1. In rows (a) and (b) the white outlines are the reference contours of the same three structures. In row (c) the white outline belongs to a different structure, the vertebra that the predicted map actually covers.
 \item \textit{\color{refgrey}KiTS23: 489 cases.} Checked against the KiTS23 repository: the public training release has 489 cases, and the challenge's test cases are not public. Section 3.2 now says ``the 489 cases of the public KiTS23 training release''.
 \item \textit{\color{refgrey}Local above centralised in Table 4.} Added to Section 4.6. Each S-B test scan is scored only on its own dataset's structures, so a local model learns exactly the images and label conventions it is scored against. A pooled model must also serve three other datasets and reconcile their conventions, which the new label-definition analysis (Major 2) quantifies.
-\item \textit{\color{refgrey}``FedAvg won by 0.053''.} Now ``in the real federation FedAvg exceeded FedCLASP by 0.053''.
+\item \textit{\color{refgrey}``FedAvg won by 0.053''.} The abstract now reads ``in the real federation FedAvg led FedCLASP by 0.053'', and Section 4.6 gives the difference as FedCLASP against FedAvg only.
 \end{enumerate}
 
 %% ---------------------------------------------------------------------------------------------------------------
