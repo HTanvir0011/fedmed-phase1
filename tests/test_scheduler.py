@@ -136,7 +136,7 @@ def test_idle_accounts_get_todays_code_for_a_run_between_sessions(tmp_path, monk
 def test_main_runs_wait_for_the_key_pilots(tmp_path, monkeypatch):
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
     main = [e for e in kn.PRIORITY if kn.EXPS[e]['phase'] == 2 and 'pilot' not in e and kn.EXPS[e]['data'] is None]
-    assert len(main) == 57 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']  # 19 arms x 3
+    assert len(main) == 75 and main[0] == 'SA_local_s0' and kn.EXPS[main[0]]['after'] == kn._plan['main_after']  # 25 arms x 3 (agent arm 3 Dec, five revision arms 7 Dec)
     assert '--split' not in kn.EXPS[main[0]]['eval_args']  # test scans: the default split
     sets = kn.EXPS[main[0]]['set']  # the final recipe: presence + coarse-mask head with its own class queries
     assert {'model.presence=true', 'model.locate=true', 'model.presence_queries=true', 'train.keep=last',
@@ -163,7 +163,7 @@ def test_sb_runs_only_on_hosts_holding_their_data_and_first_there(tmp_path, monk
     monkeypatch.setattr(kn, 'RESULTS', tmp_path)
     hosts, pilots, sb_main = kn._sb['hosts'], list(kn._sb['pilots']), kn._sb_main
     assert all(kn.EXPS[e]['data'] == 'sb' and kn.EXPS[e]['account'] == hosts for e in pilots + sb_main)
-    assert len(sb_main) == 39 and all(kn.EXPS[e]['after'] == pilots and kn.EXPS[e]['hold'] for e in sb_main)  # 13 arms x 3
+    assert len(sb_main) == 48 and all(kn.EXPS[e]['after'] == pilots and kn.EXPS[e]['hold'] for e in sb_main)  # 16 arms x 3 (agent arm 3 Dec, two revision arms 7 Dec)
     monkeypatch.setattr(kn, 'STATE', tmp_path / 'scheduler.json')
     fresh = kn.load_state()['exps']  # the main runs enter the state held; the S-A main runs (released) do not
     assert fresh[sb_main[0]]['hold'] and not fresh['SA_fedclasp_s0'].get('hold')

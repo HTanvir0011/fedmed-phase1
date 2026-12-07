@@ -17,9 +17,14 @@ Diagnostics of the automatic mode (each replaces one of its two decisions with t
            (false positives) keep their own box
   auto_PB  both from the reference: the oracle prompts with auto's largest-component step
            (auto_PB - auto splits into a presence part and a box part; 1 - auto_PB is what the masks lose)
+Sensitivity of automatic mode to its two thresholds (revision; one presence and coarse-mask pass serves them all):
+  auto_t<T>, auto_r<F>, auto_t<T>_r<F>   auto with presence threshold T (default: prompt.presence_threshold) and the
+           candidate's region taken where its coarse probability exceeds min(F, F x its peak) (default F = 0.5)
 A 3D model as SAM's localiser (automatic when that model is):
   pred3d   the oracle mode's prompts, but every box from an automatic 3D model's label map (--box-dir <id>.nii.gz,
            e.g. a federated nnU-Net's predictions) instead of the reference: what SAM adds to a 3D model's localisation
+  hybrid   ribs and vertebrae boxed from the --box-dir label map (pred3d's rule), every other structure self-prompted as
+           in auto: what a dedicated rib and vertebra labeller adds to automatic mode
 --pred-dir scores label maps <subject>.nii.gz from an automatic method instead (class ids as in classes.json), for
 example TotalSegmentator or nnU-Net, with exactly the same metrics.
 Metrics: Dice, IoU, precision, recall, HD95 and NSD at --nsd-tol mm (TotalSegmentator's 3 mm), per 3D volume and per
@@ -31,6 +36,7 @@ import csv
 import itertools
 import json
 import multiprocessing
+import re
 import time
 import zlib
 from concurrent.futures import ProcessPoolExecutor
@@ -73,6 +79,21 @@ def overlay(hu, lab, palette):
 AUTO = 'auto'  # self-prompting (FedCLASP deployment): no reference is used, every slice is segmented
 DECOMP = ('auto_P', 'auto_B', 'auto_PB')  # diagnostics: the reference stands in for presence (P) and/or boxes (B)
 SELF = (AUTO, *DECOMP)  # modes with automatic mode's per-slice decoding and largest-component step
+HYBRID = 'hybrid'  # ribs and vertebrae from a labeller's boxes (--box-dir), the rest self-prompted
+VARIANT = re.compile(r'auto(?:_t(\d*\.?\d+))?(?:_r(\d*\.?\d+))?')
+
+
+def variant(m, threshold):
+    """(presence threshold, region fraction) of a sensitivity mode 'auto_t<T>', 'auto_r<F>' or 'auto_t<T>_r<F>', or None."""
+    v = VARIANT.fullmatch(m)
+    if not v or m == AUTO:
+        return None
+    return float(v[1]) if v[1] else threshold, float(v[2]) if v[2] else 0.5
+
+
+def self_prompted(m):
+    """Modes that segment every slice without the reference and end with the largest-component step."""
+    return m in SELF or m == HYBRID or variant(m, 0.0) is not None
 
 
 def region_box(fg, margin):
@@ -88,9 +109,11 @@ def region_box(fg, margin):
     return max(0, x0 - gx), max(0, y0 - gy), min(fg.shape[1] - 1, x1 + gx), min(fg.shape[0] - 1, y1 + gy)
 
 
-def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32, threshold=0.5, classes=None, floor=0.05):
+def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32, threshold=0.5, classes=None, floor=0.05,
+               exclude=None):
     """Self-prompting on one slice. The candidates: with a presence head (model.presence) the classes whose presence
-    probability exceeds `threshold` (`classes`: these instead), else every class. Stage 1 finds each candidate's region:
+    probability exceeds `threshold` (`classes`: these instead), else every class; `exclude`: class ids never prompted.
+    Stage 1 finds each candidate's region:
     its coarse mask with model.locate (probability above 0.5, or above half its peak when that is lower; none when the
     peak is under `floor`: boxes from near-empty maps landed on noise, stage-2 Dice 0.03 in pilots5), else its class
     token decoded alone. A region of at least min_px pixels gives a box (region_box); stage 2 decodes token + box.
@@ -101,8 +124,10 @@ def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32, thresh
         plog, coarse = M.presence(sam, emb, coarse=True)
         if classes is None:
             cls = cls[plog.float().sigmoid() > threshold]
-            if not len(cls):
-                return [], None
+    if exclude is not None and len(cls):
+        cls = cls[~torch.isin(cls, exclude)]
+    if not len(cls):
+        return [], None
     if coarse is not None:
         prob = torch.cat([M.to_original(coarse[c - 1], hw, shape).sigmoid() for c in cls.split(chunk)])
         peak = prob.flatten(1).amax(1)
@@ -118,6 +143,37 @@ def auto_slice(sam, emb, hw, shape, dev, min_px=10, margin=0.1, chunk=32, thresh
                                        for k in found.tolist()])).to(dev)
     return ids.tolist(), torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape)
                                     for b, c in zip(boxes.split(16), ids.split(16))])
+
+
+def auto_variants(sam, emb, hw, shape, dev, variants, floor=0.05, min_px=10, margin=0.1, chunk=32):
+    """auto_slice under several (presence threshold, region fraction) settings from one presence and coarse-mask pass:
+    variants = {mode: (threshold, fraction)}; a candidate's region is its coarse probability above
+    min(fraction, fraction x peak) (auto_slice: 0.5). Each (class, box) is decoded once and shared by every setting that
+    keeps it. Returns {mode: (class ids, stage-2 logits)}, ([], None) where a setting finds nothing."""
+    out = {m: ([], None) for m in variants}
+    plog, coarse = M.presence(sam, emb, coarse=True)
+    p = plog.float().sigmoid()
+    cls = torch.arange(1, sam.class_tokens.shape[0], device=dev)
+    cls = cls[p > min(t for t, _ in variants.values())]
+    if not len(cls):
+        return out
+    prob = torch.cat([M.to_original(coarse[c - 1], hw, shape).sigmoid() for c in cls.split(chunk)])
+    peak = prob.flatten(1).amax(1)
+    for frac in sorted({f for _, f in variants.values()}):
+        fg = (prob > peak.mul(frac).clamp(max=frac)[:, None, None]) & (peak >= floor)[:, None, None]
+        found = (fg.flatten(1).sum(1) >= min_px).nonzero().flatten()
+        if not len(found):
+            continue
+        ids = cls[found]
+        boxes = torch.from_numpy(np.stack([data.to_sam_box(region_box(fg[k].cpu().numpy(), margin), shape, hw)
+                                           for k in found.tolist()])).to(dev)
+        logits = torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, shape)
+                            for b, c in zip(boxes.split(16), ids.split(16))])
+        for m, (t, f) in variants.items():
+            keep = p[ids - 1] > t
+            if f == frac and keep.any():
+                out[m] = (ids[keep].tolist(), logits[keep])
+    return out
 
 
 def z_runs(prob, threshold, k):
@@ -163,24 +219,37 @@ def boxes_3d_auto(prob, grid, threshold, hw, shape, cell=16, floor=0.05):
 def largest_components(pred):
     """Keep each class's largest 3D connected component (removes stray self-prompted detections far from the organ)."""
     out = np.zeros_like(pred)
-    for c in np.unique(pred[pred > 0]):
-        comp, n = ndimage.label(pred == c)
+    for c, box in enumerate(ndimage.find_objects(pred), start=1):  # on each class's bounding box: same result, much faster
+        if box is None:
+            continue
+        comp, n = ndimage.label(pred[box] == c)
         if n:
-            out[comp == np.argmax(np.bincount(comp.ravel())[1:]) + 1] = c
+            out[box][comp == np.argmax(np.bincount(comp.ravel())[1:]) + 1] = c
     return out
 
 
 @torch.no_grad()
-def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None):
+def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None, level_ids=None):
     """Label map per prompt mode: one encoder pass per slice serves every mode; overlapping boxes go to the highest logit.
     Mode 'auto' needs a model with class tokens and uses no reference: it runs on every slice (see auto_slice).
-    boxmap: mode 'pred3d''s source of boxes, a 3D model's label map on lab's grid."""
-    if any(m in SELF for m in modes) and getattr(sam, 'class_tokens', None) is None:
+    boxmap: the source of boxes of modes 'pred3d' and 'hybrid', a 3D model's label map on lab's grid.
+    level_ids: mode 'hybrid''s rib and vertebra class ids (tensor), boxed from boxmap instead of self-prompted."""
+    if any(self_prompted(m) for m in modes) and getattr(sam, 'class_tokens', None) is None:
         raise SystemExit("prompt mode 'auto' needs a model trained with class tokens (model.class_tokens)")
     boxes3d = {c + 1: (s[0].start, s[0].stop - 1, (s[2].start, s[1].start, s[2].stop - 1, s[1].stop - 1))
                for c, s in enumerate(ndimage.find_objects(lab)) if s is not None}
     preds = {m: np.zeros_like(lab) for m in modes}
     thr, floor = p.get('presence_threshold', 0.5), p.get('coarse_floor', 0.05)
+    sweep = {m: variant(m, thr) for m in modes if variant(m, thr) is not None}
+    levels = None
+    if HYBRID in modes:
+        levels = level_ids.to(dev)
+        boxlev = np.where(np.isin(boxmap, level_ids.numpy()), boxmap, 0).astype(boxmap.dtype)
+
+    def put(m, z, ids, logits):
+        best, arg = logits.max(0)
+        preds[m][z] = np.where((best > 0).cpu().numpy(), np.asarray(ids)[arg.cpu().numpy()], 0)
+
     auto3d = AUTO in modes and bool(p.get('auto_3d'))
     if auto3d and not hasattr(getattr(sam, 'presence_head', None), 'pix'):
         raise SystemExit('prompt.auto_3d needs the coarse-mask head (a model trained with model.locate)')
@@ -194,12 +263,12 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None):
         # one generator per (subject, slice, mode): a mode's boxes do not depend on which other modes are run
         prompts = {m: slice_prompts('oracle' if m == 'pred3d' else m, boxmap[z] if m == 'pred3d' else lab[z], boxes3d, z,
                                     hw, p, np.random.default_rng([j, z, zlib.crc32(m.encode())]))
-                   for m in modes if m not in SELF}
+                   for m in modes if not self_prompted(m)}
         # the diagnostics' reference prompts: exactly the oracle mode's boxes (same generator)
         ref = (slice_prompts('oracle', lab[z], boxes3d, z, hw, p, np.random.default_rng([j, z, zlib.crc32(b'oracle')]))
                if any(m in DECOMP for m in modes) else ([], None))
-        if (not any(m in (AUTO, 'auto_B') for m in modes) and not any(ids_ for ids_, _ in prompts.values())
-                and not ref[0]):
+        if (not any(m in (AUTO, 'auto_B', HYBRID) or m in sweep for m in modes)
+                and not any(ids_ for ids_, _ in prompts.values()) and not ref[0]):
             continue
         image = data.sam_image(ct[z], d['windows'], hw, d.get('pixel_norm', 'imagenet')).to(dev)
         with amp():
@@ -217,6 +286,21 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None):
                     preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
             if any(m in DECOMP for m in modes):
                 diagnose(sam, emb, hw, lab[z].shape, dev, ref, modes, preds, z, thr, floor)
+            if sweep:
+                for m, (cls, logits) in auto_variants(sam, emb, hw, lab[z].shape, dev, sweep, floor=floor).items():
+                    if cls:
+                        put(m, z, cls, logits)
+            if HYBRID in modes:  # the labeller's rib and vertebra boxes (pred3d's rule) + auto for every other structure
+                ids_a, log_a = auto_slice(sam, emb, hw, lab[z].shape, dev, threshold=thr, floor=floor, exclude=levels)
+                ids_h, box_h = slice_prompts('oracle', boxlev[z], boxes3d, z, hw, p,
+                                             np.random.default_rng([j, z, zlib.crc32(HYBRID.encode())]))
+                parts = [log_a] if ids_a else []
+                if ids_h:
+                    idt = torch.as_tensor(ids_h, device=dev)
+                    parts.append(torch.cat([M.to_original(M.decode(sam, emb, b, c), hw, lab[z].shape)
+                                            for b, c in zip(box_h.to(dev).split(16), idt.split(16))]))
+                if parts:
+                    put(HYBRID, z, list(ids_a) + list(ids_h), torch.cat(parts))
             for m, (cls, boxes) in prompts.items():
                 if not cls:
                     continue
@@ -247,7 +331,7 @@ def sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap=None):
                 best, arg = logits.max(0)
                 preds[AUTO][z] = np.where((best > 0).cpu().numpy(), np.asarray(cls)[arg.cpu().numpy()], 0)
     for m in modes:
-        if m in SELF:
+        if self_prompted(m):
             preds[m] = largest_components(preds[m])
     return preds
 
@@ -289,14 +373,15 @@ def crop(shape, *boxes):
                  for i, n in enumerate(shape))
 
 
-def score_volume(sid, site, lab, preds, sp, names, tol):
+def score_volume(sid, site, lab, preds, sp, names, tol, dice_only=False):
     """3D rows per (mode, structure) and per-mode slice-pair sums [n, dice, hd95, hd95 n, nsd, missed] for one scan.
-    Each structure is scored on its crop: the same numbers as on whole slices and volumes, twice as fast."""
+    Each structure is scored on its crop: the same numbers as on whole slices and volumes, twice as fast.
+    dice_only: overlap metrics per volume only (no slice pairs, HD95 or NSD), for sweeps over many modes."""
     rows, pairs = [], {m: {} for m in preds}
     box = lambda boxes, c: boxes[c - 1] if c <= len(boxes) else None
     gt_slices, gt_vol = [ndimage.find_objects(s) for s in lab], ndimage.find_objects(lab)  # every structure's box
     for m, pred in preds.items():
-        for z, bg in enumerate(gt_slices):
+        for z, bg in enumerate([] if dice_only else gt_slices):
             bp = ndimage.find_objects(pred[z])
             for c in [i + 1 for i, b in enumerate(bg) if b is not None]:  # paper-style (slice, structure) pairs
                 cut = crop(lab[z].shape, bg[c - 1], box(bp, c))
@@ -313,7 +398,7 @@ def score_volume(sid, site, lab, preds, sp, names, tol):
         for c in sorted({i + 1 for boxes in (gt_vol, bp) for i, b in enumerate(boxes) if b is not None}):
             cut = crop(lab.shape, box(gt_vol, c), box(bp, c))
             pr, gt = pred[cut] == c, lab[cut] == c
-            h, n = boundary(pr, gt, sp, tol)
+            h, n = (float('nan'), float('nan')) if dice_only else boundary(pr, gt, sp, tol)
             rows.append(dict(mode=m, subject=sid, site=site, class_id=int(c), structure=names[int(c)],
                              gt_voxels=int(gt.sum()), pred_voxels=int(pr.sum()), **overlap(pr, gt), hd95_mm=h, nsd=n))
     return rows, pairs
@@ -335,6 +420,8 @@ def main():
     ap.add_argument('--save-nifti', type=int, default=2, help='save predicted label maps for the first N subjects')
     ap.add_argument('--overlays', type=int, default=3, help='save PNG overlays for the first N subjects')
     ap.add_argument('--workers', type=int, default=2, help='processes computing metrics while the GPU predicts')
+    ap.add_argument('--dice-only', action='store_true', help='per-volume overlap metrics only (no slice pairs, HD95, '
+                    'NSD): for the auto_t / auto_r sensitivity sweeps')
     ap.add_argument('--deadline', type=float, default=0, help='unix time: give up (exit code 3, nothing written) if a scan '
                     'would start after it, so a time-limited session can rerun the evaluation later')
     ap.add_argument('--set', nargs='*', default=[], metavar='KEY=VALUE', help='override run config (e.g. data paths)')
@@ -343,8 +430,8 @@ def main():
     a = ap.parse_args()
     if not a.run and not (a.pred_dir and a.out):
         ap.error('give --run, or --pred-dir with --out')
-    if 'pred3d' in a.prompts and not a.pred_dir and not a.box_dir:
-        ap.error('prompt mode pred3d needs --box-dir')
+    if {'pred3d', HYBRID} & set(a.prompts) and not a.pred_dir and not a.box_dir:
+        ap.error('prompt modes pred3d and hybrid need --box-dir')
     run = Path(a.run) if a.run else None
     base = (json.loads((run / 'config.json').read_text(encoding='utf-8')) if run
             else load_config([Path(__file__).parent / 'configs' / 'default.yaml']))
@@ -356,6 +443,7 @@ def main():
     modes = [a.pred_name] if a.pred_dir else a.prompts
     classes = json.loads((Path(d['prepared']) / 'classes.json').read_text(encoding='utf-8'))
     names = {v: k for k, v in classes.items()}
+    level_ids = torch.tensor(sorted(v for k, v in classes.items() if k.startswith(('rib_', 'vertebrae_'))))
     palette = np.random.default_rng(0).integers(40, 256, (len(classes), 3)).astype(np.float32)
     palette[0] = 0
 
@@ -425,12 +513,12 @@ def main():
                     print(f'skipping {sid}: no model for site {site!r}', flush=True)
                     continue
                 M.load_trainable(sam, torch.load(run / 'sites' / sites['files'][site], map_location='cpu'))
-            boxmap = data.read_lps(Path(a.box_dir) / f'{sid}.nii.gz')[0] if 'pred3d' in modes else None
+            boxmap = data.read_lps(Path(a.box_dir) / f'{sid}.nii.gz')[0] if {'pred3d', HYBRID} & set(modes) else None
             assert boxmap is None or boxmap.shape == lab.shape, f'{sid}: box map {boxmap.shape} vs reference {lab.shape}'
-            preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap)
+            preds = sam_predict(sam, ct, lab, sp, modes, j, d, p, dev, amp, boxmap, level_ids)
         if scored is not None and site in scored:
             preds = {m: np.where(np.isin(v, scored[site]), v, 0).astype(v.dtype) for m, v in preds.items()}
-        args = (sid, site, lab, preds, sp, names, a.nsd_tol)
+        args = (sid, site, lab, preds, sp, names, a.nsd_tol, a.dice_only)
         pending.append(pool.submit(score_volume, *args) if pool else score_volume(*args))
         while len(pending) > a.workers:  # bounded queue: at most `workers` scans waiting for metrics
             collect(pending.pop(0))
@@ -476,7 +564,7 @@ def main():
         subj = [np.mean([r['dice'] for r in v]) for v in per_subject.values()]
         subj_nsd = [np.mean([r['nsd'] for r in v]) for v in per_subject.values()]
         acc = pairs[m].values()
-        n = sum(v[0] for v in acc)
+        n = sum(v[0] for v in acc) or float('nan')  # no slice pairs with --dice-only
         macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
         s = dict(volumes=len(per_subject), dice_volume_macro=macro('dice'), nsd_volume_macro=macro('nsd'),
                  hd95_volume_macro_mm=macro('hd95_mm'),

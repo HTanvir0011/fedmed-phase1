@@ -66,6 +66,15 @@ arms:
                                                 federated.aggregate=label_aware, federated.distill=0.5]}
   SB_central_p2: {mode: central, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
                                         federated.score_label_sets=configs/label_sets/sb.yaml]}
+  # added 3 Dec (user: "add ai agent"): FedCLASP with the server-side aggregation agent (see phase2_sa_runs.yaml)
+  SB_fedclasp_agent: {mode: federated, sets: [federated.aggregate=label_aware, federated.agent=true, federated.distill=0.5]}
+  # added 7 Dec (referee report, user: "you can use those"): M7 compute-matched FedAvg under P2 (FedCLASP trained 1.35 x
+  # as long: 4.76 h against 3.53 h for 20,000 steps), so 27,000 steps; M6 reweighting strength gamma = 0.5 (see
+  # phase2_sa_runs.yaml). Held on entry like every S-B main arm; released by hand
+  SB_fedavg_cm_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sb_p2.yaml,
+                                            federated.score_label_sets=configs/label_sets/sb.yaml, train.max_steps=27000]}
+  SB_fedclasp_g05: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true,
+                                            federated.reweight_power=0.5, federated.distill=0.5]}
 pilots:  # validation scans only, 10,000 steps; the main runs wait for both
   SB_fedavg_pilot: {mode: federated, sets: [train.max_steps=10000]}
   SB_fedclasp_pilot: {mode: federated, sets: [train.max_steps=10000, federated.aggregate=label_aware,

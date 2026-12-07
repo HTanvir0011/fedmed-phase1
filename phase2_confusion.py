@@ -47,6 +47,19 @@ def confusion(pred, lab, k):
     return i // k, i % k, cm[i]
 
 
+def label_maps(nd, prepared):
+    """(subject, mode, file) of the label maps <subject>_<mode>.nii.gz in a nifti folder. Subjects are matched against
+    the reference labels, since S-B ids hold underscores themselves (kits23_case_00001) and so do modes (auto_PB)."""
+    known = {p.name.split('.nii')[0] for p in (Path(prepared) / 'labels').glob('*.nii*')}
+    for f in sorted(nd.glob('*.nii.gz')):
+        stem = f.name[:-7]
+        sid = max((s for s in known if stem.startswith(s + '_')), key=len, default=None)
+        if sid is None:
+            print(f'{f}: no reference label map, skipped', flush=True)
+            continue
+        yield sid, stem[len(sid) + 1:], f
+
+
 def collect(a):
     k = len(json.loads((Path(a.prepared) / 'classes.json').read_text(encoding='utf-8')))
     out = Path(a.out)
@@ -55,8 +68,7 @@ def collect(a):
         parts = nd.relative_to(a.inputs).parts  # /kaggle/input/notebooks/<user>/<kernel>/... on Kaggle
         kernel, run = next((p for p in parts if p.startswith('fedmed-')), parts[0]), nd.parent.name
         by_sid = {}
-        for f in sorted(nd.glob('*.nii.gz')):
-            sid, mode = f.name[:-7].split('_', 1)
+        for sid, mode, f in label_maps(nd, a.prepared):
             by_sid.setdefault(sid, []).append((mode, f))
         rows = []
         for sid, fs in by_sid.items():
@@ -67,6 +79,48 @@ def collect(a):
                 rows += [(mode, sid, p, g, v) for p, g, v in zip(*confusion(pr, lab, k))]
         pd.DataFrame(rows, columns=['mode', 'subject', 'pred', 'ref', 'voxels']).to_csv(out / f'{kernel}__{run}.csv', index=False)
         print(kernel, run, len(by_sid), 'scans', flush=True)
+
+
+def dice(p, g):
+    s = p.sum() + g.sum()
+    return 2 * (p & g).sum() / s if g.any() else np.nan
+
+
+def kits(a):
+    """KiTS23 kidneys rescored without their tumours (S-B label-definition check). Our S-B package maps KiTS23's kidney
+    and tumour labels both to kidney_<side> (whole-organ convention); TotalSegmentator's kidney masks have no tumour
+    class. Per run, KiTS23 test scan, mode and side: Dice against the packaged reference ('dice'), Dice with the tumour
+    voxels (raw label 2, both sides) left out of prediction and reference ('dice_no_tumour'), the share of the reference
+    kidney that is tumour and the share of tumour voxels predicted as that kidney. a.kits: a clone of the KiTS23
+    repository (dataset/case_*/segmentation.nii.gz), resampled onto the packaged grid exactly as fetch_sb.kits23 did."""
+    import SimpleITK as sitk
+    from fetch_sb import resample
+    ids = json.loads((Path(a.prepared) / 'classes.json').read_text(encoding='utf-8'))
+    rows, tumours = [], {}
+    for nd in sorted(Path(a.inputs).glob('**/nifti')):
+        for sid, mode, f in label_maps(nd, a.prepared):
+            if not sid.startswith('kits23_'):
+                continue
+            ref_img = sitk.ReadImage(str(data.label_path(a.prepared, sid)))
+            lab = data.read_lps(data.label_path(a.prepared, sid))[0]
+            if sid not in tumours:
+                raw = sitk.ReadImage(str(Path(a.kits) / 'dataset' / sid[len('kits23_'):] / 'segmentation.nii.gz'))
+                tumours[sid] = sitk.GetArrayFromImage(sitk.DICOMOrient(resample(raw, label=True, ref=ref_img), 'LPS')) == 2
+            tum, pr = tumours[sid], data.read_lps(f)[0]
+            assert tum.shape == lab.shape == pr.shape, f'{sid}: {tum.shape} {lab.shape} {pr.shape}'
+            kidney = np.isin(lab, [ids['kidney_left'], ids['kidney_right']])
+            for side in ('left', 'right'):
+                g, p = lab == ids[f'kidney_{side}'], pr == ids[f'kidney_{side}']
+                t = tum & g
+                rows.append(dict(run=nd.parent.name, subject=sid, mode=mode, side=side, ref_voxels=int(g.sum()),
+                                 tumour_voxels=int(t.sum()), dice=dice(p, g), dice_no_tumour=dice(p & ~tum, g & ~tum),
+                                 tumour_share=t.sum() / g.sum() if g.any() else np.nan,
+                                 tumour_as_kidney=(p & t).sum() / t.sum() if t.any() else np.nan,
+                                 tumour_in_ref=(kidney[tum].mean() if tum.any() else np.nan)))  # alignment check: ~1
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out / 'kits_no_tumour.csv', index=False)
+    print('kits:', len(tumours), 'scans,', len(rows), 'rows', flush=True)
 
 
 def classify(df, names):
@@ -132,7 +186,8 @@ def report(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('action', choices=['collect', 'report'])
+    ap.add_argument('action', choices=['collect', 'report', 'kits'])
+    ap.add_argument('--kits', help='kits: a clone of github.com/neheller/kits23 (its dataset/ holds the segmentations)')
     ap.add_argument('--prepared', help='collect: prepare_data.py output (labels/, classes.json)')
     ap.add_argument('--inputs', default='/kaggle/input', help='collect: searched for <kernel>/**/<run>/nifti folders')
     ap.add_argument('--out', default='/kaggle/working/conf')
@@ -140,7 +195,7 @@ def main():
     ap.add_argument('--classes', default='data/prepared/classes.json')
     ap.add_argument('--groups', default='configs/label_sets/groups.yaml')
     a = ap.parse_args()
-    collect(a) if a.action == 'collect' else report(a)
+    {'collect': collect, 'report': report, 'kits': kits}[a.action](a)
 
 
 if __name__ == '__main__':

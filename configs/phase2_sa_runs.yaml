@@ -98,6 +98,20 @@ arms:
   SA_fedclasp_norw_p4: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml,
                                                 federated.aggregate=label_aware, federated.distill=0.5]}
   SA_central_p4: {mode: central, sets: [federated.label_sets=configs/label_sets/sa_p4.yaml]}
+  # added 3 Dec (user: "add ai agent", follow-up after the pre-specified decision rule): FedCLASP whose 1/pi_c weights
+  # are set each round by the server-side aggregation agent (train.AggregationAgent) from the sites' update agreement
+  SA_fedclasp_agent: {mode: federated, sets: [federated.aggregate=label_aware, federated.agent=true, federated.distill=0.5]}
+  # added 7 Dec (referee report, user: "you can use those"). M7: compute-matched FedAvg under P2, where FedCLASP trained
+  # 1.36 x as long as FedAvg (4.50 h against 3.31 h for 20,100 steps): 27,300 steps. M6: sensitivity of FedCLASP to the
+  # reweighting strength gamma in w_c = (pi_bar / pi_c)^gamma (0.5 here; 1 is SA_fedclasp, 0 is SA_fedclasp_norw), the
+  # distillation weight (0.25 and 1.0; 0.5 in FedCLASP) and the teacher's presence threshold (0.7; 0.9 in FedCLASP)
+  SA_fedavg_cm_p2: {mode: federated, sets: [federated.label_sets=configs/label_sets/sa_p2.yaml, train.max_steps=27300]}
+  SA_fedclasp_g05: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true,
+                                            federated.reweight_power=0.5, federated.distill=0.5]}
+  SA_fedclasp_kd025: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.25]}
+  SA_fedclasp_kd1: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=1.0]}
+  SA_fedclasp_conf07: {mode: federated, sets: [federated.aggregate=label_aware, federated.reweight=true, federated.distill=0.5,
+                                               federated.distill_conf=0.7]}
 pilots:  # one seed, 20,000 steps, before milestone M1 (29 November 2026)
   SA_central_pilot: {mode: central, sets: [train.max_steps=20000]}       # RQ1: does the prompt mix close the box gap?
   SA_fedavg_pilot: {mode: federated, sets: [train.max_steps=20000]}

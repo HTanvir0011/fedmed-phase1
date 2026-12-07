@@ -297,6 +297,57 @@ def test_automatic_mode_decodes_only_classes_the_presence_head_finds(monkeypatch
                              {'auto_3d': True}, torch.device('cpu'), None)
 
 
+def test_threshold_sweep_reproduces_automatic_mode_per_setting(monkeypatch):
+    import types
+    import evaluate
+    monkeypatch.setattr(evaluate.M, 'decode', lambda sam, emb, b, c: b[:, :1, None].repeat(1, 256, 256) / 100)  # logits
+    coarse = torch.full((3, 64, 64), -9.0)  # follow the box, so a different box gives different logits
+    coarse[0, 8:16, 16:32], coarse[1, 30:40, 30:50], coarse[2, 2:6, 2:6] = 9.0, 0.0, 9.0
+    coarse[1, 33:37, 35:45] = 4.0  # class 2: a ridge above a plateau, so the region fraction matters
+    pres = torch.tensor([2.0, 0.0, -1.0])  # presence 0.88, 0.5, 0.27
+    monkeypatch.setattr(evaluate.M, 'presence', lambda sam, emb, coarse_=False, **k: (pres, coarse))
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    dev, hw, shape = torch.device('cpu'), (1024, 1024), (64, 64)
+    sweep = {f'auto_t{t}_r{f}': (t, f) for t in (0.1, 0.3, 0.6, 0.9) for f in (0.3, 0.5, 0.7)}
+    got = evaluate.auto_variants(sam, None, hw, shape, dev, sweep)
+    for t in (0.1, 0.3, 0.6, 0.9):  # region fraction 0.5 is auto_slice's rule: identical classes and logits
+        ids, logits = evaluate.auto_slice(sam, None, hw, shape, dev, threshold=t)
+        gi, gl = got[f'auto_t{t}_r0.5']
+        assert gi == ids and (logits is None) == (gl is None) and (gl is None or torch.equal(gl, logits))
+    assert got['auto_t0.9_r0.5'] == ([], None) and got['auto_t0.1_r0.5'][0] == [1, 2, 3]
+    assert not torch.equal(got['auto_t0.1_r0.3'][1][1], got['auto_t0.1_r0.7'][1][1])  # class 2's box depends on the fraction
+    assert evaluate.variant('auto_t0.2', 0.3) == (0.2, 0.5) and evaluate.variant('auto_r0.7', 0.3) == (0.3, 0.7)
+    assert evaluate.variant('auto', 0.3) is None and evaluate.variant('auto_PB', 0.3) is None
+    assert all(evaluate.self_prompted(m) for m in ('auto', 'auto_P', 'hybrid', 'auto_t0.1_r0.3'))
+    assert not any(evaluate.self_prompted(m) for m in ('oracle', 'pred3d', 'box3d'))
+
+
+def test_hybrid_mode_takes_level_boxes_from_the_labeller_and_self_prompts_the_rest(monkeypatch):
+    import contextlib
+    import types
+    import evaluate
+    calls = []
+
+    def decode(sam, emb, boxes, classes):
+        calls.extend(int(c) for c in classes)
+        return torch.full((len(classes), 256, 256), 5.0)
+    monkeypatch.setattr(evaluate.M, 'decode', decode)
+    monkeypatch.setattr(evaluate.M, 'embed', lambda sam, image: None)
+    monkeypatch.setattr(evaluate.data, 'sam_image', lambda *a, **k: torch.zeros(3, 8, 8))
+    coarse = torch.full((3, 64, 64), -9.0)
+    coarse[:, 8:16, 16:32] = 9.0
+    monkeypatch.setattr(evaluate.M, 'presence', lambda sam, emb, coarse_=False, **k: (torch.tensor([3., 3, -3]), coarse))
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    lab = np.zeros((1, 64, 64), np.uint8)
+    box = np.zeros((1, 64, 64), np.uint8)
+    box[0, 10:20, 10:20] = 3  # the labeller finds class 3 (a "level") on the slice
+    preds = evaluate.sam_predict(sam, np.zeros((1, 64, 64)), lab, (1.0, 1.0, 1.0), ['hybrid'], 0, {'windows': []},
+                                 {'presence_threshold': 0.3, 'expand_px': 0}, torch.device('cpu'), contextlib.nullcontext,
+                                 box, torch.tensor([1, 3]))
+    # classes 1 and 3 are levels: 1, found by the presence head, is not self-prompted; 3 comes from the labeller's box
+    assert sorted(set(calls)) == [2, 3] and set(np.unique(preds['hybrid'])) <= {0, 2, 3}
+
+
 def test_automatic_mode_diagnostics_swap_in_reference_presence_and_boxes(monkeypatch):
     import types
     import evaluate
@@ -389,6 +440,15 @@ def test_annotation_weights_make_partial_label_updates_unbiased():
     effective = pi * w.numpy()  # what each class contributes to the aggregated update, per unit of its own gradient
     assert np.allclose(effective[1:4], effective[1]) and effective[4] == 0 and w[0] == 0  # every annotated class alike
     assert np.isclose((pi[1:4] * w.numpy()[1:4]).sum() / pi[1:4].sum(), 1)  # mean weight over annotated data is 1
+
+
+def test_annotation_weights_power_interpolates_between_none_and_full():
+    from train import annotation_weights
+    args = ({'A': {1, 2}, 'B': {2, 3}}, {'A': 1, 'B': 3}, 4)
+    full, half, none = (annotation_weights(*args, power=g).numpy() for g in (1.0, 0.5, 0.0))
+    assert np.array_equal(full, annotation_weights(*args).numpy())  # gamma 1 = the paper's weights, bit for bit
+    assert np.allclose(half[1:4], np.sqrt(full[1:4])) and np.allclose(none[1:4], 1)
+    assert half[0] == none[0] == half[4] == none[4] == 0  # classes annotated nowhere stay at 0 for every gamma
 
 
 def test_label_aware_rows_average_each_class_over_its_annotators_only():
@@ -778,6 +838,16 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
                     '--out', str(box), '--set', 'prompt.expand_px=0'], cwd=ROOT, check=True)
     read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(next((box / 'nifti').glob(f'*_{m}.nii.gz')))))  # noqa: E731
     assert read('oracle').any() and np.array_equal(read('pred3d'), read('oracle'))
+    sw = tmp_path / 'sweep'  # revision: threshold sweep + hybrid (no rib or vertebra here: hybrid = auto), Dice only
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto', 'auto_t0.3',
+                    'auto_t0.05_r0.3', 'hybrid', '--box-dir', str(prep / 'labels'), '--dice-only', '--max-volumes', '1',
+                    '--save-nifti', '1', '--overlays', '0', '--out', str(sw), '--set', 'prompt.presence_threshold=0.3'],
+                   cwd=ROOT, check=True)
+    modes = json.loads((sw / 'summary.json').read_text())['modes']
+    assert set(modes) == {'auto', 'auto_t0.3', 'auto_t0.05_r0.3', 'hybrid'} and np.isnan(modes['auto']['nsd_subject_mean'])
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(sw / 'nifti' / next(  # noqa: E731
+        f.name for f in (sw / 'nifti').glob('*.nii.gz') if f.name.endswith(f'_{m}.nii.gz')))))
+    assert (read('auto_t0.3') == read('auto')).mean() > 0.999 and (read('hybrid') == read('auto')).mean() > 0.999
     # personalised federated LoRA (FedSA-LoRA style: up-factors A stay at each site) and the naive baseline
     run = tmp_path / 'runs' / 'personal'
     subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *common, 'federated.mu=0',

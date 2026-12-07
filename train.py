@@ -119,18 +119,70 @@ def pool_sums(sums):
                 per_site=[round(float(s[0].sum() / max(s[1].sum(), 1)), 4) for s in sums])
 
 
-def annotation_weights(label_sets, samples, ncls):
+def annotation_weights(label_sets, samples, ncls, power=1.0):
     """Loss weight per class id (0..ncls) that makes federated training with partial labels an unbiased estimate of
     training with every label: class c's loss is scaled by 1 / pi_c, pi_c = share of the training data (labelled
     slices) whose site annotates c. Sum over sites k of p_k * sum_{c in L_k} w_c * grad E_k[l_c] = sum_c grad E[l_c] when
     a class's expected gradient is the same at every site that annotates it (the assumption to state in the paper).
-    Normalised so the mean weight over annotated (class, data) pairs is 1; classes annotated nowhere get 0."""
+    Normalised so the mean weight over annotated (class, data) pairs is 1; classes annotated nowhere get 0.
+    power (federated.reweight_power, gamma): w_c = (pi_bar / pi_c) ** gamma; 1 is the full reweighting, 0 none."""
     total = sum(samples.values())
     pi = np.zeros(ncls + 1)
     for site, labels in label_sets.items():
         pi[sorted(labels)] += samples.get(site, 0) / total
-    w = np.where(pi > 0, 1 / np.maximum(pi, 1e-12), 0.0)
-    return torch.tensor(w * pi.sum() / (pi > 0).sum(), dtype=torch.float32)
+    w = np.where(pi > 0, 1 / np.maximum(pi, 1e-12), 0.0) * pi.sum() / (pi > 0).sum()
+    if power != 1:
+        w = np.where(pi > 0, w ** power, 0.0)
+    return torch.tensor(w, dtype=torch.float32)
+
+
+def _cos(a, b):
+    return float((a * b).sum() / (a.norm() * b.norm() + 1e-12))
+
+
+class AggregationAgent:
+    """Server-side agent (federated.agent): each round it observes how well sites' updates agree and decides each
+    class's loss weight for the next round. Why: the 1/pi_c weights (annotation_weights) assume that sites annotating a
+    class push it the same way; in the real federation they did not, and reweighting cost Dice. Observation: for a class
+    annotated at >= 2 sites, the mean pairwise cosine of those sites' class-token updates; for every class, also the
+    mean pairwise cosine of all sites' updates to the shared tensors (A). Memory: an exponential moving average per
+    class (rate beta). Action: w_c = 1 + gate_c * (w_c^full - 1), gate_c = clip(agreement_c, 0, 1), where classes
+    annotated at one site use A. It starts at gate 0 (no reweighting) and earns reweighting where sites agree."""
+
+    def __init__(self, full_w, label_sets, sites, beta=0.9, state=None):
+        self.full_w, self.beta, self.sites = full_w.clone(), float(beta), list(sites)
+        self.by_class = {c: [i for i, s in enumerate(self.sites) if c in label_sets[s]] for c in range(1, len(full_w))}
+        st = state or {}
+        self.agree = st.get('agree', torch.zeros(len(full_w)))
+        self.shared = st.get('shared', 0.0)
+
+    def observe(self, old, states, tokens='class_tokens'):
+        """Update the memory from one round: old = global state before the round, states = the sites' states after it."""
+        names = [n for n in old if n != tokens and n != 'presence_head.query']
+        deltas = [torch.cat([(s[n] - old[n]).float().flatten() for n in names]) for s in states]
+        pairs = [(i, j) for i in range(len(deltas)) for j in range(i + 1, len(deltas))]
+        a = sum(_cos(deltas[i], deltas[j]) for i, j in pairs) / max(len(pairs), 1)
+        self.shared = self.beta * self.shared + (1 - self.beta) * a
+        for c, k in self.by_class.items():
+            if len(k) >= 2 and tokens in old:
+                d = [(states[i][tokens][c] - old[tokens][c]).float() for i in k]
+                p = [(x, y) for x in range(len(d)) for y in range(x + 1, len(d))]
+                obs = sum(_cos(d[x], d[y]) for x, y in p) / len(p)
+            else:
+                obs = a
+            self.agree[c] = self.beta * self.agree[c] + (1 - self.beta) * obs
+        return self
+
+    def gates(self):
+        return self.agree.clamp(0, 1)
+
+    def weights(self):
+        w = 1 + self.gates() * (self.full_w - 1)
+        w[self.full_w == 0] = 0  # classes annotated nowhere stay unweighted
+        return w.float()
+
+    def state(self):
+        return dict(agree=self.agree.clone(), shared=self.shared)
 
 
 def label_aware_rows(rows, old, label_sets, sites, weights):
@@ -483,7 +535,12 @@ def run_fedavg(tr, ids, items, site, weights, cache, label_sets=None, parts=None
     payload = sum(v.numel() * v.element_size() for n, v in g.items() if n not in own)  # bytes per site per direction
     label_aware = bool(label_sets) and f.get('aggregate', 'fedavg') == 'label_aware' and 'class_tokens' in g
     if label_sets and f.get('reweight'):
-        tr.class_w = annotation_weights(label_sets, weights, tr.ncls)
+        tr.class_w = annotation_weights(label_sets, weights, tr.ncls, float(f.get('reweight_power', 1.0)))
+    agent = None
+    if label_sets and f.get('agent'):
+        agent = AggregationAgent(annotation_weights(label_sets, weights, tr.ncls), label_sets, sites,
+                                 f.get('agent_beta', 0.9), (s or {}).get('agent'))
+        tr.class_w = agent.weights()
     distill = f.get('distill', 0.0) if label_sets else 0.0
     every = set(range(1, tr.ncls + 1))
     while tr.step < t['max_steps'] and tr.bad < t['patience']:
@@ -508,6 +565,11 @@ def run_fedavg(tr, ids, items, site, weights, cache, label_sets=None, parts=None
         for n in ('class_tokens', 'presence_head.query') if label_aware else ():  # per-class rows (model.presence_queries)
             if n in g:
                 g[n] = label_aware_rows([x[n] for x in states], old[n], label_sets, sites, [weights[c] for c in sites])
+        if agent is not None:  # observe this round, decide next round's class weights
+            tr.class_w = agent.observe(old, states).weights()
+            gate = agent.gates()[1:]
+            tr.write(round=rnd, step=tr.step, agent_shared=round(agent.shared, 4), agent_gate_mean=round(float(gate.mean()), 4),
+                     agent_gate_min=round(float(gate.min()), 4), agent_gate_max=round(float(gate.max()), 4))
         M.load_trainable(tr.sam, g)
         if tr.step // t['val_every'] > start // t['val_every'] or tr.step >= t['max_steps']:
             if own:  # personalised: every site's own model on its own scans
@@ -526,7 +588,7 @@ def run_fedavg(tr, ids, items, site, weights, cache, label_sets=None, parts=None
             if own and tr.saved:  # the site models go with best.pt (train.keep=last: the latest)
                 for c in sites:
                     torch.save({n: mine[c].get(n, x) for n, x in g.items()}, tr.out / 'sites' / site_file(c))
-        tr.save_state(state, round=rnd, local=mine)
+        tr.save_state(state, round=rnd, local=mine, agent=agent.state() if agent is not None else None)
     return True
 
 
