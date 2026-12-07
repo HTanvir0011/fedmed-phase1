@@ -320,11 +320,36 @@ Each S-A site differs from the others in its patients, scanners and label set at
 \caption{Sensitivity of automatic Dice. (a) Inference on S-A (109 test scans): presence threshold (default 0.3) and region fraction $f$ in $\min(f, f\,m_c)$ (default 0.5), varied one at a time on the trained models; run after the main analysis and not used to choose any setting. (b) Training: FedCLASP retrained with one setting changed, on S-A and S-B (mean $\pm$ SD over three seeds), against the default FedCLASP, FedAvg and compute-matched FedAvg}\label{tab:s9}
 \footnotesize
 %% <rv:S9>
-\pend{Table S9 to be filled from the evaluation and training runs launched for the revision: (a) presence threshold 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7 and region fraction 0.3, 0.5, 0.7 for FedCLASP, FedAvg, compute-matched FedAvg and centralised training; (b) teacher threshold 0.7, distillation weight 0.25 and 1.0, and $\gamma=0.5$ on S-A, and $\gamma=0.5$ on S-B.}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc@{}}
+\toprule
+(a) Setting & FedCLASP & FedAvg & FedAvg-cm & Central & \twoline{FedCLASP\\$-$ FedAvg} & \twoline{FedCLASP\\$-$ FedAvg-cm}\\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Presence threshold (region fraction 0.5)}}\\
+\quad 0.1 & 0.306 & 0.278 & 0.327 & 0.421 & \twoline{0.028\\{[}0.023, 0.032{]}} & \twoline{$-$0.021\\{[}$-$0.026, $-$0.016{]}}\\
+\quad 0.2 & 0.307 & 0.276 & 0.326 & 0.422 & \twoline{0.031\\{[}0.026, 0.036{]}} & \twoline{$-$0.020\\{[}$-$0.024, $-$0.015{]}}\\
+\quad 0.3 (default) & 0.305 & 0.271 & 0.323 & 0.418 & \twoline{0.033\\{[}0.028, 0.039{]}} & \twoline{$-$0.018\\{[}$-$0.023, $-$0.013{]}}\\
+\quad 0.4 & 0.300 & 0.264 & 0.319 & 0.410 & \twoline{0.036\\{[}0.030, 0.042{]}} & \twoline{$-$0.019\\{[}$-$0.024, $-$0.013{]}}\\
+\quad 0.5 & 0.293 & 0.256 & 0.312 & 0.401 & \twoline{0.037\\{[}0.031, 0.043{]}} & \twoline{$-$0.019\\{[}$-$0.024, $-$0.013{]}}\\
+\quad 0.6 & 0.282 & 0.245 & 0.303 & 0.387 & \twoline{0.037\\{[}0.031, 0.044{]}} & \twoline{$-$0.021\\{[}$-$0.027, $-$0.015{]}}\\
+\quad 0.7 & 0.266 & 0.231 & 0.288 & 0.364 & \twoline{0.036\\{[}0.029, 0.043{]}} & \twoline{$-$0.022\\{[}$-$0.028, $-$0.015{]}}\\
+\multicolumn{7}{@{}l}{\textit{Region fraction (presence threshold 0.3)}}\\
+\quad 0.3 & 0.299 & 0.271 & 0.323 & 0.416 & \twoline{0.028\\{[}0.023, 0.033{]}} & \twoline{$-$0.024\\{[}$-$0.030, $-$0.018{]}}\\
+\quad 0.5 (default) & \multicolumn{6}{c}{as presence threshold 0.3}\\
+\quad 0.7 & 0.304 & 0.268 & 0.318 & 0.416 & \twoline{0.036\\{[}0.030, 0.042{]}} & \twoline{$-$0.013\\{[}$-$0.018, $-$0.009{]}}\\
+\botrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}
+\footnotesize
+Dice per patient, mean over three seeds (SD over seeds at most 0.050); differences paired per patient with seeds averaged, 95\% bootstrap CI in brackets. Ranking of the four arms at every setting: Centralised $>$ FedAvg-cm $>$ FedCLASP $>$ FedAvg.
+\end{minipage}
+\par\medskip
+\pend{(b) Retrained arms: teacher threshold 0.7, distillation weight 0.25 and 1.0, $\gamma=0.5$ on S-A, $\gamma=0.5$ on S-B.}
 %% </rv:S9>
 \end{table}
 
-\pend{Text on the sensitivity results.}
+The thresholds of the automatic mode matter less than the training method (Table~S9a). Lowering the presence threshold below its default changed FedCLASP's Dice by at most 0.002; raising it lowered the Dice of every arm, FedCLASP's by 0.039 at 0.7, because structures with lower presence scores are no longer decoded. The region fraction changed it by at most 0.006. At every setting FedCLASP stayed 0.028--0.037 above FedAvg and 0.013--0.024 below compute-matched FedAvg, and the ranking of the four arms never changed. \pend{Text on the retrained arms (b).}
 
 \section*{S10 Real federation per seed}
 
@@ -499,7 +524,31 @@ Within institutions we found 19 candidate pairs where 3.8 were expected by chanc
 \caption{The public TotalSegmentator model (version 2.18) as localiser on S-A: all 109 test scans, and the 65 that belong to the test split of the dataset's version 2.0.1 and were therefore held out from its training. (a) SAM in automatic mode with boxes from TotalSegmentator's label maps, for the 49 ribs and vertebrae only (SAM's own self-prompting for every other structure) or for all structures. (b) Where the masks of the ribs and vertebrae land}\label{tab:s14}
 \footnotesize
 %% <rv:S14>
-\pend{(a) SAM with TotalSegmentator boxes: from the S-A evaluation kernels (modes pred3d and hybrid).}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llccccccc@{}}
+\toprule
+& & \multicolumn{4}{c}{All structures, boxes from} & \multicolumn{3}{c}{Ribs and vertebrae, boxes from}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-9}
+(a) Scans & SAM & own & TS r+v & TS all & true & own & TS & true\\
+\midrule
+109 & FedCLASP & 0.305 & 0.572 (52\%) & 0.801 (96\%) & 0.822 & 0.104 & 0.801 (94\%) & 0.844\\
+ & FedAvg & 0.271 & 0.538 (49\%) & 0.798 (96\%) & 0.820 & 0.088 & 0.775 (92\%) & 0.838\\
+ & FedAvg-cm & 0.323 & 0.580 & 0.802 &  & 0.133 & 0.798 & \\
+ & Central & 0.418 & 0.647 (55\%) & 0.813 (95\%) & 0.834 & 0.225 & 0.818 (94\%) & 0.856\\
+ & TS alone & \multicolumn{4}{c}{0.885} & \multicolumn{3}{c}{0.909}\\
+\addlinespace[2pt]
+65 & FedCLASP & 0.321 & 0.596 (53\%) & 0.834 (99\%) & 0.841 & 0.120 & 0.846 (97\%) & 0.870\\
+ & FedAvg & 0.281 & 0.561 (50\%) & 0.832 (99\%) & 0.839 & 0.093 & 0.819 (94\%) & 0.865\\
+ & FedAvg-cm & 0.343 & 0.608 & 0.837 &  & 0.147 & 0.844 & \\
+ & Central & 0.446 & 0.676 (56\%) & 0.848 (99\%) & 0.853 & 0.264 & 0.863 (97\%) & 0.883\\
+ & TS alone & \multicolumn{4}{c}{0.928} & \multicolumn{3}{c}{0.958}\\
+\botrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}
+\footnotesize
+Dice per patient, seeds averaged. TS: TotalSegmentator; TS r+v: its boxes for the ribs and vertebrae only. In brackets: share of the gap between own and true boxes that the TotalSegmentator boxes close (as Fig.~8; not available for FedAvg-cm, which was not evaluated with true boxes). TS alone: TotalSegmentator\textquoteright s own segmentation, over the 116 classes it shares with our label set.
+\end{minipage}
 \par\medskip
 \setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc@{}}
@@ -519,6 +568,6 @@ Percentage of the ribs and vertebrae present in the test scans, by where the pre
 %% </rv:S14>
 \end{table}
 
-\pend{Text on TotalSegmentator as localiser.}
+TotalSegmentator's boxes nearly close the gap between SAM's own boxes and the true boxes (Table~S14a): by 95--96\% for every training arm on all 109 test scans and by 99\% on the 65 scans held out from TotalSegmentator's training, so that the four arms end within 0.015 Dice of each other (0.798--0.813 on the 109 scans). Boxes for the ribs and vertebrae alone close 49--55\% of the overall gap, and 92--94\% of the gap on the ribs and vertebrae themselves (94--97\% on the held-out scans). TotalSegmentator puts 96.4\% of the ribs and vertebrae on the right structure (98.9\% on the held-out scans), whereas FedCLASP's own boxes put 29.8\% there and 41.6\% on a neighbouring level (Table~S14b). The level confusion therefore lies in the slice-wise localiser, not in SAM's segmentation once it has a box.
 
 \end{document}
