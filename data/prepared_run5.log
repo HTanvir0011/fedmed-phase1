@@ -1,0 +1,108 @@
+1939 subjects, 117 structures, meta rows: 1939, workers: 3
+50/1939 subjects, 104s
+100/1939 subjects, 192s
+150/1939 subjects, 260s
+200/1939 subjects, 342s
+250/1939 subjects, 423s
+300/1939 subjects, 514s
+350/1939 subjects, 593s
+400/1939 subjects, 685s
+450/1939 subjects, 763s
+500/1939 subjects, 880s
+550/1939 subjects, 976s
+600/1939 subjects, 1073s
+650/1939 subjects, 1168s
+700/1939 subjects, 1274s
+750/1939 subjects, 1348s
+800/1939 subjects, 1461s
+850/1939 subjects, 1547s
+900/1939 subjects, 1655s
+950/1939 subjects, 1764s
+1000/1939 subjects, 1871s
+1050/1939 subjects, 1958s
+1100/1939 subjects, 2048s
+1150/1939 subjects, 2145s
+1200/1939 subjects, 2280s
+1250/1939 subjects, 2322s
+1300/1939 subjects, 2348s
+1350/1939 subjects, 2397s
+1400/1939 subjects, 2478s
+1450/1939 subjects, 2509s
+1500/1939 subjects, 2548s
+1550/1939 subjects, 2584s
+1600/1939 subjects, 2724s
+1650/1939 subjects, 2924s
+1700/1939 subjects, 3120s
+1750/1939 subjects, 3219s
+1800/1939 subjects, 3294s
+1850/1939 subjects, 3458s
+1900/1939 subjects, 3594s
+1939/1939 subjects, 3713s
+# Dataset audit
+
+- Root: `data\TotalSegmentator_v3`
+- Format: NIfTI (`ct.nii.gz` + one binary `segmentations/<structure>.nii.gz` per structure)
+- Subjects found: 1939; with a meta.csv row: 1939; meta columns: image_id, age, institute, study_type, split, manufacturer, scanner_model, kvp, convolution_kernel, slice_thickness, pathology, pathology_location, gender
+- Unreadable subjects: 0; with a mask on a different grid: 0; missing some mask files: 0; excluded from splits: 44
+- Structures (classes): 117 + background; ids = 1 + alphabetical index (see `classes.json`)
+- Channels: 1 (CT, HU); pixel types: {'16-bit signed integer': 1939}; orientations: {'RAS': 1939}
+- Axial slices min/median/max: 22 / 210 / 1266; labelled slices: 0 / 207 / 912
+- Spacing x / y / z in mm (min/median/max): 1.5 / 1.5 / 1.5 | 1.5 / 1.5 / 1.5 | 1.5 / 1.5 / 1.5
+- HU range: min -32752.0, max 32763.0; subjects with values below -1024: 1932
+- Non-binary mask voxels: 11; overlapping structure voxels: 8323229 in 1858 subjects (later class id wins)
+- Split: official `split` column of meta.csv; it has no validation scans, so 10% of each institute's training subjects (seed 0) form the validation split. Sizes: {'train': 1608, 'val': 178, 'test': 109}; labelled axial slices: {'train': 398348, 'val': 45879, 'test': 28659}
+- Patient identifier column: none, so each image is treated as its own patient and leakage between scans of the same patient cannot be ruled out; groups spanning splits: 0
+
+## `institute` per split
+
+| value | train | val | test |
+|---|---|---|---|
+| (blank) | 247 | 27 | 25 |
+| A | 79 | 9 | 8 |
+| B | 45 | 5 | 3 |
+| C | 105 | 12 | 10 |
+| D | 2 | 0 | 1 |
+| E | 48 | 5 | 5 |
+| F | 5 | 0 | 1 |
+| G | 19 | 2 | 0 |
+| H | 1 | 0 | 0 |
+| I | 1 | 0 | 0 |
+| J | 1050 | 117 | 55 |
+| K | 6 | 1 | 1 |
+
+## `study_type` per split
+
+| value | train | val | test |
+|---|---|---|---|
+| (blank) | 247 | 27 | 25 |
+| ct abdomen | 51 | 3 | 6 |
+| ct abdomen / pelvis | 6 | 1 | 0 |
+| ct abdomen-pelvis | 126 | 18 | 11 |
+| ct angiography abdomen-pelvis | 15 | 3 | 1 |
+| ct angiography abdomen-pelvis-leg | 12 | 2 | 1 |
+| ct angiography chest | 14 | 0 | 0 |
+| ct angiography chest-abdomen-pelvis | 14 | 2 | 2 |
+| ct angiography head | 56 | 6 | 3 |
+| ct angiography neck | 4 | 1 | 1 |
+| ct angiography neck-thx-abd-pelvis-leg | 49 | 2 | 1 |
+| ct angiography pelvis-leg | 14 | 1 | 2 |
+| ct aortic valve | 29 | 4 | 1 |
+| ct artrium | 10 | 3 | 0 |
+| ct chest | 18 | 1 | 0 |
+| ct chest-abdomen | 45 | 6 | 3 |
+| ct chest-abdomen-pelvis | 136 | 18 | 11 |
+| ct chest-chest | 35 | 3 | 1 |
+| ct chest-neck | 68 | 8 | 3 |
+| ct coronary arteries | 3 | 0 | 0 |
+| ct gesichtshead | 36 | 4 | 1 |
+| ct head | 106 | 10 | 6 |
+| ct headbasis-felsenleg | 3 | 1 | 1 |
+| ct heart | 27 | 6 | 1 |
+| ct heart-thorakale aorta | 39 | 6 | 1 |
+| ct hip | 3 | 0 | 1 |
+| ct intervention | 36 | 3 | 1 |
+| ct lower limb | 14 | 1 | 0 |
+| ct lower limb both | 4 | 0 | 0 |
+| ct med. rea | 6 | 0 | 0 |
+| ct neck | 61 | 2 | 2 |
+| ct neck-chest-abdomen-pelvis | 92

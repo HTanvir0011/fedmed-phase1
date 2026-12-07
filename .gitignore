@@ -20,6 +20,15 @@
 !/results/phase2_*/
 !/results/revision/
 /results/phase1/_*/
+# data: only the split and metadata files (the CTs and label maps stay on this PC)
+!/data/
+/data/*
+!/data/prepared/
+/data/prepared/labels/
+!/data/totalseg_v201_meta.csv
+!/data/prepared_run5.log
+# small logs of the Kaggle benchmark, smoke and nnU-Net planning kernels
+!/kaggle_outputs/
 
 # never: secrets
 *token*.txt
