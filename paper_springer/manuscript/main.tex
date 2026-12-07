@@ -264,7 +264,9 @@ The study protocol specified one primary endpoint before the main runs: FedCLASP
 
 \subsection{Implementation}
 
-All 2D models were implemented in PyTorch~\cite{paszke2019pytorch} with SAM from Hugging Face Transformers~\cite{wolf2020transformers} and trained on Kaggle sessions with two NVIDIA T4 GPUs (16~GB), one run per GPU; sites were simulated sequentially in one process. Each 2D run took 3.3--4.9 hours of training; each 3D run 33--49 hours. Including evaluation, diagnostics and preliminary runs, the study used about 1,575 GPU-hours. Every method was trained with seeds 0, 1 and 2. [TODO: authors' statement on the use of AI tools, if any, as required by Springer Nature policy.]
+All 2D models were implemented in PyTorch~\cite{paszke2019pytorch} with SAM from Hugging Face Transformers~\cite{wolf2020transformers} and trained on Kaggle sessions with two NVIDIA T4 GPUs (16~GB), one run per GPU; sites were simulated sequentially in one process. Each 2D run took 3.3--4.9 hours of training; each 3D run 33--49 hours. Including evaluation, diagnostics and preliminary runs, the study used about 1,575 GPU-hours. Every method was trained with seeds 0, 1 and 2.
+
+\textit{Use of AI tools.} The federated learning in this study involves no AI agents: the sites are simulated training clients that only train and send their updates for averaging. The authors used a large language model, Claude (Anthropic), as an assistant for writing and testing code, scheduling the cloud experiments, computing the statistics, preparing figures, checking reference metadata against Crossref and publisher records, and drafting the manuscript. Every result was computed from the saved experiment outputs by scripts that are released with the code, and the authors reviewed and take full responsibility for the methods, results and text.
 
 %% ===================================================================================================================
 \section{Results}\label{sec:results}
