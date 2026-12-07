@@ -1,0 +1,29 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  74%|███████▎  | 231/314 [00:00<00:00, 2308.87it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2428.29it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.8298, macro 0.8116 (best 0.8298, no gain 0/5)
+step 4000: val dice pairs 0.8369, macro 0.8200 (best 0.8369, no gain 0/5)
+step 6000: val dice pairs 0.8457, macro 0.8242 (best 0.8457, no gain 0/5)
+step 8000: val dice pairs 0.8466, macro 0.8246 (best 0.8466, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SA_central_s0/run to continue
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 242/314 [00:00<00:00, 2405.64it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2795.80it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SA_central_s0/run/state.pt at step 8999 (best 0.8466, resume 1)
+/kaggle/working/code/train.py:321: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 10000: val dice pairs 0.8535, macro 0.8302 (best 0.8535, no gain 0/5)
+step 12000: val dice pairs 0.8578, macro 0.8357 (best 0.8578, no gain 0/5)
+step 14000: val dice pairs 0.8617, macro 0.8380 (best 0.8617, no gain 0/5)
+step 16000: val dice pairs 0.8610, macro 0.8369 (best 0.8617, no gain 0/5)
+step 18000: val dice pairs 0.8655, macro 0.8412 (best 0.8655, no gain 0/5)
+step 20000: val dice pairs 0.8649, macro 0.8396 (best 0.8655, no gain 0/5)
+{'steps': 20000, 'best_val': 0.8654793053335343, 'hours': 3.883, 'resumes': 1, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.6, 'lora': 'dual', 'rank': 8, 'mode': 'central'}

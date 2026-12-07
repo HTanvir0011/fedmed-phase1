@@ -1,0 +1,1174 @@
+%% BioMed_Central_Bib_Style_v1.01
+
+\begin{thebibliography}{65}
+% BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
+\ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
+\ifx \binits  \undefined \def \binits#1{#1}\fi
+\ifx \bauthor  \undefined \def \bauthor#1{#1}\fi
+\ifx \batitle  \undefined \def \batitle#1{#1}\fi
+\ifx \bjtitle  \undefined \def \bjtitle#1{#1}\fi
+\ifx \bvolume  \undefined \def \bvolume#1{\textbf{#1}}\fi
+\ifx \byear  \undefined \def \byear#1{#1}\fi
+\ifx \bissue  \undefined \def \bissue#1{#1}\fi
+\ifx \bfpage  \undefined \def \bfpage#1{#1}\fi
+\ifx \blpage  \undefined \def \blpage #1{#1}\fi
+\ifx \burl  \undefined \def \burl#1{\textsf{#1}}\fi
+\ifx \doiurl  \undefined \def \doiurl#1{\url{https://doi.org/#1}}\fi
+\ifx \betal  \undefined \def \betal{\textit{et al.}}\fi
+\ifx \binstitute  \undefined \def \binstitute#1{#1}\fi
+\ifx \binstitutionaled  \undefined \def \binstitutionaled#1{#1}\fi
+\ifx \bctitle  \undefined \def \bctitle#1{#1}\fi
+\ifx \beditor  \undefined \def \beditor#1{#1}\fi
+\ifx \bpublisher  \undefined \def \bpublisher#1{#1}\fi
+\ifx \bbtitle  \undefined \def \bbtitle#1{#1}\fi
+\ifx \bedition  \undefined \def \bedition#1{#1}\fi
+\ifx \bseriesno  \undefined \def \bseriesno#1{#1}\fi
+\ifx \blocation  \undefined \def \blocation#1{#1}\fi
+\ifx \bsertitle  \undefined \def \bsertitle#1{#1}\fi
+\ifx \bsnm \undefined \def \bsnm#1{#1}\fi
+\ifx \bsuffix \undefined \def \bsuffix#1{#1}\fi
+\ifx \bparticle \undefined \def \bparticle#1{#1}\fi
+\ifx \barticle \undefined \def \barticle#1{#1}\fi
+\bibcommenthead
+\ifx \bconfdate \undefined \def \bconfdate #1{#1}\fi
+\ifx \botherref \undefined \def \botherref #1{#1}\fi
+\ifx \url \undefined \def \url#1{\textsf{#1}}\fi
+\ifx \bchapter \undefined \def \bchapter#1{#1}\fi
+\ifx \bbook \undefined \def \bbook#1{#1}\fi
+\ifx \bcomment \undefined \def \bcomment#1{#1}\fi
+\ifx \oauthor \undefined \def \oauthor#1{#1}\fi
+\ifx \citeauthoryear \undefined \def \citeauthoryear#1{#1}\fi
+\ifx \endbibitem  \undefined \def \endbibitem {}\fi
+\ifx \bconflocation  \undefined \def \bconflocation#1{#1}\fi
+\ifx \arxivurl  \undefined \def \arxivurl#1{\textsf{#1}}\fi
+\csname PreBibitemsHook\endcsname
+
+%%% 1
+\bibitem[\protect\citeauthoryear{Wasserthal
+  et~al.}{2023}]{wasserthal2023totalsegmentator}
+\begin{barticle}
+\bauthor{\bsnm{Wasserthal}, \binits{J.}},
+\bauthor{\bsnm{Breit}, \binits{H.-C.}},
+\bauthor{\bsnm{Meyer}, \binits{M.T.}}, \betal:
+\batitle{{TotalSegmentator}: Robust segmentation of 104 anatomic structures in
+  {CT} images}.
+\bjtitle{Radiology: Artificial Intelligence}
+\bvolume{5}(\bissue{5}),
+\bfpage{230024}
+(\byear{2023})
+\doiurl{10.1148/ryai.230024}
+\end{barticle}
+\endbibitem
+
+%%% 2
+\bibitem[\protect\citeauthoryear{Isensee et~al.}{2021}]{isensee2021nnunet}
+\begin{barticle}
+\bauthor{\bsnm{Isensee}, \binits{F.}},
+\bauthor{\bsnm{Jaeger}, \binits{P.F.}},
+\bauthor{\bsnm{Kohl}, \binits{S.A.A.}},
+\bauthor{\bsnm{Petersen}, \binits{J.}},
+\bauthor{\bsnm{Maier-Hein}, \binits{K.H.}}:
+\batitle{{nnU-Net}: a self-configuring method for deep learning-based
+  biomedical image segmentation}.
+\bjtitle{Nature Methods}
+\bvolume{18}(\bissue{2}),
+\bfpage{203}--\blpage{211}
+(\byear{2021})
+\doiurl{10.1038/s41592-020-01008-z}
+\end{barticle}
+\endbibitem
+
+%%% 3
+\bibitem[\protect\citeauthoryear{Rieke et~al.}{2020}]{rieke2020future}
+\begin{barticle}
+\bauthor{\bsnm{Rieke}, \binits{N.}},
+\bauthor{\bsnm{Hancox}, \binits{J.}},
+\bauthor{\bsnm{Li}, \binits{W.}}, \betal:
+\batitle{The future of digital health with federated learning}.
+\bjtitle{npj Digital Medicine}
+\bvolume{3}(\bissue{1}),
+\bfpage{119}
+(\byear{2020})
+\doiurl{10.1038/s41746-020-00323-1}
+\end{barticle}
+\endbibitem
+
+%%% 4
+\bibitem[\protect\citeauthoryear{Sheller et~al.}{2020}]{sheller2020federated}
+\begin{barticle}
+\bauthor{\bsnm{Sheller}, \binits{M.J.}},
+\bauthor{\bsnm{Edwards}, \binits{B.}},
+\bauthor{\bsnm{Reina}, \binits{G.A.}}, \betal:
+\batitle{Federated learning in medicine: facilitating multi-institutional
+  collaborations without sharing patient data}.
+\bjtitle{Scientific Reports}
+\bvolume{10}(\bissue{1}),
+\bfpage{12598}
+(\byear{2020})
+\doiurl{10.1038/s41598-020-69250-1}
+\end{barticle}
+\endbibitem
+
+%%% 5
+\bibitem[\protect\citeauthoryear{McMahan et~al.}{2017}]{mcmahan2017fedavg}
+\begin{bchapter}
+\bauthor{\bsnm{McMahan}, \binits{B.}},
+\bauthor{\bsnm{Moore}, \binits{E.}},
+\bauthor{\bsnm{Ramage}, \binits{D.}},
+\bauthor{\bsnm{Hampson}, \binits{S.}},
+\bauthor{\bsnm{{Ag{\"u}era y Arcas}}, \binits{B.}}:
+\bctitle{Communication-efficient learning of deep networks from decentralized
+  data}.
+In: \bbtitle{Proceedings of the 20th International Conference on Artificial
+  Intelligence and Statistics}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{54},
+pp. \bfpage{1273}--\blpage{1282}
+(\byear{2017}).
+\burl{https://proceedings.mlr.press/v54/mcmahan17a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 6
+\bibitem[\protect\citeauthoryear{Kairouz et~al.}{2021}]{kairouz2021advances}
+\begin{barticle}
+\bauthor{\bsnm{Kairouz}, \binits{P.}},
+\bauthor{\bsnm{McMahan}, \binits{H.B.}},
+\bauthor{\bsnm{Avent}, \binits{B.}},
+\bauthor{\bsnm{Bellet}, \binits{A.}},
+\bauthor{\bsnm{Bennis}, \binits{M.}},
+\bauthor{\bsnm{Bhagoji}, \binits{A.N.}},
+\bauthor{\bsnm{Bonawitz}, \binits{K.}},
+\bauthor{\bsnm{Charles}, \binits{Z.}},
+\bauthor{\bsnm{Cormode}, \binits{G.}},
+\bauthor{\bsnm{Cummings}, \binits{R.}}, \betal:
+\batitle{Advances and open problems in federated learning}.
+\bjtitle{Foundations and Trends in Machine Learning}
+\bvolume{14}(\bissue{1--2}),
+\bfpage{1}--\blpage{210}
+(\byear{2021})
+\doiurl{10.1561/2200000083}
+\end{barticle}
+\endbibitem
+
+%%% 7
+\bibitem[\protect\citeauthoryear{Dayan et~al.}{2021}]{dayan2021exam}
+\begin{barticle}
+\bauthor{\bsnm{Dayan}, \binits{I.}},
+\bauthor{\bsnm{Roth}, \binits{H.R.}},
+\bauthor{\bsnm{Zhong}, \binits{A.}},
+\bauthor{\bsnm{Harouni}, \binits{A.}},
+\bauthor{\bsnm{Gentili}, \binits{A.}},
+\bauthor{\bsnm{Abidin}, \binits{A.Z.}},
+\bauthor{\bsnm{Liu}, \binits{A.}},
+\bauthor{\bsnm{Costa}, \binits{A.B.}},
+\bauthor{\bsnm{Wood}, \binits{B.J.}},
+\bauthor{\bsnm{Tsai}, \binits{C.-S.}}, \betal:
+\batitle{Federated learning for predicting clinical outcomes in patients with
+  {COVID-19}}.
+\bjtitle{Nature Medicine}
+\bvolume{27}(\bissue{10}),
+\bfpage{1735}--\blpage{1743}
+(\byear{2021})
+\doiurl{10.1038/s41591-021-01506-3}
+\end{barticle}
+\endbibitem
+
+%%% 8
+\bibitem[\protect\citeauthoryear{Pati et~al.}{2022}]{pati2022fets}
+\begin{barticle}
+\bauthor{\bsnm{Pati}, \binits{S.}},
+\bauthor{\bsnm{Baid}, \binits{U.}},
+\bauthor{\bsnm{Edwards}, \binits{B.}},
+\bauthor{\bsnm{Sheller}, \binits{M.}},
+\bauthor{\bsnm{Wang}, \binits{S.-H.}},
+\bauthor{\bsnm{Reina}, \binits{G.A.}},
+\bauthor{\bsnm{Foley}, \binits{P.}},
+\bauthor{\bsnm{Gruzdev}, \binits{A.}},
+\bauthor{\bsnm{Karkada}, \binits{D.}},
+\bauthor{\bsnm{Davatzikos}, \binits{C.}}, \betal:
+\batitle{Federated learning enables big data for rare cancer boundary
+  detection}.
+\bjtitle{Nature Communications}
+\bvolume{13}(\bissue{1}),
+\bfpage{7346}
+(\byear{2022})
+\doiurl{10.1038/s41467-022-33407-5}
+\end{barticle}
+\endbibitem
+
+%%% 9
+\bibitem[\protect\citeauthoryear{Fang and Yan}{2020}]{fang2020pann}
+\begin{barticle}
+\bauthor{\bsnm{Fang}, \binits{X.}},
+\bauthor{\bsnm{Yan}, \binits{P.}}:
+\batitle{Multi-organ segmentation over partially labeled datasets with
+  multi-scale feature abstraction}.
+\bjtitle{IEEE Transactions on Medical Imaging}
+\bvolume{39}(\bissue{11}),
+\bfpage{3619}--\blpage{3629}
+(\byear{2020})
+\doiurl{10.1109/TMI.2020.3001036}
+\end{barticle}
+\endbibitem
+
+%%% 10
+\bibitem[\protect\citeauthoryear{Shi et~al.}{2021}]{shi2021marginal}
+\begin{barticle}
+\bauthor{\bsnm{Shi}, \binits{G.}},
+\bauthor{\bsnm{Xiao}, \binits{L.}},
+\bauthor{\bsnm{Chen}, \binits{Y.}},
+\bauthor{\bsnm{Zhou}, \binits{S.K.}}:
+\batitle{Marginal loss and exclusion loss for partially supervised multi-organ
+  segmentation}.
+\bjtitle{Medical Image Analysis}
+\bvolume{70},
+\bfpage{101979}
+(\byear{2021})
+\doiurl{10.1016/j.media.2021.101979}
+\end{barticle}
+\endbibitem
+
+%%% 11
+\bibitem[\protect\citeauthoryear{Zhang et~al.}{2021}]{zhang2021dodnet}
+\begin{bchapter}
+\bauthor{\bsnm{Zhang}, \binits{J.}},
+\bauthor{\bsnm{Xie}, \binits{Y.}},
+\bauthor{\bsnm{Xia}, \binits{Y.}},
+\bauthor{\bsnm{Shen}, \binits{C.}}:
+\bctitle{{DoDNet}: Learning to segment multi-organ and tumors from multiple
+  partially labeled datasets}.
+In: \bbtitle{2021 {IEEE/CVF} Conference on Computer Vision and Pattern
+  Recognition ({CVPR})},
+pp. \bfpage{1195}--\blpage{1204}
+(\byear{2021}).
+\doiurl{10.1109/CVPR46437.2021.00125}
+\end{bchapter}
+\endbibitem
+
+%%% 12
+\bibitem[\protect\citeauthoryear{Xu et~al.}{2023}]{xu2023fedmenu}
+\begin{barticle}
+\bauthor{\bsnm{Xu}, \binits{X.}},
+\bauthor{\bsnm{Deng}, \binits{H.H.}},
+\bauthor{\bsnm{Gateno}, \binits{J.}},
+\bauthor{\bsnm{Yan}, \binits{P.}}:
+\batitle{Federated multi-organ segmentation with inconsistent labels}.
+\bjtitle{IEEE Transactions on Medical Imaging}
+\bvolume{42}(\bissue{10}),
+\bfpage{2948}--\blpage{2960}
+(\byear{2023})
+\doiurl{10.1109/TMI.2023.3270140}
+\end{barticle}
+\endbibitem
+
+%%% 13
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2023}]{wang2023condistfl}
+\begin{bchapter}
+\bauthor{\bsnm{Wang}, \binits{P.}},
+\bauthor{\bsnm{Shen}, \binits{C.}},
+\bauthor{\bsnm{Wang}, \binits{W.}},
+\bauthor{\bsnm{Oda}, \binits{M.}},
+\bauthor{\bsnm{Fuh}, \binits{C.-S.}},
+\bauthor{\bsnm{Mori}, \binits{K.}},
+\bauthor{\bsnm{Roth}, \binits{H.R.}}:
+\bctitle{{ConDistFL}: Conditional distillation for federated learning from
+  partially annotated data}.
+In: \bbtitle{Medical Image Computing and Computer Assisted Intervention --
+  {MICCAI} 2023 Workshops}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{14393},
+pp. \bfpage{311}--\blpage{321}
+(\byear{2023}).
+\doiurl{10.1007/978-3-031-47401-9_30}
+\end{bchapter}
+\endbibitem
+
+%%% 14
+\bibitem[\protect\citeauthoryear{Li et~al.}{2020}]{li2020fedprox}
+\begin{bchapter}
+\bauthor{\bsnm{Li}, \binits{T.}},
+\bauthor{\bsnm{Sahu}, \binits{A.K.}},
+\bauthor{\bsnm{Zaheer}, \binits{M.}},
+\bauthor{\bsnm{Sanjabi}, \binits{M.}},
+\bauthor{\bsnm{Talwalkar}, \binits{A.}},
+\bauthor{\bsnm{Smith}, \binits{V.}}:
+\bctitle{Federated optimization in heterogeneous networks}.
+In: \bbtitle{Proceedings of Machine Learning and Systems},
+vol. \bseriesno{2},
+pp. \bfpage{429}--\blpage{450}
+(\byear{2020}).
+\burl{https://proceedings.mlsys.org/paper_files/paper/2020/hash/1f5fe83998a09396ebe6477d9475ba0c-Abstract.html}
+\end{bchapter}
+\endbibitem
+
+%%% 15
+\bibitem[\protect\citeauthoryear{Karimireddy
+  et~al.}{2020}]{karimireddy2020scaffold}
+\begin{bchapter}
+\bauthor{\bsnm{Karimireddy}, \binits{S.P.}},
+\bauthor{\bsnm{Kale}, \binits{S.}},
+\bauthor{\bsnm{Mohri}, \binits{M.}},
+\bauthor{\bsnm{Reddi}, \binits{S.}},
+\bauthor{\bsnm{Stich}, \binits{S.}},
+\bauthor{\bsnm{Suresh}, \binits{A.T.}}:
+\bctitle{{SCAFFOLD}: Stochastic controlled averaging for federated learning}.
+In: \bbtitle{Proceedings of the 37th International Conference on Machine
+  Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{119},
+pp. \bfpage{5132}--\blpage{5143}
+(\byear{2020}).
+\burl{https://proceedings.mlr.press/v119/karimireddy20a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 16
+\bibitem[\protect\citeauthoryear{Li et~al.}{2022}]{li2022noniid}
+\begin{bchapter}
+\bauthor{\bsnm{Li}, \binits{Q.}},
+\bauthor{\bsnm{Diao}, \binits{Y.}},
+\bauthor{\bsnm{Chen}, \binits{Q.}},
+\bauthor{\bsnm{He}, \binits{B.}}:
+\bctitle{Federated learning on non-{IID} data silos: An experimental study}.
+In: \bbtitle{2022 {IEEE} 38th International Conference on Data Engineering
+  ({ICDE})},
+pp. \bfpage{965}--\blpage{978}
+(\byear{2022}).
+\doiurl{10.1109/ICDE53745.2022.00077}
+\end{bchapter}
+\endbibitem
+
+%%% 17
+\bibitem[\protect\citeauthoryear{Kirillov et~al.}{2023}]{kirillov2023sam}
+\begin{bchapter}
+\bauthor{\bsnm{Kirillov}, \binits{A.}},
+\bauthor{\bsnm{Mintun}, \binits{E.}},
+\bauthor{\bsnm{Ravi}, \binits{N.}}, \betal:
+\bctitle{{Segment Anything}}.
+In: \bbtitle{2023 {IEEE/CVF} International Conference on Computer Vision
+  ({ICCV})},
+pp. \bfpage{3992}--\blpage{4003}
+(\byear{2023}).
+\doiurl{10.1109/ICCV51070.2023.00371}
+\end{bchapter}
+\endbibitem
+
+%%% 18
+\bibitem[\protect\citeauthoryear{Ma et~al.}{2024}]{ma2024medsam}
+\begin{barticle}
+\bauthor{\bsnm{Ma}, \binits{J.}},
+\bauthor{\bsnm{He}, \binits{Y.}},
+\bauthor{\bsnm{Li}, \binits{F.}},
+\bauthor{\bsnm{Han}, \binits{L.}},
+\bauthor{\bsnm{You}, \binits{C.}},
+\bauthor{\bsnm{Wang}, \binits{B.}}:
+\batitle{Segment anything in medical images}.
+\bjtitle{Nature Communications}
+\bvolume{15}(\bissue{1}),
+\bfpage{654}
+(\byear{2024})
+\doiurl{10.1038/s41467-024-44824-z}
+\end{barticle}
+\endbibitem
+
+%%% 19
+\bibitem[\protect\citeauthoryear{Cheng et~al.}{2023}]{cheng2023sammed2d}
+\begin{botherref}
+\oauthor{\bsnm{Cheng}, \binits{J.}},
+\oauthor{\bsnm{Ye}, \binits{J.}},
+\oauthor{\bsnm{Deng}, \binits{Z.}}, et al.:
+{SAM-Med2D}.
+arXiv preprint arXiv:2308.16184
+(2023).
+\doiurl{10.48550/arXiv.2308.16184}
+\end{botherref}
+\endbibitem
+
+%%% 20
+\bibitem[\protect\citeauthoryear{Mazurowski et~al.}{2023}]{mazurowski2023sam}
+\begin{barticle}
+\bauthor{\bsnm{Mazurowski}, \binits{M.A.}},
+\bauthor{\bsnm{Dong}, \binits{H.}},
+\bauthor{\bsnm{Gu}, \binits{H.}},
+\bauthor{\bsnm{Yang}, \binits{J.}},
+\bauthor{\bsnm{Konz}, \binits{N.}},
+\bauthor{\bsnm{Zhang}, \binits{Y.}}:
+\batitle{Segment anything model for medical image analysis: An experimental
+  study}.
+\bjtitle{Medical Image Analysis}
+\bvolume{89},
+\bfpage{102918}
+(\byear{2023})
+\doiurl{10.1016/j.media.2023.102918}
+\end{barticle}
+\endbibitem
+
+%%% 21
+\bibitem[\protect\citeauthoryear{Huang et~al.}{2024}]{huang2024sam}
+\begin{barticle}
+\bauthor{\bsnm{Huang}, \binits{Y.}},
+\bauthor{\bsnm{Yang}, \binits{X.}},
+\bauthor{\bsnm{Liu}, \binits{L.}}, \betal:
+\batitle{Segment anything model for medical images?}
+\bjtitle{Medical Image Analysis}
+\bvolume{92},
+\bfpage{103061}
+(\byear{2024})
+\doiurl{10.1016/j.media.2023.103061}
+\end{barticle}
+\endbibitem
+
+%%% 22
+\bibitem[\protect\citeauthoryear{Hu et~al.}{2022}]{hu2022lora}
+\begin{bchapter}
+\bauthor{\bsnm{Hu}, \binits{E.J.}},
+\bauthor{\bsnm{Shen}, \binits{Y.}},
+\bauthor{\bsnm{Wallis}, \binits{P.}},
+\bauthor{\bsnm{Allen-Zhu}, \binits{Z.}},
+\bauthor{\bsnm{Li}, \binits{Y.}},
+\bauthor{\bsnm{Wang}, \binits{S.}},
+\bauthor{\bsnm{Wang}, \binits{L.}},
+\bauthor{\bsnm{Chen}, \binits{W.}}:
+\bctitle{{LoRA}: Low-rank adaptation of large language models}.
+In: \bbtitle{International Conference on Learning Representations}
+(\byear{2022}).
+\burl{https://openreview.net/forum?id=nZeVKeeFYf9}
+\end{bchapter}
+\endbibitem
+
+%%% 23
+\bibitem[\protect\citeauthoryear{Sun et~al.}{2024}]{sun2024ffalora}
+\begin{bchapter}
+\bauthor{\bsnm{Sun}, \binits{Y.}},
+\bauthor{\bsnm{Li}, \binits{Z.}},
+\bauthor{\bsnm{Li}, \binits{Y.}},
+\bauthor{\bsnm{Ding}, \binits{B.}}:
+\bctitle{Improving {LoRA} in privacy-preserving federated learning}.
+In: \bbtitle{International Conference on Learning Representations},
+pp. \bfpage{17978}--\blpage{17994}
+(\byear{2024}).
+\burl{https://proceedings.iclr.cc/paper_files/paper/2024/hash/4e243e95c913b367775d71d7182b99d9-Abstract-Conference.html}
+\end{bchapter}
+\endbibitem
+
+%%% 24
+\bibitem[\protect\citeauthoryear{Guo et~al.}{2025}]{guo2025fedsalora}
+\begin{bchapter}
+\bauthor{\bsnm{Guo}, \binits{P.}},
+\bauthor{\bsnm{Zeng}, \binits{S.}},
+\bauthor{\bsnm{Wang}, \binits{Y.}},
+\bauthor{\bsnm{Fan}, \binits{H.}},
+\bauthor{\bsnm{Wang}, \binits{F.}},
+\bauthor{\bsnm{Qu}, \binits{L.}}:
+\bctitle{Selective aggregation for low-rank adaptation in federated learning}.
+In: \bbtitle{International Conference on Learning Representations},
+pp. \bfpage{99003}--\blpage{99027}
+(\byear{2025}).
+\burl{https://proceedings.iclr.cc/paper_files/paper/2025/hash/f53a37f820d5be5930415d964f4a0187-Abstract-Conference.html}
+\end{bchapter}
+\endbibitem
+
+%%% 25
+\bibitem[\protect\citeauthoryear{Liu et~al.}{2024}]{liu2024fedfms}
+\begin{bchapter}
+\bauthor{\bsnm{Liu}, \binits{Y.}},
+\bauthor{\bsnm{Luo}, \binits{G.}},
+\bauthor{\bsnm{Zhu}, \binits{Y.}}:
+\bctitle{{FedFMS}: Exploring federated foundation models for medical image
+  segmentation}.
+In: \bbtitle{Medical Image Computing and Computer Assisted Intervention --
+  {MICCAI} 2024}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{15008},
+pp. \bfpage{283}--\blpage{293}
+(\byear{2024}).
+\doiurl{10.1007/978-3-031-72111-3_27}
+\end{bchapter}
+\endbibitem
+
+%%% 26
+\bibitem[\protect\citeauthoryear{Shaharabany
+  et~al.}{2023}]{shaharabany2023autosam}
+\begin{botherref}
+\oauthor{\bsnm{Shaharabany}, \binits{T.}},
+\oauthor{\bsnm{Dahan}, \binits{A.}},
+\oauthor{\bsnm{Giryes}, \binits{R.}},
+\oauthor{\bsnm{Wolf}, \binits{L.}}:
+{AutoSAM}: Adapting {SAM} to Medical Images by Overloading the Prompt Encoder.
+arXiv preprint arXiv:2306.06370
+(2023).
+\doiurl{10.48550/arXiv.2306.06370}
+\end{botherref}
+\endbibitem
+
+%%% 27
+\bibitem[\protect\citeauthoryear{Wu et~al.}{2023}]{wu2023selfprompt}
+\begin{bchapter}
+\bauthor{\bsnm{Wu}, \binits{Q.}},
+\bauthor{\bsnm{Zhang}, \binits{Y.}},
+\bauthor{\bsnm{Elbatel}, \binits{M.}}:
+\bctitle{Self-prompting large vision models for few-shot medical image
+  segmentation}.
+In: \bbtitle{Domain Adaptation and Representation Transfer ({DART} 2023)}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{14293},
+pp. \bfpage{156}--\blpage{167}
+(\byear{2023}).
+\doiurl{10.1007/978-3-031-45857-6_16}
+\end{bchapter}
+\endbibitem
+
+%%% 28
+\bibitem[\protect\citeauthoryear{Yue et~al.}{2024}]{yue2024surgicalsam}
+\begin{bchapter}
+\bauthor{\bsnm{Yue}, \binits{W.}},
+\bauthor{\bsnm{Zhang}, \binits{J.}},
+\bauthor{\bsnm{Hu}, \binits{K.}},
+\bauthor{\bsnm{Xia}, \binits{Y.}},
+\bauthor{\bsnm{Luo}, \binits{J.}},
+\bauthor{\bsnm{Wang}, \binits{Z.}}:
+\bctitle{{SurgicalSAM}: Efficient class promptable surgical instrument
+  segmentation}.
+In: \bbtitle{Proceedings of the {AAAI} Conference on Artificial Intelligence},
+vol. \bseriesno{38},
+pp. \bfpage{6890}--\blpage{6898}
+(\byear{2024}).
+\doiurl{10.1609/aaai.v38i7.28514}
+\end{bchapter}
+\endbibitem
+
+%%% 29
+\bibitem[\protect\citeauthoryear{Lin et~al.}{2025}]{lin2024samct}
+\begin{barticle}
+\bauthor{\bsnm{Lin}, \binits{X.}},
+\bauthor{\bsnm{Xiang}, \binits{Y.}},
+\bauthor{\bsnm{Wang}, \binits{Z.}},
+\bauthor{\bsnm{Cheng}, \binits{K.-T.}},
+\bauthor{\bsnm{Yan}, \binits{Z.}},
+\bauthor{\bsnm{Yu}, \binits{L.}}:
+\batitle{{SAMCT}: Segment any {CT} allowing labor-free task-indicator prompts}.
+\bjtitle{IEEE Transactions on Medical Imaging}
+\bvolume{44}(\bissue{3}),
+\bfpage{1386}--\blpage{1399}
+(\byear{2025})
+\doiurl{10.1109/TMI.2024.3493456}
+\end{barticle}
+\endbibitem
+
+%%% 30
+\bibitem[\protect\citeauthoryear{Xie et~al.}{2025}]{xie2024masksam}
+\begin{bchapter}
+\bauthor{\bsnm{Xie}, \binits{B.}},
+\bauthor{\bsnm{Tang}, \binits{H.}},
+\bauthor{\bsnm{Duan}, \binits{B.}},
+\bauthor{\bsnm{Cai}, \binits{D.}},
+\bauthor{\bsnm{Yan}, \binits{Y.}},
+\bauthor{\bsnm{Agam}, \binits{G.}}:
+\bctitle{{MaskSAM}: Auto-prompt {SAM} with mask classification for volumetric
+  medical image segmentation}.
+In: \bbtitle{2025 {IEEE/CVF} International Conference on Computer Vision
+  ({ICCV})},
+pp. \bfpage{24423}--\blpage{24433}
+(\byear{2025}).
+\doiurl{10.1109/ICCV51701.2025.02264}
+\end{bchapter}
+\endbibitem
+
+%%% 31
+\bibitem[\protect\citeauthoryear{Zhu et~al.}{2025}]{deer2024}
+\begin{barticle}
+\bauthor{\bsnm{Zhu}, \binits{M.}},
+\bauthor{\bsnm{Mao}, \binits{A.}},
+\bauthor{\bsnm{Liu}, \binits{J.}},
+\bauthor{\bsnm{Yuan}, \binits{Y.}}:
+\batitle{{DEeR}: Deviation eliminating and noise regulating for
+  privacy-preserving federated low-rank adaptation}.
+\bjtitle{IEEE Transactions on Medical Imaging}
+\bvolume{44}(\bissue{4}),
+\bfpage{1783}--\blpage{1795}
+(\byear{2025})
+\doiurl{10.1109/TMI.2024.3518539}
+\end{barticle}
+\endbibitem
+
+%%% 32
+\bibitem[\protect\citeauthoryear{Asokan et~al.}{2025}]{asokan2025peft}
+\begin{bchapter}
+\bauthor{\bsnm{Asokan}, \binits{M.}},
+\bauthor{\bsnm{Benjamin}, \binits{J.G.}},
+\bauthor{\bsnm{Yaqub}, \binits{M.}},
+\bauthor{\bsnm{Nandakumar}, \binits{K.}}:
+\bctitle{A federated learning-friendly approach for parameter-efficient
+  fine-tuning of {SAM} in {3D} segmentation}.
+In: \bbtitle{Medical Image Computing and Computer Assisted Intervention --
+  {MICCAI} 2024 Workshops}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{15274},
+pp. \bfpage{226}--\blpage{235}
+(\byear{2025}).
+\doiurl{10.1007/978-3-031-77610-6_21}
+\end{bchapter}
+\endbibitem
+
+%%% 33
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2026}]{wang2026pfedsam}
+\begin{bchapter}
+\bauthor{\bsnm{Wang}, \binits{T.}},
+\bauthor{\bsnm{Zhao}, \binits{X.}},
+\bauthor{\bsnm{Zhuang}, \binits{L.}},
+\bauthor{\bsnm{Zhao}, \binits{H.}},
+\bauthor{\bsnm{Yin}, \binits{J.}},
+\bauthor{\bsnm{He}, \binits{Y.}},
+\bauthor{\bsnm{Yu}, \binits{G.}},
+\bauthor{\bsnm{Lin}, \binits{B.}}:
+\bctitle{{pFedSAM}: Personalized federated learning of {Segment Anything Model}
+  for medical image segmentation}.
+In: \bbtitle{2026 {IEEE} International Conference on Acoustics, Speech and
+  Signal Processing ({ICASSP})},
+pp. \bfpage{6701}--\blpage{6705}
+(\byear{2026}).
+\doiurl{10.1109/ICASSP55912.2026.11464856}
+\end{bchapter}
+\endbibitem
+
+%%% 34
+\bibitem[\protect\citeauthoryear{AlZubi and Mukhtar}{2025}]{fed3dkdnet2025}
+\begin{barticle}
+\bauthor{\bsnm{AlZubi}, \binits{T.M.}},
+\bauthor{\bsnm{Mukhtar}, \binits{H.}}:
+\batitle{Federated knowledge distillation with {3D} transformer adaptation for
+  weakly labeled multi-organ medical image segmentation}.
+\bjtitle{IEEE Access}
+\bvolume{13},
+\bfpage{83619}--\blpage{83642}
+(\byear{2025})
+\doiurl{10.1109/ACCESS.2025.3569073}
+\end{barticle}
+\endbibitem
+
+%%% 35
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2025}]{wang2024sammed3d}
+\begin{bchapter}
+\bauthor{\bsnm{Wang}, \binits{H.}},
+\bauthor{\bsnm{Guo}, \binits{S.}},
+\bauthor{\bsnm{Ye}, \binits{J.}}, \betal:
+\bctitle{{SAM-Med3D}: Towards general-purpose segmentation models for
+  volumetric medical images}.
+In: \bbtitle{Computer Vision -- {ECCV} 2024 Workshops}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{15638},
+pp. \bfpage{51}--\blpage{67}
+(\byear{2025}).
+\doiurl{10.1007/978-3-031-91721-9_4}
+\end{bchapter}
+\endbibitem
+
+%%% 36
+\bibitem[\protect\citeauthoryear{Zhang and Liu}{2023}]{zhang2023samed}
+\begin{botherref}
+\oauthor{\bsnm{Zhang}, \binits{K.}},
+\oauthor{\bsnm{Liu}, \binits{D.}}:
+Customized {Segment Anything Model} for Medical Image Segmentation.
+arXiv preprint arXiv:2304.13785
+(2023).
+\doiurl{10.48550/arXiv.2304.13785}
+\end{botherref}
+\endbibitem
+
+%%% 37
+\bibitem[\protect\citeauthoryear{Wu et~al.}{2025}]{wu2025medsamadapter}
+\begin{barticle}
+\bauthor{\bsnm{Wu}, \binits{J.}},
+\bauthor{\bsnm{Wang}, \binits{Z.}},
+\bauthor{\bsnm{Hong}, \binits{M.}},
+\bauthor{\bsnm{Ji}, \binits{W.}},
+\bauthor{\bsnm{Fu}, \binits{H.}},
+\bauthor{\bsnm{Xu}, \binits{Y.}},
+\bauthor{\bsnm{Xu}, \binits{M.}},
+\bauthor{\bsnm{Jin}, \binits{Y.}}:
+\batitle{Medical {SAM} adapter: Adapting segment anything model for medical
+  image segmentation}.
+\bjtitle{Medical Image Analysis}
+\bvolume{102},
+\bfpage{103547}
+(\byear{2025})
+\doiurl{10.1016/j.media.2025.103547}
+\end{barticle}
+\endbibitem
+
+%%% 38
+\bibitem[\protect\citeauthoryear{Chen et~al.}{2024}]{chen2024masam}
+\begin{barticle}
+\bauthor{\bsnm{Chen}, \binits{C.}},
+\bauthor{\bsnm{Miao}, \binits{J.}},
+\bauthor{\bsnm{Wu}, \binits{D.}}, \betal:
+\batitle{{MA-SAM}: Modality-agnostic {SAM} adaptation for {3D} medical image
+  segmentation}.
+\bjtitle{Medical Image Analysis}
+\bvolume{98},
+\bfpage{103310}
+(\byear{2024})
+\doiurl{10.1016/j.media.2024.103310}
+\end{barticle}
+\endbibitem
+
+%%% 39
+\bibitem[\protect\citeauthoryear{Cheng et~al.}{2021}]{cheng2021maskformer}
+\begin{bchapter}
+\bauthor{\bsnm{Cheng}, \binits{B.}},
+\bauthor{\bsnm{Schwing}, \binits{A.}},
+\bauthor{\bsnm{Kirillov}, \binits{A.}}:
+\bctitle{Per-pixel classification is not all you need for semantic
+  segmentation}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{34},
+pp. \bfpage{17864}--\blpage{17875}
+(\byear{2021}).
+\burl{https://proceedings.neurips.cc/paper_files/paper/2021/hash/950a4152c2b4aa3ad78bdd6b366cc179-Abstract.html}
+\end{bchapter}
+\endbibitem
+
+%%% 40
+\bibitem[\protect\citeauthoryear{Cheng et~al.}{2022}]{cheng2022mask2former}
+\begin{bchapter}
+\bauthor{\bsnm{Cheng}, \binits{B.}},
+\bauthor{\bsnm{Misra}, \binits{I.}},
+\bauthor{\bsnm{Schwing}, \binits{A.G.}},
+\bauthor{\bsnm{Kirillov}, \binits{A.}},
+\bauthor{\bsnm{Girdhar}, \binits{R.}}:
+\bctitle{Masked-attention mask transformer for universal image segmentation}.
+In: \bbtitle{2022 {IEEE/CVF} Conference on Computer Vision and Pattern
+  Recognition ({CVPR})},
+pp. \bfpage{1280}--\blpage{1289}
+(\byear{2022}).
+\doiurl{10.1109/CVPR52688.2022.00135}
+\end{bchapter}
+\endbibitem
+
+%%% 41
+\bibitem[\protect\citeauthoryear{Liu et~al.}{2023}]{liu2023clipdriven}
+\begin{bchapter}
+\bauthor{\bsnm{Liu}, \binits{J.}},
+\bauthor{\bsnm{Zhang}, \binits{Y.}},
+\bauthor{\bsnm{Chen}, \binits{J.-N.}},
+\bauthor{\bsnm{Xiao}, \binits{J.}},
+\bauthor{\bsnm{Lu}, \binits{Y.}},
+\bauthor{\bsnm{Landman}, \binits{B.A.}},
+\bauthor{\bsnm{Yuan}, \binits{Y.}},
+\bauthor{\bsnm{Yuille}, \binits{A.}},
+\bauthor{\bsnm{Tang}, \binits{Y.}},
+\bauthor{\bsnm{Zhou}, \binits{Z.}}:
+\bctitle{{CLIP}-driven universal model for organ segmentation and tumor
+  detection}.
+In: \bbtitle{2023 {IEEE/CVF} International Conference on Computer Vision
+  ({ICCV})},
+pp. \bfpage{21095}--\blpage{21107}
+(\byear{2023}).
+\doiurl{10.1109/ICCV51070.2023.01934}
+\end{bchapter}
+\endbibitem
+
+%%% 42
+\bibitem[\protect\citeauthoryear{Li et~al.}{2021}]{li2021fedbn}
+\begin{bchapter}
+\bauthor{\bsnm{Li}, \binits{X.}},
+\bauthor{\bsnm{Jiang}, \binits{M.}},
+\bauthor{\bsnm{Zhang}, \binits{X.}},
+\bauthor{\bsnm{Kamp}, \binits{M.}},
+\bauthor{\bsnm{Dou}, \binits{Q.}}:
+\bctitle{{FedBN}: Federated learning on non-{IID} features via local batch
+  normalization}.
+In: \bbtitle{International Conference on Learning Representations}
+(\byear{2021}).
+\burl{https://openreview.net/forum?id=6YEQUn0QICG}
+\end{bchapter}
+\endbibitem
+
+%%% 43
+\bibitem[\protect\citeauthoryear{Collins et~al.}{2021}]{collins2021fedrep}
+\begin{bchapter}
+\bauthor{\bsnm{Collins}, \binits{L.}},
+\bauthor{\bsnm{Hassani}, \binits{H.}},
+\bauthor{\bsnm{Mokhtari}, \binits{A.}},
+\bauthor{\bsnm{Shakkottai}, \binits{S.}}:
+\bctitle{Exploiting shared representations for personalized federated
+  learning}.
+In: \bbtitle{Proceedings of the 38th International Conference on Machine
+  Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{139},
+pp. \bfpage{2089}--\blpage{2099}
+(\byear{2021}).
+\burl{https://proceedings.mlr.press/v139/collins21a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 44
+\bibitem[\protect\citeauthoryear{Ogier~du Terrail
+  et~al.}{2022}]{terrail2022flamby}
+\begin{bchapter}
+\bauthor{\bsnm{Terrail}, \binits{J.}},
+\bauthor{\bsnm{Ayed}, \binits{S.-S.}},
+\bauthor{\bsnm{Cyffers}, \binits{E.}}, \betal:
+\bctitle{{FLamby}: Datasets and benchmarks for cross-silo federated learning in
+  realistic healthcare settings}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{35},
+pp. \bfpage{5315}--\blpage{5334}
+(\byear{2022}).
+\doiurl{10.52202/068431-0384}
+\end{bchapter}
+\endbibitem
+
+%%% 45
+\bibitem[\protect\citeauthoryear{Kim et~al.}{2024}]{kim2024distillation}
+\begin{barticle}
+\bauthor{\bsnm{Kim}, \binits{S.}},
+\bauthor{\bsnm{Park}, \binits{H.}},
+\bauthor{\bsnm{Kang}, \binits{M.}},
+\bauthor{\bsnm{Jin}, \binits{K.H.}},
+\bauthor{\bsnm{Adeli}, \binits{E.}},
+\bauthor{\bsnm{Pohl}, \binits{K.M.}},
+\bauthor{\bsnm{Park}, \binits{S.H.}}:
+\batitle{Federated learning with knowledge distillation for multi-organ
+  segmentation with partially labeled datasets}.
+\bjtitle{Medical Image Analysis}
+\bvolume{95},
+\bfpage{103156}
+(\byear{2024})
+\doiurl{10.1016/j.media.2024.103156}
+\end{barticle}
+\endbibitem
+
+%%% 46
+\bibitem[\protect\citeauthoryear{Wan et~al.}{2024}]{wan2024fediod}
+\begin{barticle}
+\bauthor{\bsnm{Wan}, \binits{Q.}},
+\bauthor{\bsnm{Yan}, \binits{Z.}},
+\bauthor{\bsnm{Yu}, \binits{L.}}:
+\batitle{{FedIOD}: Federated multi-organ segmentation from partial labels by
+  exploring inter-organ dependency}.
+\bjtitle{IEEE Journal of Biomedical and Health Informatics}
+\bvolume{28}(\bissue{7}),
+\bfpage{4105}--\blpage{4117}
+(\byear{2024})
+\doiurl{10.1109/JBHI.2024.3381844}
+\end{barticle}
+\endbibitem
+
+%%% 47
+\bibitem[\protect\citeauthoryear{Jiang et~al.}{2024}]{jiang2024ufps}
+\begin{barticle}
+\bauthor{\bsnm{Jiang}, \binits{L.}},
+\bauthor{\bsnm{Ma}, \binits{L.Y.}},
+\bauthor{\bsnm{Zeng}, \binits{T.Y.}},
+\bauthor{\bsnm{Ying}, \binits{S.H.}}:
+\batitle{{UFPS}: A unified framework for partially annotated federated
+  segmentation in heterogeneous data distribution}.
+\bjtitle{Patterns}
+\bvolume{5}(\bissue{2}),
+\bfpage{100917}
+(\byear{2024})
+\doiurl{10.1016/j.patter.2024.100917}
+\end{barticle}
+\endbibitem
+
+%%% 48
+\bibitem[\protect\citeauthoryear{Zhao et~al.}{2026}]{zhao2026iat}
+\begin{bchapter}
+\bauthor{\bsnm{Zhao}, \binits{X.}},
+\bauthor{\bsnm{Huang}, \binits{W.}},
+\bauthor{\bsnm{Zhuang}, \binits{L.}},
+\bauthor{\bsnm{Wu}, \binits{H.}},
+\bauthor{\bsnm{Jiang}, \binits{A.}},
+\bauthor{\bsnm{Wang}, \binits{Z.}},
+\bauthor{\bsnm{He}, \binits{W.}},
+\bauthor{\bsnm{Feng}, \binits{M.}},
+\bauthor{\bsnm{Ye}, \binits{M.}},
+\bauthor{\bsnm{Xu}, \binits{B.}}:
+\bctitle{Shift-dependent asymmetry: Orthogonal inverse low-rank adaptation for
+  federated medical segmentation}.
+In: \bbtitle{Proceedings of the 43rd International Conference on Machine
+  Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{306},
+pp. \bfpage{161507}--\blpage{161522}
+(\byear{2026}).
+\burl{https://proceedings.mlr.press/v306/zhao26r.html}
+\end{bchapter}
+\endbibitem
+
+%%% 49
+\bibitem[\protect\citeauthoryear{Zhang et~al.}{2026}]{zhang2026dsfedmed}
+\begin{bchapter}
+\bauthor{\bsnm{Zhang}, \binits{H.}},
+\bauthor{\bsnm{Shen}, \binits{Q.}},
+\bauthor{\bsnm{Liu}, \binits{Y.}},
+\bauthor{\bsnm{Zhu}, \binits{Y.}},
+\bauthor{\bsnm{Luo}, \binits{G.}}:
+\bctitle{{DSFedMed}: Dual-scale federated medical image segmentation via mutual
+  distillation between foundation and lightweight models}.
+In: \bbtitle{Proceedings of the {AAAI} Conference on Artificial Intelligence},
+vol. \bseriesno{40},
+pp. \bfpage{12457}--\blpage{12465}
+(\byear{2026}).
+\doiurl{10.1609/aaai.v40i15.38239}
+\end{bchapter}
+\endbibitem
+
+%%% 50
+\bibitem[\protect\citeauthoryear{Ji et~al.}{2022}]{ji2022amos}
+\begin{bchapter}
+\bauthor{\bsnm{Ji}, \binits{Y.}},
+\bauthor{\bsnm{Bai}, \binits{H.}},
+\bauthor{\bsnm{Ge}, \binits{C.}}, \betal:
+\bctitle{{AMOS}: A large-scale abdominal multi-organ benchmark for versatile
+  medical image segmentation}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{35},
+pp. \bfpage{36722}--\blpage{36732}
+(\byear{2022}).
+\doiurl{10.52202/068431-2661}
+\end{bchapter}
+\endbibitem
+
+%%% 51
+\bibitem[\protect\citeauthoryear{Heller et~al.}{2023}]{heller2023kits21}
+\begin{botherref}
+\oauthor{\bsnm{Heller}, \binits{N.}},
+\oauthor{\bsnm{Isensee}, \binits{F.}},
+\oauthor{\bsnm{Trofimova}, \binits{D.}},
+\oauthor{\bsnm{Tejpaul}, \binits{R.}},
+\oauthor{\bsnm{Zhao}, \binits{Z.}},
+\oauthor{\bsnm{Chen}, \binits{H.}},
+\oauthor{\bsnm{Wang}, \binits{L.}},
+\oauthor{\bsnm{Golts}, \binits{A.}},
+\oauthor{\bsnm{Khapun}, \binits{D.}},
+\oauthor{\bsnm{Shats}, \binits{D.}}, et al.:
+The {KiTS21} Challenge: Automatic segmentation of kidneys, renal tumors, and
+  renal cysts in corticomedullary-phase {CT}.
+arXiv preprint arXiv:2307.01984
+(2023).
+\doiurl{10.48550/arXiv.2307.01984}
+\end{botherref}
+\endbibitem
+
+%%% 52
+\bibitem[\protect\citeauthoryear{}{2023}]{kits23web}
+\begin{botherref}
+{KiTS23}: The 2023 Kidney Tumor Segmentation Challenge.
+Accessed 2 December 2026
+(2023).
+\url{https://kits-challenge.org/kits23/}
+\end{botherref}
+\endbibitem
+
+%%% 53
+\bibitem[\protect\citeauthoryear{Jordan et~al.}{2022}]{jordan2022pediatric}
+\begin{barticle}
+\bauthor{\bsnm{Jordan}, \binits{P.}},
+\bauthor{\bsnm{Adamson}, \binits{P.M.}},
+\bauthor{\bsnm{Bhattbhatt}, \binits{V.}}, \betal:
+\batitle{Pediatric chest-abdomen-pelvis and abdomen-pelvis {CT} images with
+  expert organ contours}.
+\bjtitle{Medical Physics}
+\bvolume{49}(\bissue{5}),
+\bfpage{3523}--\blpage{3528}
+(\byear{2022})
+\doiurl{10.1002/mp.15485}
+\end{barticle}
+\endbibitem
+
+%%% 54
+\bibitem[\protect\citeauthoryear{Clark et~al.}{2013}]{clark2013tcia}
+\begin{barticle}
+\bauthor{\bsnm{Clark}, \binits{K.}},
+\bauthor{\bsnm{Vendt}, \binits{B.}},
+\bauthor{\bsnm{Smith}, \binits{K.}}, \betal:
+\batitle{The {Cancer Imaging Archive} ({TCIA}): Maintaining and operating a
+  public information repository}.
+\bjtitle{Journal of Digital Imaging}
+\bvolume{26}(\bissue{6}),
+\bfpage{1045}--\blpage{1057}
+(\byear{2013})
+\doiurl{10.1007/s10278-013-9622-7}
+\end{barticle}
+\endbibitem
+
+%%% 55
+\bibitem[\protect\citeauthoryear{Dosovitskiy et~al.}{2021}]{dosovitskiy2021vit}
+\begin{bchapter}
+\bauthor{\bsnm{Dosovitskiy}, \binits{A.}},
+\bauthor{\bsnm{Beyer}, \binits{L.}},
+\bauthor{\bsnm{Kolesnikov}, \binits{A.}}, \betal:
+\bctitle{An image is worth 16x16 words: Transformers for image recognition at
+  scale}.
+In: \bbtitle{International Conference on Learning Representations}
+(\byear{2021}).
+\burl{https://openreview.net/forum?id=YicbFdNTTy}
+\end{bchapter}
+\endbibitem
+
+%%% 56
+\bibitem[\protect\citeauthoryear{Loshchilov and
+  Hutter}{2019}]{loshchilov2019adamw}
+\begin{bchapter}
+\bauthor{\bsnm{Loshchilov}, \binits{I.}},
+\bauthor{\bsnm{Hutter}, \binits{F.}}:
+\bctitle{Decoupled weight decay regularization}.
+In: \bbtitle{International Conference on Learning Representations}
+(\byear{2019}).
+\burl{https://openreview.net/forum?id=Bkg6RiCqY7}
+\end{bchapter}
+\endbibitem
+
+%%% 57
+\bibitem[\protect\citeauthoryear{Isensee
+  et~al.}{2024}]{isensee2024nnunetrevisited}
+\begin{bchapter}
+\bauthor{\bsnm{Isensee}, \binits{F.}},
+\bauthor{\bsnm{Wald}, \binits{T.}},
+\bauthor{\bsnm{Ulrich}, \binits{C.}},
+\bauthor{\bsnm{Baumgartner}, \binits{M.}},
+\bauthor{\bsnm{Roy}, \binits{S.}},
+\bauthor{\bsnm{Maier-Hein}, \binits{K.}},
+\bauthor{\bsnm{J{\"a}ger}, \binits{P.F.}}:
+\bctitle{{nnU-Net} revisited: A call for rigorous validation in {3D} medical
+  image segmentation}.
+In: \bbtitle{Medical Image Computing and Computer Assisted Intervention --
+  {MICCAI} 2024}.
+\bsertitle{Lecture Notes in Computer Science},
+vol. \bseriesno{15009},
+pp. \bfpage{488}--\blpage{498}
+(\byear{2024}).
+\doiurl{10.1007/978-3-031-72114-4_47}
+\end{bchapter}
+\endbibitem
+
+%%% 58
+\bibitem[\protect\citeauthoryear{Shapley}{1953}]{shapley1953}
+\begin{bchapter}
+\bauthor{\bsnm{Shapley}, \binits{L.S.}}:
+\bctitle{A value for $n$-person games}.
+In: \beditor{\bsnm{Kuhn}, \binits{H.W.}},
+\beditor{\bsnm{Tucker}, \binits{A.W.}} (eds.)
+\bbtitle{Contributions to the Theory of Games, Volume {II}}.
+\bsertitle{Annals of Mathematics Studies},
+pp. \bfpage{307}--\blpage{318}
+(\byear{1953}).
+\doiurl{10.1515/9781400881970-018}
+\end{bchapter}
+\endbibitem
+
+%%% 59
+\bibitem[\protect\citeauthoryear{Nikolov et~al.}{2021}]{nikolov2021nsd}
+\begin{barticle}
+\bauthor{\bsnm{Nikolov}, \binits{S.}},
+\bauthor{\bsnm{Blackwell}, \binits{S.}},
+\bauthor{\bsnm{Zverovitch}, \binits{A.}}, \betal:
+\batitle{Clinically applicable segmentation of head and neck anatomy for
+  radiotherapy: Deep learning algorithm development and validation study}.
+\bjtitle{Journal of Medical Internet Research}
+\bvolume{23}(\bissue{7}),
+\bfpage{26151}
+(\byear{2021})
+\doiurl{10.2196/26151}
+\end{barticle}
+\endbibitem
+
+%%% 60
+\bibitem[\protect\citeauthoryear{Maier-Hein
+  et~al.}{2024}]{maierhein2024metrics}
+\begin{barticle}
+\bauthor{\bsnm{Maier-Hein}, \binits{L.}},
+\bauthor{\bsnm{Reinke}, \binits{A.}},
+\bauthor{\bsnm{Godau}, \binits{P.}},
+\bauthor{\bsnm{Tizabi}, \binits{M.D.}},
+\bauthor{\bsnm{Buettner}, \binits{F.}},
+\bauthor{\bsnm{Christodoulou}, \binits{E.}},
+\bauthor{\bsnm{Glocker}, \binits{B.}},
+\bauthor{\bsnm{Isensee}, \binits{F.}},
+\bauthor{\bsnm{Kleesiek}, \binits{J.}},
+\bauthor{\bsnm{Kozubek}, \binits{M.}}, \betal:
+\batitle{Metrics reloaded: recommendations for image analysis validation}.
+\bjtitle{Nature Methods}
+\bvolume{21}(\bissue{2}),
+\bfpage{195}--\blpage{212}
+(\byear{2024})
+\doiurl{10.1038/s41592-023-02151-z}
+\end{barticle}
+\endbibitem
+
+%%% 61
+\bibitem[\protect\citeauthoryear{Efron and
+  Tibshirani}{1994}]{efron1994bootstrap}
+\begin{bbook}
+\bauthor{\bsnm{Efron}, \binits{B.}},
+\bauthor{\bsnm{Tibshirani}, \binits{R.J.}}:
+\bbtitle{An Introduction to the Bootstrap}.
+\bsertitle{Monographs on Statistics and Applied Probability},
+vol. \bseriesno{57}.
+\bpublisher{Chapman and Hall/CRC},
+\blocation{New York}
+(\byear{1994}).
+\doiurl{10.1201/9780429246593}
+\end{bbook}
+\endbibitem
+
+%%% 62
+\bibitem[\protect\citeauthoryear{Wilcoxon}{1945}]{wilcoxon1945}
+\begin{barticle}
+\bauthor{\bsnm{Wilcoxon}, \binits{F.}}:
+\batitle{Individual comparisons by ranking methods}.
+\bjtitle{Biometrics Bulletin}
+\bvolume{1}(\bissue{6}),
+\bfpage{80}--\blpage{83}
+(\byear{1945})
+\doiurl{10.2307/3001968}
+\end{barticle}
+\endbibitem
+
+%%% 63
+\bibitem[\protect\citeauthoryear{Holm}{1979}]{holm1979}
+\begin{barticle}
+\bauthor{\bsnm{Holm}, \binits{S.}}:
+\batitle{A simple sequentially rejective multiple test procedure}.
+\bjtitle{Scandinavian Journal of Statistics}
+\bvolume{6},
+\bfpage{65}--\blpage{70}
+(\byear{1979})
+\end{barticle}
+\endbibitem
+
+%%% 64
+\bibitem[\protect\citeauthoryear{Paszke et~al.}{2019}]{paszke2019pytorch}
+\begin{bchapter}
+\bauthor{\bsnm{Paszke}, \binits{A.}},
+\bauthor{\bsnm{Gross}, \binits{S.}},
+\bauthor{\bsnm{Massa}, \binits{F.}}, \betal:
+\bctitle{{PyTorch}: An imperative style, high-performance deep learning
+  library}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{32}
+(\byear{2019}).
+\burl{https://proceedings.neurips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html}
+\end{bchapter}
+\endbibitem
+
+%%% 65
+\bibitem[\protect\citeauthoryear{Wolf et~al.}{2020}]{wolf2020transformers}
+\begin{bchapter}
+\bauthor{\bsnm{Wolf}, \binits{T.}},
+\bauthor{\bsnm{Debut}, \binits{L.}},
+\bauthor{\bsnm{Sanh}, \binits{V.}}, \betal:
+\bctitle{{Transformers}: State-of-the-art natural language processing}.
+In: \bbtitle{Proceedings of the 2020 Conference on Empirical Methods in Natural
+  Language Processing: System Demonstrations},
+pp. \bfpage{38}--\blpage{45}
+(\byear{2020}).
+\doiurl{10.18653/v1/2020.emnlp-demos.6}
+\end{bchapter}
+\endbibitem
+
+\end{thebibliography}

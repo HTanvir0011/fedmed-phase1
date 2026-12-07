@@ -1,0 +1,255 @@
+{
+ "sa_sites": {
+  "J": {
+   "train": 1050,
+   "val": 117,
+   "test": 55,
+   "age_median": 64.0,
+   "age_q1": 53.0,
+   "age_q3": 75.0,
+   "female": 0.41080196399345337,
+   "top_vendor": "siemens",
+   "top_vendor_share": 0.8248772504091653,
+   "n": 1222
+  },
+  "other": {
+   "train": 311,
+   "val": 34,
+   "test": 29,
+   "age_median": 65.0,
+   "age_q1": 54.0,
+   "age_q3": 73.0,
+   "female": 0.4358288770053476,
+   "top_vendor": "siemens",
+   "top_vendor_share": 0.5855614973262032,
+   "n": 374
+  },
+  "unknown": {
+   "train": 247,
+   "val": 27,
+   "test": 25,
+   "age_median": 6.0,
+   "age_q1": 4.0,
+   "age_q3": 9.0,
+   "female": 0.45819397993311034,
+   "top_vendor": "ge",
+   "top_vendor_share": 0.5953177257525084,
+   "n": 299
+  }
+ },
+ "sb_site_of_counts": {
+  "totalseg": 1895,
+  "kits23": 489,
+  "pediatric": 359,
+  "amos": 300
+ },
+ "sb_counts": {
+  "totalseg": {
+   "train": 1608,
+   "val": 178,
+   "test": 109
+  },
+  "amos": {
+   "train": 210,
+   "val": 30,
+   "test": 60
+  },
+  "kits23": {
+   "train": 342,
+   "val": 49,
+   "test": 98
+  },
+  "pediatric": {
+   "train": 251,
+   "val": 36,
+   "test": 72
+  },
+  "_source": "S-B package splits (fetch_sb.py, 70/10/20 seeded; TotalSegmentator keeps its own split), totals match results/phase1/SB_fedclasp_s0/run/sites.json site_of: 1895/300/489/359"
+ },
+ "labels": {
+  "group_size": {
+   "musculoskeletal": 73,
+   "neuro": 2,
+   "thorax": 10,
+   "thoracic_vessels": 10,
+   "abdomen": 16,
+   "abdominal_vessels": 6
+  },
+  "P1": {
+   "J": {
+    "musculoskeletal": 73,
+    "neuro": 2,
+    "thorax": 10,
+    "thoracic_vessels": 10,
+    "abdomen": 0,
+    "abdominal_vessels": 0,
+    "total": 95
+   },
+   "other": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 10,
+    "thoracic_vessels": 10,
+    "abdomen": 16,
+    "abdominal_vessels": 6,
+    "total": 42
+   },
+   "unknown": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 0,
+    "thoracic_vessels": 0,
+    "abdomen": 16,
+    "abdominal_vessels": 6,
+    "total": 22
+   }
+  },
+  "P2": {
+   "J": {
+    "musculoskeletal": 73,
+    "neuro": 2,
+    "thorax": 0,
+    "thoracic_vessels": 0,
+    "abdomen": 0,
+    "abdominal_vessels": 0,
+    "total": 75
+   },
+   "other": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 10,
+    "thoracic_vessels": 10,
+    "abdomen": 0,
+    "abdominal_vessels": 0,
+    "total": 20
+   },
+   "unknown": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 0,
+    "thoracic_vessels": 0,
+    "abdomen": 16,
+    "abdominal_vessels": 6,
+    "total": 22
+   }
+  },
+  "P4": {
+   "J": {
+    "musculoskeletal": 73,
+    "neuro": 2,
+    "thorax": 10,
+    "thoracic_vessels": 10,
+    "abdomen": 16,
+    "abdominal_vessels": 6,
+    "total": 117
+   },
+   "other": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 1,
+    "thoracic_vessels": 1,
+    "abdomen": 11,
+    "abdominal_vessels": 1,
+    "total": 14
+   },
+   "unknown": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 2,
+    "thoracic_vessels": 0,
+    "abdomen": 14,
+    "abdominal_vessels": 0,
+    "total": 16
+   }
+  },
+  "SB": {
+   "totalseg": {
+    "musculoskeletal": 73,
+    "neuro": 2,
+    "thorax": 10,
+    "thoracic_vessels": 10,
+    "abdomen": 16,
+    "abdominal_vessels": 6,
+    "total": 117
+   },
+   "amos": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 1,
+    "thoracic_vessels": 1,
+    "abdomen": 11,
+    "abdominal_vessels": 1,
+    "total": 14
+   },
+   "kits23": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 0,
+    "thoracic_vessels": 0,
+    "abdomen": 4,
+    "abdominal_vessels": 0,
+    "total": 4
+   },
+   "pediatric": {
+    "musculoskeletal": 0,
+    "neuro": 0,
+    "thorax": 2,
+    "thoracic_vessels": 0,
+    "abdomen": 14,
+    "abdominal_vessels": 0,
+    "total": 16
+   }
+  }
+ },
+ "fig4_order": [
+  "SA_naive",
+  "SA_fedsa",
+  "SA_iat",
+  "SA_ffa",
+  "SA_fedprox",
+  "SA_fedavg",
+  "SA_local",
+  "SA_condist",
+  "SA_menu",
+  "SA_fedclasp_norw",
+  "SA_fedclasp",
+  "SA_central"
+ ],
+ "fig9_deltas": [
+  [
+   "S-A, P1: groups shared by two sites",
+   0.0338,
+   0.028,
+   0.0395,
+   "sim"
+  ],
+  [
+   "S-A, P2: every structure at one site",
+   0.0519,
+   0.047,
+   0.0567,
+   "sim"
+  ],
+  [
+   "S-A, P4: S-B label sets on S-A scans",
+   -0.0027,
+   -0.0071,
+   0.0012,
+   "sim"
+  ],
+  [
+   "S-B: real datasets, real label sets",
+   -0.05287533895350059,
+   -0.057260417631433226,
+   -0.04798856305138225,
+   "real"
+  ],
+  [
+   "S-B, P2: every structure at one site",
+   0.084,
+   0.0736,
+   0.0952,
+   "real"
+  ]
+ ]
+}

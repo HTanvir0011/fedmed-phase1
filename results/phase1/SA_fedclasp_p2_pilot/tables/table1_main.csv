@@ -1,0 +1,4 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA_fedclasp_p2_pilot,auto,60,0.0001,0.0002,0.0002 ± 0.0012,0.0000–0.0005,0.0,0.0,277.67,233,2986,1085952,4.842,20100
+SA_fedclasp_p2_pilot,oracle,60,0.8239,0.9095,0.8215 ± 0.0542,0.8074–0.8343,0.829,0.8761,4.46,4,0,1085952,4.842,20100
+SA_fedclasp_p2_pilot,box3d,60,0.5773,0.6559,0.6017 ± 0.0786,0.5832–0.6235,0.4974,0.536,21.18,2,0,1085952,4.842,20100

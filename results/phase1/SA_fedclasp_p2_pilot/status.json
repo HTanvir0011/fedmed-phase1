@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_fedclasp_p2_pilot",
+ "steps": 20100,
+ "best validation Dice": 0.8557,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s004"
+ ],
+ "error": null
+}

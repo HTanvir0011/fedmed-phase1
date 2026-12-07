@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_ffa_s2",
+ "steps": 20100,
+ "best validation Dice": 0.8174,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s007"
+ ],
+ "error": null
+}

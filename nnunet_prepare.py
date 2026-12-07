@@ -13,10 +13,15 @@ Kaggle output (20 GB), so `preprocess` (one CPU kernel per part) handles every `
 `assemble` links the parts back into one preprocessed folder, links the test CTs as imagesTs and installs the trainer
 below; `train` runs nnU-Net on every GPU and stops at the deadline (exit code 3), resuming next time from
 checkpoint_latest; `predict` writes <id>.nii.gz label maps (our class ids) for the test scans, skipping finished ones.
+nnU-Net holds a whole scan's 118-class logits in host RAM, which a T4 session cannot for the largest test CTs (up to
+67M voxels), so a CT above MAX_VOXELS is predicted in parts along its longest axis that overlap by MARGIN voxels on
+each side of a cut, and every part supplies only its own share (as TotalSegmentator splits large CTs, with a wider
+margin: half nnU-Net's largest patch edge, so each kept voxel can sit in the middle of a tile).
 Every nnU-Net command runs with ITK's permissive NIfTI reader, which 209 TotalSegmentator scans need.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import signal
@@ -27,6 +32,10 @@ from pathlib import Path
 
 DATASET = 'Dataset501_TotalSegV3'
 PLANNER, PLANS, TRAINER = 'nnUNetPlannerResEncM', 'nnUNetResEncUNetMPlans', 'nnUNetTrainer_FedMed'
+# predict: scans of 35.7M and 45.5M voxels were killed (out of RAM) while the scan before was still being exported;
+# 20M keeps two in flight at 40M, below the 46-50M that passed
+MAX_VOXELS = 20_000_000
+MARGIN = 64  # half the largest edge of nnU-Net's patch (112, 112, 128)
 TRAINER_SRC = '''import os
 import time
 import torch
@@ -66,6 +75,185 @@ class nnUNetTrainer_FedMed(nnUNetTrainer):
     def perform_actual_validation(self, save_probabilities: bool = False):
         self.print_to_log_file('nnU-Net validation skipped: the test split is evaluated with evaluate.py')
 '''
+FED_TRAINER = 'nnUNetTrainer_FedPartial'
+FED_TRAINER_SRC = '''import json
+import os
+import time
+from copy import deepcopy
+
+import numpy as np
+import torch
+from batchgenerators.dataloading.nondet_multi_threaded_augmenter import NonDetMultiThreadedAugmenter
+from batchgenerators.dataloading.single_threaded_augmenter import SingleThreadedAugmenter
+from batchgeneratorsv2.transforms.spatial.spatial import SpatialTransform
+from torch import autocast
+from torch._dynamo import OptimizedModule
+from nnunetv2.training.dataloading.data_loader import nnUNetDataLoader
+from nnunetv2.training.dataloading.nnunet_dataset import infer_dataset_class
+from nnunetv2.training.loss.compound_losses import DC_and_CE_loss
+from nnunetv2.training.loss.dice import MemoryEfficientSoftDiceLoss
+from nnunetv2.training.nnUNetTrainer.nnUNetTrainer_FedMed import nnUNetTrainer_FedMed
+from nnunetv2.utilities.default_n_proc_DA import get_allowed_n_proc_DA
+from nnunetv2.utilities.helpers import dummy_context
+
+from fedmed_lora.partial3d import Averager, condist_kl, lookup, marginal_logits  # PYTHONPATH: the project code
+
+
+class SiteLoader(nnUNetDataLoader):
+    """nnU-Net's loader; its foreground oversampling centres patches only on the classes the site annotates."""
+    allowed = None
+
+    def get_bbox(self, data_shape, force_fg, class_locations, overwrite_class=None, verbose=False):
+        if force_fg and class_locations is not None:
+            class_locations = {k: v for k, v in class_locations.items() if isinstance(k, tuple) or k in self.allowed}
+        return super().get_bbox(data_shape, force_fg, class_locations, overwrite_class, verbose)
+
+
+class nnUNetTrainer_FedPartial(nnUNetTrainer_FedMed):
+    """Federated nnU-Net with partial labels (FedAvg simulated in one process): each round (one nnU-Net epoch), every
+    site trains local_steps iterations from the global model on its own scans and only its own classes (marginal loss;
+    ConDistFL's distillation with distill > 0), then the weights are averaged with the sites' sample weights. A fresh
+    SGD (nnU-Net's: momentum 0.99, Nesterov) per site and round at the poly-schedule learning rate of the round.
+    Segmentations are resampled nearest-neighbour in the augmentation (nnU-Net's DA5 choice), as one-hot linear
+    interpolation of 118 classes made Kaggle's 4 CPUs the bottleneck. Settings: the JSON file in FEDMED_FED."""
+
+    def __init__(self, plans: dict, configuration: str, fold: int, dataset_json: dict,
+                 device: torch.device = torch.device('cuda')):
+        super().__init__(plans, configuration, fold, dataset_json, device)
+        with open(os.environ['FEDMED_FED'], encoding='utf-8') as fh:
+            self.fed = json.load(fh)
+        self.sites = sorted(self.fed['label_sets'])
+        self.local_steps, self.distill = int(self.fed['local_steps']), float(self.fed.get('distill', 0))
+        self.num_epochs = int(self.fed['rounds'])
+        self.num_iterations_per_epoch = self.local_steps * len(self.sites)
+        self.num_val_iterations_per_epoch = 10  # nnU-Net's 50 x 118-class pseudo Dice: only for the curves here
+        np.random.seed(self.fed['seed'])
+        torch.manual_seed(self.fed['seed'])
+
+    def initialize(self):
+        super().initialize()
+        c, dev = self.label_manager.num_segmentation_heads, self.device
+        keep = {s: sorted(self.fed['label_sets'][s]) for s in self.sites}
+        self.keep = {s: torch.tensor(keep[s], device=dev) for s in self.sites}
+        self.lut = {s: lookup(self.keep[s], c, dev) for s in self.sites}
+        self.cond = {s: torch.tensor([0] + sorted(set(range(1, c)) - set(keep[s])), device=dev) for s in self.sites}
+        self.dc_ce = DC_and_CE_loss({'batch_dice': self.configuration_manager.batch_dice, 'smooth': 1e-5, 'do_bg': False,
+                                     'ddp': False}, {}, weight_ce=1, weight_dice=1, ignore_label=None,
+                                    dice_class=MemoryEfficientSoftDiceLoss)
+        w = np.array([1 / 2 ** i for i in range(len(self._get_deep_supervision_scales()))])
+        w[-1] = 0  # nnU-Net's deep-supervision weights: the lowest output unused, normalised to sum 1
+        self.ds_w = (w / w.sum()).tolist()
+        self.site, self.teacher = self.sites[0], None
+
+    def get_dataloaders(self):
+        if self.dataset_class is None:
+            self.dataset_class = infer_dataset_class(self.preprocessed_dataset_folder)
+        patch = self.configuration_manager.patch_size
+        scales = self._get_deep_supervision_scales()
+        rotation, dummy_2d, initial_patch, mirror = self.configure_rotation_dummyDA_mirroring_and_inital_patch_size()
+        kw = dict(is_cascaded=self.is_cascaded, foreground_labels=self.label_manager.foreground_labels,
+                  regions=self.label_manager.foreground_regions if self.label_manager.has_regions else None,
+                  ignore_label=self.label_manager.ignore_label)
+        tr = self.get_training_transforms(patch, rotation, scales, mirror, dummy_2d,
+                                          use_mask_for_norm=self.configuration_manager.use_mask_for_norm, **kw)
+        for t in tr.transforms:
+            if isinstance(t, SpatialTransform):
+                t.mode_seg = 'nearest'
+        val = self.get_validation_transforms(scales, **kw)
+        tr_keys, val_keys = self.do_split()
+        n = get_allowed_n_proc_DA()
+        wrap = lambda dl, procs, cached: (NonDetMultiThreadedAugmenter(
+            data_loader=dl, transform=None, num_processes=procs, num_cached=cached, seeds=None,
+            pin_memory=self.device.type == 'cuda', wait_time=0.002) if n else SingleThreadedAugmenter(dl, None))
+        ds = lambda keys: self.dataset_class(self.preprocessed_dataset_folder, keys,
+                                             folder_with_segs_from_previous_stage=self.folder_with_segs_from_previous_stage)
+        self.loaders = {}
+        for s in self.sites:  # one loader per site: only the training site's workers run, the others wait full
+            dl = SiteLoader(ds([k for k in tr_keys if self.fed['site_of'][k] == s]), self.batch_size, initial_patch,
+                            patch, self.label_manager, oversample_foreground_percent=self.oversample_foreground_percent,
+                            sampling_probabilities=None, pad_sides=None, transforms=tr,
+                            probabilistic_oversampling=self.probabilistic_oversampling)
+            dl.allowed = set(self.fed['label_sets'][s])
+            self.loaders[s] = wrap(dl, n, max(6, n // 2))
+        dl_val = nnUNetDataLoader(ds(val_keys), self.batch_size, patch, patch, self.label_manager,
+                                  oversample_foreground_percent=self.oversample_foreground_percent,
+                                  sampling_probabilities=None, pad_sides=None, transforms=val,
+                                  probabilistic_oversampling=self.probabilistic_oversampling)
+        mt_val = wrap(dl_val, max(1, n // 2), max(3, n // 4))
+        for g in [*self.loaders.values(), mt_val]:
+            _ = next(g)
+        return self.loaders[self.sites[0]], mt_val
+
+    def module(self):
+        return self.network._orig_mod if isinstance(self.network, OptimizedModule) else self.network
+
+    def train_step(self, batch: dict) -> dict:
+        s, t0 = self.site, time.time()
+        data = batch['data'].to(self.device, non_blocking=True)
+        target = [t.to(self.device, non_blocking=True) for t in batch['target']]
+        self.optimizer.zero_grad(set_to_none=True)
+        with autocast(self.device.type, enabled=True) if self.device.type == 'cuda' else dummy_context():
+            out = self.network(data)
+            l = sum(w * self.dc_ce(marginal_logits(o, self.keep[s]), self.lut[s][t.long()])
+                    for w, o, t in zip(self.ds_w, out, target) if w)
+            if self.teacher is not None and len(self.cond[s]) > 1:
+                with torch.no_grad():
+                    tout = self.teacher(data)[0][:, self.cond[s]]  # only the classes it teaches: GPU memory
+                l = l + self.distill * condist_kl(out[0], tout, self.lut[s][target[0].long()] == 0, self.cond[s])
+        if self.grad_scaler is not None:
+            self.grad_scaler.scale(l).backward()
+            self.grad_scaler.unscale_(self.optimizer)
+            torch.nn.utils.clip_grad_norm_(self.network.parameters(), 12)
+            self.grad_scaler.step(self.optimizer)
+            self.grad_scaler.update()
+        else:
+            l.backward()
+            torch.nn.utils.clip_grad_norm_(self.network.parameters(), 12)
+            self.optimizer.step()
+        out = {'loss': l.detach().cpu().numpy()}  # on the CPU: the GPU work is finished here
+        self.step_s += time.time() - t0
+        return out
+
+    def run_training(self):
+        self.on_train_start()
+        for epoch in range(self.current_epoch, self.num_epochs):  # one epoch = one federated round
+            self.on_epoch_start()
+            self.on_train_epoch_start()  # the poly learning rate of this round, on self.optimizer
+            lr, t0 = self.optimizer.param_groups[0]['lr'], time.time()
+            g = {k: v.detach().to('cpu', copy=True) for k, v in self.module().state_dict().items()}  # CPU: GPU memory
+            if self.distill > 0 and epoch >= 1:  # the global model teaches from round 2 (round 1's is untrained)
+                if self.teacher is None:
+                    self.teacher = deepcopy(self.module()).eval()
+                self.teacher.load_state_dict(g)
+            avg, outputs, main = Averager(), [], self.optimizer
+            for s in self.sites:
+                self.module().load_state_dict(g)
+                self.site = s
+                self.optimizer = torch.optim.SGD(self.network.parameters(), lr, weight_decay=self.weight_decay,
+                                                 momentum=0.99, nesterov=True)
+                outputs += [self.train_step(next(self.loaders[s])) for _ in range(self.local_steps)]
+                avg.add(self.module().state_dict(), self.fed['weights'][s])
+            self.optimizer = main
+            self.module().load_state_dict(avg.result())
+            del avg, g
+            self.print_to_log_file(f'round {epoch}: {len(self.sites)} sites x {self.local_steps} steps in '
+                                   f'{time.time() - t0:.0f} s')
+            self.on_train_epoch_end(outputs)
+            if self.device.type == 'cuda':
+                torch.cuda.empty_cache()  # 26 Nov speed test: the 118-class pseudo Dice ran out of memory after round 1
+            with torch.no_grad():
+                self.on_validation_epoch_start()
+                val = [self.validation_step(next(self.dataloader_val)) for _ in range(self.num_val_iterations_per_epoch)]
+                self.on_validation_epoch_end(val)
+            self.on_epoch_end()
+        self.on_train_end()
+
+    def on_train_end(self):
+        super().on_train_end()  # finishes the first site's loader (dataloader_train) and the validation loader
+        for g in self.loaders.values():
+            if g is not self.dataloader_train and isinstance(g, NonDetMultiThreadedAugmenter):
+                g._finish()
+'''
 
 
 def link(src, dst):
@@ -95,9 +283,11 @@ def raw_dataset(raw, root, prepared, train_ids, test_ids):
 
 
 def env(base, results=None):
+    here = str(Path(__file__).resolve().parent)  # nnUNetTrainer_FedPartial imports fedmed_lora from the project code
     return {**os.environ, 'nnUNet_raw': str(Path(base) / 'raw'), 'nnUNet_preprocessed': str(Path(base) / 'preprocessed'),
             'nnUNet_results': str(results or Path(base) / 'results'), 'ITK_NIFTI_SFORM_PERMISSIVE': '1',
-            'nnUNet_n_proc_DA': os.environ.get('nnUNet_n_proc_DA', str(max(1, (os.cpu_count() or 4) - 1)))}
+            'nnUNet_n_proc_DA': os.environ.get('nnUNet_n_proc_DA', str(max(1, (os.cpu_count() or 4) - 1))),
+            'PYTHONPATH': os.pathsep.join(x for x in (here, os.environ.get('PYTHONPATH')) if x)}
 
 
 def exe(name):
@@ -126,8 +316,145 @@ def until(procs, deadline):
         raise SystemExit(f'nnU-Net exited with {bad}')
 
 
-def fold_dir(results):
-    return Path(results) / DATASET / f'{TRAINER}__{PLANS}__3d_fullres' / 'fold_0'
+def until_retried(cmd, environ, deadline, tries=3):
+    """until() for one nnU-Net command, started again when it fails other than at the deadline: the kernel's OOM killer
+    took SA3D_fedavg_s0's prediction (exit -9) on 29 Nov while the other run trained on the same machine, and
+    --continue_prediction resumes where it stopped."""
+    for k in range(1, tries + 1):
+        p = subprocess.Popen(cmd, env=environ, start_new_session=os.name != 'nt')
+        try:
+            return until([p], deadline)
+        except SystemExit as e:
+            if e.code == 3 or k == tries:  # 3: the deadline
+                raise
+            print(f'{e.code}; starting it again ({k + 1} of {tries})', flush=True)
+        if os.name != 'nt':
+            try:
+                os.killpg(p.pid, signal.SIGKILL)  # its worker processes outlive a killed parent and hold host RAM
+            except ProcessLookupError:
+                pass
+
+
+def fold_dir(results, trainer=TRAINER):
+    return Path(results) / DATASET / f'{trainer}__{PLANS}__3d_fullres' / 'fold_0'
+
+
+def fed_config(prepared, label_sets, rounds, local_steps, distill, seed):
+    """nnUNetTrainer_FedPartial's settings: the sites and label sets of the 2D runs (train.assign_sites with the default
+    config's federated keys, train.resolve_label_sets) and their FedAvg weights (labelled slices per site, as train.py)."""
+    import csv
+    from collections import Counter
+    from fedmed_lora.utils import load_config
+    from train import assign_sites, resolve_label_sets
+    f = load_config([Path(__file__).parent / 'configs' / 'default.yaml'])['federated']
+    with open(Path(prepared) / 'subjects.csv', encoding='utf-8') as fh:
+        subjects = {r['id']: r for r in csv.DictReader(fh)}
+    site, note = assign_sites(subjects, f['client_key'], f['num_clients'], f['min_test'], seed)
+    classes = json.loads((Path(prepared) / 'classes.json').read_text(encoding='utf-8'))
+    names = [n for n, _ in sorted(classes.items(), key=lambda kv: kv[1])]
+    train = json.loads((Path(prepared) / 'splits.json').read_text(encoding='utf-8'))['splits']['train']
+    sites = sorted({site[i] for i in train})
+    weights = Counter()
+    for i in train:
+        weights[site[i]] += int(subjects[i]['labelled_slices'])
+    return dict(site_of={i: site[i] for i in train}, label_sets={s: sorted(v) for s, v in
+                resolve_label_sets(label_sets, sites, names).items()}, weights=dict(weights), rounds=rounds,
+                local_steps=local_steps, distill=distill, seed=seed, sites_note=note, label_set_file=str(label_sets))
+
+
+def predict_lock(deadline):
+    """One nnU-Net prediction per session at a time (two at once ran out of host RAM on 17 Nov); None on Windows."""
+    if os.name == 'nt':
+        return None
+    import fcntl
+    fh = open('/tmp/nnunet_predict.lock', 'w')
+    while True:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fh
+        except OSError:
+            if deadline and time.time() > deadline:
+                print('deadline reached while waiting for the other prediction; run again to continue', flush=True)
+                raise SystemExit(3)
+            time.sleep(30)
+
+
+def pieces(n, other, max_voxels=MAX_VOXELS, margin=MARGIN):
+    """Fewest overlapping parts of an axis of n voxels (`other` voxels per slice) with at most max_voxels each:
+    [(start, stop, keep_from, keep_to)]; a part is predicted on [start, stop) and supplies [keep_from, keep_to)."""
+    for k in range(1, n + 1):
+        cuts = [i * n // k for i in range(k + 1)]
+        parts = [(max(0, a - margin), min(n, b + margin), a, b) for a, b in zip(cuts, cuts[1:])]
+        if max(b - a for a, b, _, _ in parts) * other <= max_voxels:
+            return parts
+    raise SystemExit(f'{n} x {other} voxels do not split into parts of {max_voxels}')
+
+
+def split_inputs(images, whole, parts, out, max_voxels=MAX_VOXELS, margin=MARGIN):
+    """Link the test CTs of `images` that fit into `whole` and write each larger one into `parts` as <id>_pKK_0000.nii.gz
+    (see pieces), leaving out scans finished in `out` and parts finished in out/parts. Returns {id: (axis, pieces)} of
+    the split scans (axis in ITK order x, y, z)."""
+    import SimpleITK as sitk
+    os.environ['ITK_NIFTI_SFORM_PERMISSIVE'] = '1'
+    plan = {}
+    for f in sorted(Path(images).glob('*_0000.nii.gz')):
+        sid = f.name[:-len('_0000.nii.gz')]
+        if (Path(out) / f'{sid}.nii.gz').exists():
+            continue
+        r = sitk.ImageFileReader()
+        r.SetFileName(str(f))
+        r.ReadImageInformation()
+        size = r.GetSize()
+        if math.prod(size) <= max_voxels:
+            link(f.resolve(), Path(whole) / f.name)
+            continue
+        axis = size.index(max(size))
+        plan[sid] = axis, pieces(size[axis], math.prod(size) // size[axis], max_voxels, margin)
+        todo = [k for k in range(len(plan[sid][1])) if not (Path(out) / 'parts' / f'{sid}_p{k:02d}.nii.gz').exists()]
+        img = sitk.ReadImage(str(f)) if todo else None
+        for k in todo:
+            box = [slice(None)] * 3
+            box[axis] = slice(*plan[sid][1][k][:2])
+            sitk.WriteImage(img[tuple(box)], str(Path(parts) / f'{sid}_p{k:02d}_0000.nii.gz'))
+    return plan
+
+
+def stitch(plan, images, out):
+    """Join the part predictions (out/parts) of every split scan whose parts are all finished into out/<id>.nii.gz."""
+    import numpy as np
+    import SimpleITK as sitk
+    os.environ['ITK_NIFTI_SFORM_PERMISSIVE'] = '1'
+    for sid, (axis, parts) in plan.items():
+        files = [Path(out) / 'parts' / f'{sid}_p{k:02d}.nii.gz' for k in range(len(parts))]
+        if not all(f.exists() for f in files):
+            continue
+        r = sitk.ImageFileReader()
+        r.SetFileName(str(Path(images) / f'{sid}_0000.nii.gz'))
+        r.ReadImageInformation()
+        seg, ax = np.zeros(r.GetSize()[::-1], np.uint8), 2 - axis  # numpy order z, y, x
+        try:
+            for f, (start, stop, a, b) in zip(files, parts):
+                part = sitk.GetArrayFromImage(sitk.ReadImage(str(f)))
+                want = list(seg.shape)
+                want[ax] = stop - start
+                if list(part.shape) != want:
+                    raise SystemExit(f'{f.name}: shape {part.shape}, expected {want}')
+                src, dst = [slice(None)] * 3, [slice(None)] * 3
+                src[ax], dst[ax] = slice(a - start, b - start), slice(a, b)
+                seg[tuple(dst)] = part[tuple(src)]
+        except RuntimeError as e:  # a part cut off at a session deadline: predicted again on the next call
+            print(f'{f.name} unreadable ({str(e).splitlines()[0][:100]}); removed', flush=True)
+            f.unlink()
+            continue
+        img = sitk.GetImageFromArray(seg)
+        img.SetOrigin(r.GetOrigin())
+        img.SetSpacing(r.GetSpacing())
+        img.SetDirection(r.GetDirection())
+        sitk.WriteImage(img, str(Path(out) / f'{sid}.tmp.nii.gz'), True)
+        os.replace(Path(out) / f'{sid}.tmp.nii.gz', Path(out) / f'{sid}.nii.gz')
+        for f in files:
+            f.unlink()
+        print(f'{sid}: {len(parts)} parts joined', flush=True)
 
 
 def main():
@@ -144,6 +471,13 @@ def main():
     ap.add_argument('--processes', type=int, default=4)
     ap.add_argument('--deadline', type=float, default=0, help='unix time: stop (exit code 3) and continue next session')
     ap.add_argument('--limit', type=int, default=0, help='local tests only: use the first N training and test scans')
+    ap.add_argument('--trainer', default=TRAINER, help='predict: the trainer whose fold_0 holds the model')
+    ap.add_argument('--label-sets', help='train: federated partial labels (nnUNetTrainer_FedPartial) with this label-set '
+                                         'file; --prepared gives the sites and their FedAvg weights')
+    ap.add_argument('--distill', type=float, default=0.0, help='train: ConDistFL weight (0 = marginal loss only)')
+    ap.add_argument('--rounds', type=int, default=250, help='train: federated rounds (nnU-Net epochs)')
+    ap.add_argument('--local-steps', type=int, default=80, help='train: iterations per site and round')
+    ap.add_argument('--seed', type=int, default=0)
     a = ap.parse_args()
 
     if a.stage in ('plan', 'preprocess', 'assemble'):
@@ -198,37 +532,57 @@ def main():
             raise SystemExit(f'{len(missing)} training scans are not preprocessed, e.g. {missing[:5]}')
         raw_dataset(work / 'raw', a.root, a.prepared, [], splits['test'])
         import nnunetv2
-        dst = Path(nnunetv2.__file__).parent / 'training' / 'nnUNetTrainer' / f'{TRAINER}.py'
-        dst.write_text(TRAINER_SRC, encoding='utf-8')
-        print('trainer installed:', dst, flush=True)
+        for name, src in ((TRAINER, TRAINER_SRC), (FED_TRAINER, FED_TRAINER_SRC)):
+            dst = Path(nnunetv2.__file__).parent / 'training' / 'nnUNetTrainer' / f'{name}.py'
+            dst.write_text(src, encoding='utf-8')
+            print('trainer installed:', dst, flush=True)
     elif a.stage == 'train':
-        fold = fold_dir(a.results)
+        trainer = FED_TRAINER if a.label_sets else TRAINER
+        fold, extra = fold_dir(a.results, trainer), {}
         if (fold / 'checkpoint_final.pth').exists():
             print('training already finished', flush=True)
             return
+        if a.label_sets:  # the settings travel with the run's results, so every session trains the same federation
+            cfg = Path(a.results) / 'fed.json'
+            cfg.parent.mkdir(parents=True, exist_ok=True)
+            if not cfg.exists():
+                cfg.write_text(json.dumps(fed_config(a.prepared, a.label_sets, a.rounds, a.local_steps, a.distill, a.seed),
+                                          indent=1), encoding='utf-8')
+            # two federated runs share a session (one per GPU) and its 4 CPUs: 2 augmentation workers each
+            extra = {'FEDMED_FED': str(cfg), 'nnUNet_n_proc_DA': os.environ.get('nnUNet_n_proc_DA', '2'),
+                     'PYTORCH_CUDA_ALLOC_CONF': 'expandable_segments:True'}  # fragmentation: 4.6 GB reserved, unused
         import torch
         gpus = max(1, torch.cuda.device_count())
-        cmd = [exe('nnUNetv2_train'), '501', '3d_fullres', '0', '-p', PLANS, '-tr', TRAINER, '-num_gpus', str(gpus)]
+        cmd = [exe('nnUNetv2_train'), '501', '3d_fullres', '0', '-p', PLANS, '-tr', trainer, '-num_gpus', str(gpus)]
         if (fold / 'checkpoint_latest.pth').exists():
             cmd.append('--c')
         print('$', ' '.join(cmd), flush=True)
-        p = subprocess.Popen(cmd, env=env(a.work, a.results), start_new_session=os.name != 'nt')
+        p = subprocess.Popen(cmd, env={**env(a.work, a.results), **extra}, start_new_session=os.name != 'nt')
         until([p], a.deadline)
         print('training finished' if (fold / 'checkpoint_final.pth').exists() else 'training stopped early', flush=True)
     else:  # predict
-        import torch
         out = Path(a.out)
         out.mkdir(parents=True, exist_ok=True)
-        gpus = max(1, torch.cuda.device_count())
-        procs = []
-        for k in range(gpus):  # one part of the test scans per GPU
-            cmd = [exe('nnUNetv2_predict'), '-i', str(Path(a.work) / 'raw' / DATASET / 'imagesTs'), '-o', str(out),
-                   '-d', '501', '-c', '3d_fullres', '-p', PLANS, '-tr', TRAINER, '-f', '0', '-chk', 'checkpoint_final.pth',
-                   '--continue_prediction', '-num_parts', str(gpus), '-part_id', str(k), '-npp', '1', '-nps', '1']
-            print('$', ' '.join(cmd), flush=True)
-            procs.append(subprocess.Popen(cmd, env={**env(a.work, a.results), 'CUDA_VISIBLE_DEVICES': str(k)},
-                                          start_new_session=os.name != 'nt'))
-        until(procs, a.deadline)
+        images = Path(a.work) / 'raw' / DATASET / 'imagesTs'
+        lock = predict_lock(a.deadline)  # noqa: F841 (held until the process ends)
+        whole, parts = Path(a.work) / 'predict_whole', Path(a.work) / 'predict_parts'  # free again under the lock
+        for d in (whole, parts):
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True)
+        plan = split_inputs(images, whole, parts, out)
+        print(f'{len(list(whole.iterdir()))} scans to predict whole, {len(plan)} in {len(list(parts.iterdir()))} parts',
+              flush=True)
+        # one process at a time: two (one per GPU) ran out of host RAM on 17 Nov; finished scans and parts are kept, so a
+        # cut session continues (--continue_prediction)
+        for src, dst in ((whole, out), (parts, out / 'parts')):
+            if any(src.iterdir()):
+                cmd = [exe('nnUNetv2_predict'), '-i', str(src), '-o', str(dst), '-d', '501', '-c', '3d_fullres', '-p', PLANS,
+                       '-tr', a.trainer, '-f', '0', '-chk', 'checkpoint_final.pth', '--continue_prediction', '-npp', '1',
+                       '-nps', '1']
+                print('$', ' '.join(cmd), flush=True)
+                gpu = os.environ.get('CUDA_VISIBLE_DEVICES', '0').split(',')[0]  # this run's GPU, or the first
+                until_retried(cmd, {**env(a.work, a.results), 'CUDA_VISIBLE_DEVICES': gpu}, a.deadline)
+        stitch(plan, images, out)
         print(f'{len(list(out.glob("*.nii.gz")))} predictions in {out}', flush=True)
 
 

@@ -6,8 +6,9 @@ state, configuration, training and evaluation (two GPUs, one queue of experiment
 figures (7.0 in wide, 300 dpi PNG + PDF) and saved files. Results land in /kaggle/working/results/<experiment>/
 (run/, eval/, tables/, figures/, logs/, status.json); the scheduler copies them to results/phase1/<experiment>/.
 
-Every session is sized to its account's GPU quota (QUOTA_H in every 7-day window, counted from the scheduler's own
-sessions), so Kaggle never stops one for want of quota. nnU-Net, the longest chain of sessions, may move between the
+Every session is sized to its account's GPU quota (the hours Kaggle's quota API reports left this week; if that call
+fails, QUOTA_H in every 7-day window, counted from the scheduler's own sessions), so Kaggle never stops one for want of
+quota. nnU-Net, the longest chain of sessions, may move between the
 accounts that hold its preprocessed data: when its own account is busy or out of quota, the scheduler copies its last
 state (through the machine it runs on) into the next account's private dataset `fedmed-state` (~0.8 GB). Kaggle cannot
 attach the output of a session that ended in an error either, so such states are carried over the same way. The
@@ -28,6 +29,7 @@ A local test of a session notebook: set NB_INPUT to a folder laid out like /kagg
 folder, NB_EXTRA to extra config overrides, NB_EVAL_VOLUMES and NB_SESSION_HOURS to small numbers, then execute it.
 """
 import argparse
+import hashlib
 import json
 import os
 import pprint
@@ -40,6 +42,8 @@ import textwrap
 import time
 import traceback
 from pathlib import Path
+
+import yaml
 
 CODE_KERNEL, CT_KERNELS, PREPARED = 'fedmed-code', [f'fedmed-ct-{k}' for k in range(4)], 'fedmed-prepared'
 STATE = Path('results') / 'phase1' / 'scheduler.json'
@@ -55,12 +59,24 @@ STATE_DATASET = 'fedmed-state'  # private dataset with copies of states a sessio
 NN_MIN_H = 3.0  # nnU-Net starts a session only if it can last this long
 QUOTA_H = float(os.environ.get('FEDMED_QUOTA_H', '30'))  # Kaggle's GPU hours per account and week (at least 30)
 EVAL_HOURS = {'train': 5.0, 'totalseg': 3.0, 'nnunet': 3.0}  # session hours left for an evaluation of every test scan
+# A session output or carried state is < 1 GB; on 17 Nov one download stalled for the old 3-h limit (the retry took 8 min)
+# while the scheduler, which handles one account at a time, waited. A stall now costs at most this, then a retry.
+DOWNLOAD_TIMEOUT = 3600
 EXPS = {}  # name -> title, short label, question, kind (train | totalseg | nnunet), mode, overrides, evaluate?, after
 
 
-def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None):
+def _add(name, title, short, question, kind='train', mode='central', sets=(), evaluate=True, after=(), account=None,
+         phase=1, eval_args=(), eval_hours=None, min_hours=0.0, data=None, hold=False, trainer=None):
+    """phase 2: runs only on accounts whose code kernel holds the current code (see code_version); eval_args are added
+    to its evaluate.py call (later options win), eval_hours replaces EVAL_HOURS for its evaluation. min_hours: start it
+    only in a session at least this long (a pilot then trains and is evaluated in one session). account: the one
+    account, or a list of accounts, that may run it. data='sb': scenario S-B, on the account's S-B dataset packages
+    joined with TotalSegmentator (see fetch_sb.py); data='nnunet': only accounts holding nnU-Net's preprocessed data.
+    hold: enters the scheduler state held, to start once reviewed. trainer: a kind='nnunet' run's nnU-Net trainer (sets
+    = its nnunet_prepare.py train options; one GPU, unlike the Phase 1 nnU-Net, which takes both)."""
     EXPS[name] = dict(title=title, short=short, question=question, kind=kind, mode=mode, set=list(sets),
-                      eval=evaluate, after=list(after), account=account)
+                      eval=evaluate, after=list(after), account=account, phase=phase, eval_args=list(eval_args),
+                      eval_hours=eval_hours, min_hours=min_hours, data=data, hold=hold, trainer=trainer)
 
 
 _add('E0_frozen', 'E0 Frozen SAM ViT-B (no adaptation)', 'E0 frozen', 'How well does SAM do without any adaptation?',
@@ -94,11 +110,65 @@ for _s in SEEDS:
     _add(f'FT_full_s{_s}', f'SAM full fine-tuning (encoder + decoder), seed {_s}', f'Full FT s{_s}',
          'Reference: every encoder and decoder weight trained', sets=['model.lora=full', 'train.lr=PILOT', f'train.seed={_s}'],
          after=[f'FT_pilot_lr{_lr}' for _lr in FT_LRS])
+PHASE2_RUNS = Path('configs') / 'phase2_sa_runs.yaml'  # Phase 2 (FedCLASP): its pilots, scored on validation scans only
+_plan = yaml.safe_load(PHASE2_RUNS.read_text(encoding='utf-8')) if PHASE2_RUNS.exists() else {'pilots': {}}
+for _name, _arm in _plan['pilots'].items():
+    _add(_name, f'Phase 2 pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-A, validation scans only',
+         mode=_arm['mode'], sets=[*_plan['common'], *_arm['sets'], 'train.seed=0'], phase=2,
+         eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '60'], eval_hours=4.0)
+_steps = lambda arm: int(next((x.split('=')[1] for x in arm['sets'] if x.startswith('train.max_steps=')), 100000))
+for _key, _fixes, _what in (('pilots2', ['common2'], 'negative token prompts'),
+                             ('pilots3', ['common2', 'common3'], 'the IoU-token presence head'),
+                             ('pilots4', ['common4'], 'the dense presence head'),
+                             ('pilots5', ['common5'], 'the presence + coarse-mask head'),
+                             ('pilots6', ['common6'], 'the head with its own class queries')):  # the fixed recipes
+    for _name, _arm in _plan.get(_key, {}).items():
+        # measured on pilots5 (T4): ~4,500 steps/h with or without distillation; 30 validation scans in < 1 h
+        _add(_name, f'Phase 2 pilot (fixed recipe): {_name}', _name.replace('_', ' '),
+             f'FedCLASP pilot with {_what}, scenario S-A, validation scans only', mode=_arm['mode'],
+             sets=[*_plan['common'], *[x for k in _fixes for x in _plan[k]], *_arm['sets'], 'train.seed=0'], phase=2,
+             eval_args=['--prompts', *_plan['eval_prompts'], '--split', 'val', '--max-volumes', '30', '--ckpt', 'last.pt'],
+             eval_hours=1.5,  # last.pt: the model after its full step budget (see `budget` in the run matrix)
+             min_hours=_steps(_arm) / 4500 + 2.0)
+_main = [f'{a}_s{s}' for s in _plan.get('seeds', []) for a in _plan.get('arms', {})]  # seed 0 of every arm first
+for _name in _main:
+    _arm, _seed = _plan['arms'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-A main: {_name}', _name.replace('_', ' '), 'FedCLASP main comparison, scenario S-A, test scans',
+         mode=_arm['mode'], sets=[*_plan['common'], *[x for k in _plan.get('main_fixes', []) for x in _plan[k]],
+                                  *_arm['sets'], f'train.seed={_seed}'],
+         phase=2, eval_args=['--prompts', *_plan['eval_prompts']], eval_hours=_plan['main_eval_hours'],
+         after=_plan['main_after'])
+_main3d = [f'{a}_s{s}' for s in _plan.get('seeds', []) for a in _plan.get('arms3d', {})]
+for _name in _main3d:  # 3D federated baselines: nnU-Net under protocol P1, scored like the Phase 1 nnU-Net
+    _arm, _seed = _plan['arms3d'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-A 3D baseline: {_name}', _name.replace('_', ' '),
+         'Federated 3D baseline (nnU-Net, partial labels P1), scenario S-A, test scans', kind='nnunet',
+         sets=[*_arm, '--rounds', str(_plan['rounds3d']), '--local-steps', str(_plan['local_steps3d']), '--seed', _seed],
+         phase=2, data='nnunet', min_hours=3.0, trainer='nnUNetTrainer_FedPartial', hold=True)  # released by hand
+SB_RUNS = Path('configs') / 'phase2_sb_runs.yaml'  # scenario S-B1: real federation of four CT datasets
+_sb = yaml.safe_load(SB_RUNS.read_text(encoding='utf-8')) if SB_RUNS.exists() else {}
+SB_KERNELS = ['fedmed-sb-kits23', 'fedmed-sb-amos', 'fedmed-sb-ped-0', 'fedmed-sb-ped-1']  # a host's packages (fetch_sb.py)
+_sb_eval = ['--prompts', *_sb.get('eval_prompts', []), '--save-nifti', '0', '--overlays', '0']
+for _name, _arm in _sb.get('pilots', {}).items():
+    _add(_name, f'Phase 2 S-B pilot: {_name}', _name.replace('_', ' '), 'FedCLASP pilot, scenario S-B, validation scans only',
+         mode=_arm['mode'], sets=[*_sb['common'], *_arm['sets'], 'train.seed=0'], phase=2,
+         eval_args=[*_sb_eval, '--split', 'val', '--max-volumes', '40', '--ckpt', 'last.pt'], eval_hours=1.5,
+         min_hours=_steps(_arm) / 4500 + 2.0, account=_sb['hosts'], data='sb')
+_sb_main = [f'{a}_s{s}' for s in _sb.get('seeds', []) for a in _sb.get('arms', {})]  # seed 0 of every arm first
+for _name in _sb_main:
+    _arm, _seed = _sb['arms'][_name.rsplit('_s', 1)[0]], _name.rsplit('_s', 1)[1]
+    _add(_name, f'Phase 2 S-B main: {_name}', _name.replace('_', ' '), 'FedCLASP main comparison, scenario S-B, test scans',
+         mode=_arm['mode'], sets=[*_sb['common'], *_arm['sets'], f'train.seed={_seed}'], phase=2,
+         eval_args=[*_sb_eval, '--max-volumes', str(_sb['main_eval_volumes'])], eval_hours=_sb['main_eval_hours'],
+         after=list(_sb['pilots']), account=_sb['hosts'], data='sb', hold=True)
 PRIORITY = ['E3_dual_s0', 'E3_dual_s1', 'E3_dual_s2', 'nnUNet', 'E0_frozen', 'MedSAM', 'TotalSeg', 'S1_fedavg_s0', 'S1_local_s0',
             'E1_attn_s0', 'E2_mlp_s0', 'E4_dual_r4_s0', 'E4_dual_r16_s0', *[f'FT_pilot_lr{x}' for x in FT_LRS],
             'S1_fedavg_s1', 'S1_local_s1', 'S1_fedavg_s2', 'S1_local_s2', 'E1_attn_s1', 'E2_mlp_s1', 'E4_dual_r4_s1',
             'E4_dual_r16_s1', 'E1_attn_s2', 'E2_mlp_s2', 'E4_dual_r4_s2', 'E4_dual_r16_s2', 'FT_full_s0', 'FT_full_s1',
-            'FT_full_s2']
+            'FT_full_s2', *_plan['pilots'], *_plan.get('pilots2', {}), *_plan.get('pilots3', {}), *_plan.get('pilots4', {}),
+            *_plan.get('pilots5', {}), *_plan.get('pilots6', {}),
+            *_sb.get('pilots', {}), *_sb_main,  # only the S-B hosts can run these: there they come before S-A's main runs
+            *_main, *_main3d]
 assert sorted(PRIORITY) == sorted(EXPS)
 EVAL_ONLY = {'E0_frozen', 'MedSAM', 'TotalSeg'}  # short sessions: up to two of these share a GPU
 
@@ -213,6 +283,10 @@ classes = json.loads((PREP / 'classes.json').read_text())
 subjects = pd.read_csv(PREP / 'subjects.csv', dtype=str, keep_default_na=False).set_index('id')
 fed = load_config([CODE / 'configs' / 'default.yaml'])['federated']
 site_of, site_note = assign_sites(subjects.to_dict('index'), fed['client_key'], fed['num_clients'], fed['min_test'], 0)
+SB_ROOT, SB_PREP = Path('/tmp/sb/root'), Path('/tmp/sb/prepared')
+if any(x.get('sb') for x in EXPS.values()):  # scenario S-B: TotalSegmentator + this host's dataset packages, by links
+    import fetch_sb
+    fetch_sb.merge('/tmp/sb', ROOT, PREP, sorted({p.parents[1] for p in INPUT.glob('**/sb/prepared/subjects.csv')}))
 
 display(pd.Series({'CT folder': ROOT, 'Prepared data': PREP, 'CT volumes found': len({p.parent.name for p in cts}),
                    'Merged label maps': len(list((PREP / 'labels').glob('*.nii*'))),
@@ -250,10 +324,13 @@ optimiser state, early-stopping counters, logs and any finished evaluation. A st
 (nnU-Net continuing in another Kaggle account, or a session that ended in an error) comes as a copy in the dataset
 `fedmed-state` instead."""),
     ('code', r"""def previous(e):
+    # the expected session's output first: an older attached session (another experiment's last one) may hold an
+    # older state of the same experiment, and it sorts first
+    want = (EXPS[e].get('expect') or '').split('/')[-1]
     for d in range(1, 6):
         hits = [h for h in sorted(INPUT.glob('*/' * d + f'results/{e}')) if h.is_dir()]
         if hits:
-            return hits[0]
+            return next((h for h in hits if want and want in h.parts), hits[0])
 
 
 def state_of(e):
@@ -261,7 +338,8 @@ def state_of(e):
     val = [r for r in rows if 'val_dice_pairs' in r]
     preds = [p for p in (RES[e] / 'run' / 'preds').glob('s*.nii.gz') if '.tmp.' not in p.name]
     kind, predicted = EXPS[e]['kind'], len(preds) == len(splits['test'])
-    fold = RES[e] / 'run' / 'nnunet_results' / 'Dataset501_TotalSegV3' / 'nnUNetTrainer_FedMed__nnUNetResEncUNetMPlans__3d_fullres' / 'fold_0'
+    fold = (RES[e] / 'run' / 'nnunet_results' / 'Dataset501_TotalSegV3' /
+            f"{EXPS[e].get('trainer') or 'nnUNetTrainer_FedMed'}__nnUNetResEncUNetMPlans__3d_fullres" / 'fold_0')
     epochs = [l for l in open(RES[e] / 'logs' / 'train.log', errors='replace') if l.startswith('Epoch ')] if (RES[e] / 'logs' / 'train.log').exists() else []
     trained = {'train': (RES[e] / 'run' / 'summary.json').exists(), 'totalseg': predicted,
                'nnunet': (fold / 'checkpoint_final.pth').exists()}[kind]
@@ -306,7 +384,8 @@ for e, x in EXPS.items():
     if x['kind'] == 'totalseg':
         table[e] = 'TotalSegmentator==2.18.0, task total, full resolution'
     if x['kind'] == 'nnunet':
-        table[e] = 'nnunetv2==2.8.1, ResEnc-M preset, 3d_fullres, fold 0 = our train / val split, 1,000 epochs'
+        table[e] = ('nnunetv2==2.8.1, ResEnc-M preset, 3d_fullres, fold 0 = our train / val split, ' +
+                    (f"{x['trainer']}: {' '.join(x['set'])}" if x.get('trainer') else '1,000 epochs'))
 table"""),
     ('md', """## 5. Training and evaluation
 Each GPU works through its experiments in turn: training (resumed if it ran before), then evaluation on every test
@@ -357,13 +436,14 @@ def argv(e, stage):
     nn = ['--work', '/tmp/nnunet', '--results', str(RES[e] / 'run' / 'nnunet_results'), '--deadline', dl]
     if stage == 'train' and x['kind'] == 'nnunet':
         nnunet_ready()
-        return [sys.executable, 'nnunet_prepare.py', 'train', *nn]
+        return [sys.executable, 'nnunet_prepare.py', 'train', *nn, *x['set'], '--prepared', str(PREP)]
     if stage == 'train':
         return [sys.executable, 'train.py', '--mode', x['mode'], '--out', str(RES[e] / 'run'), '--set', *COMMON, *x['set'],
-                f'train.deadline={dl}', *EXTRA]
+                *([f'data.root={SB_ROOT}', f'data.prepared={SB_PREP}'] if x.get('sb') else []), f'train.deadline={dl}', *EXTRA]
     if stage == 'predict' and x['kind'] == 'nnunet':
         nnunet_ready()
-        return [sys.executable, 'nnunet_prepare.py', 'predict', *nn, '--out', str(RES[e] / 'run' / 'preds')]
+        return [sys.executable, 'nnunet_prepare.py', 'predict', *nn, '--out', str(RES[e] / 'run' / 'preds'),
+                '--trainer', x.get('trainer') or 'nnUNetTrainer_FedMed']
     if stage == 'predict':
         return [totalseg_python(), 'totalseg_predict.py', '--root', str(ROOT), '--prepared', str(PREP),
                 '--out', str(RES[e] / 'run' / 'preds'), '--deadline', dl]
@@ -371,7 +451,8 @@ def argv(e, stage):
             if x['kind'] != 'train' else ['--run', str(RES[e] / 'run')])
     return [sys.executable, 'evaluate.py', *what, '--out', str(RES[e] / 'eval'), '--split', 'test', '--deadline', dl,
             '--results', str(RES[e] / 'tables' / 'results.csv'), *(['--max-volumes', str(EVAL_VOLUMES)] if EVAL_VOLUMES else []),
-            '--set', f'data.root={ROOT}', f'data.prepared={PREP}']
+            *x.get('eval_args', []), '--set', f'data.root={SB_ROOT if x.get("sb") else ROOT}',
+            f'data.prepared={SB_PREP if x.get("sb") else PREP}']
 
 
 def keep(stage, line):
@@ -416,14 +497,15 @@ while True:
                 finished.add(e)
                 continue
             left = (STOP_AT - time.time()) / 3600
-            need = EVAL_HOURS[x['kind']] if stage == 'eval' else MIN_HOURS
+            need = (x.get('eval_hours') or EVAL_HOURS[x['kind']]) if stage == 'eval' else MIN_HOURS
             if left < need:
                 print(f'[{e}] {stage} waits for the next session: {left:.1f} h left, {need} h needed', flush=True)
                 finished.add(e)
                 continue
             log = RES[e] / 'logs' / f'{stage}.log'
             cmd = argv(e, stage)
-            gpu_list = ','.join(map(str, range(n_gpu))) if x['kind'] == 'nnunet' else str(g % n_gpu)  # nnU-Net: every GPU
+            # the Phase 1 nnU-Net takes every GPU; the federated ones (a trainer named) one each
+            gpu_list = ','.join(map(str, range(n_gpu))) if x['kind'] == 'nnunet' and not x.get('trainer') else str(g % n_gpu)
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu_list, PYTHONUNBUFFERED='1')
             print(f'[{e}] GPU {g % n_gpu}, {stage}: ' + ' '.join(Path(cmd[0]).name if i == 0 else c for i, c in enumerate(cmd)), flush=True)
             running[g] = (e, stage, subprocess.Popen(cmd, cwd=CODE, env=env, stdout=open(log, 'ab'), stderr=subprocess.STDOUT), log)
@@ -585,9 +667,10 @@ slice. Each figure is 7.0 in wide."""),
         preds = sorted((RES[e] / 'eval' / 'nifti').glob(f'*_{first}.nii.gz'))
         if not preds:
             continue
-        sid = preds[0].name.split('_')[0]
-        ct, _ = data.read_lps(ROOT / sid / 'ct.nii.gz')
-        lab, _ = data.read_lps(data.label_path(PREP, sid))
+        sid = preds[0].name[:-len(f'_{first}.nii.gz')]  # S-B ids hold underscores themselves
+        root, prep = (SB_ROOT, SB_PREP) if EXPS[e].get('sb') else (ROOT, PREP)
+        ct, _ = data.read_lps(root / sid / 'ct.nii.gz')
+        lab, _ = data.read_lps(data.label_path(prep, sid))
         pr, _ = data.read_lps(preds[0])
         zs = data.labelled_slices(lab)
         fig, axes = plt.subplots(2, 3, figsize=(FIG_W, 4.9))
@@ -625,12 +708,16 @@ def notebook(session, exps, common, hours=12.0):
     """Session notebook JSON for a session of `hours`. exps: name -> dict(gpu=..., state='...', expect=the session its
     restored state must come from: '<slug>' of this account, '<user>/<slug>' if carried over, None if new) in GPU order."""
     payload = {e: dict(gpu=x['gpu'], title=EXPS[e]['title'], short=EXPS[e]['short'], kind=EXPS[e]['kind'],
-                       mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'))
+                       mode=EXPS[e]['mode'], set=x['set'], eval=EXPS[e]['eval'], expect=x.get('expect'),
+                       **({'eval_args': EXPS[e]['eval_args'], 'eval_hours': EXPS[e]['eval_hours']}
+                          if EXPS[e]['phase'] == 2 else {}), **({'sb': True} if EXPS[e]['data'] == 'sb' else {}),
+                       **({'trainer': EXPS[e]['trainer']} if EXPS[e]['trainer'] else {}))
                for e, x in exps.items()}
     rows = '\n'.join(f"| {EXPS[e]['title']} | {x['gpu']} | {x['state']} | {EXPS[e]['question']} | "
                      + (f"`train.py --mode {EXPS[e]['mode']}" + (f" --set {' '.join(x['set'])}" if x['set'] else '') + '`'
-                        if EXPS[e]['kind'] == 'train' else {'totalseg': 'TotalSegmentator 2.18.0',
-                                                             'nnunet': 'nnU-Net v2.8.1 ResEnc-M, 1,000 epochs'}[EXPS[e]['kind']])
+                        if EXPS[e]['kind'] == 'train' else f"`nnunet_prepare.py train {' '.join(x['set'])}`"
+                        if EXPS[e]['trainer'] else {'totalseg': 'TotalSegmentator 2.18.0',
+                                                    'nnunet': 'nnU-Net v2.8.1 ResEnc-M, 1,000 epochs'}[EXPS[e]['kind']])
                      + ' |' for e, x in exps.items())
     src = [('md', INTRO.format(session=session, rows=rows))] + CELLS
     fill = lambda t: (t.replace('__EXPS__', pprint.pformat(payload, width=110, sort_dicts=False)).replace('__SESSION__', session)
@@ -653,6 +740,8 @@ COMMON_SETS = ['model.grad_checkpointing=false']  # T4 benchmark: 21% faster, 4.
 def write_job(user, slug, exps, inputs, hours=12.0, datasets=()):
     if any(EXPS[e]['kind'] == 'nnunet' for e in exps):
         inputs = [*NNUNET_KERNELS, *inputs]
+    if any(EXPS[e]['data'] == 'sb' for e in exps):  # this host's S-B dataset packages
+        inputs = [*SB_KERNELS, *inputs]
     job = Path('kaggle_jobs') / user / slug
     job.mkdir(parents=True, exist_ok=True)
     (job / 'notebook.ipynb').write_text(json.dumps(notebook(slug, exps, COMMON_SETS, hours), indent=1), encoding='utf-8')
@@ -671,7 +760,7 @@ def whoami(token):
     probe = ('from kaggle.api.kaggle_api_extended import KaggleApi; a = KaggleApi(); a.authenticate(); '
              'print(a.config_values["username"])')
     r = subprocess.run([sys.executable, '-c', probe], capture_output=True, text=True,
-                       env={**os.environ, 'KAGGLE_API_TOKEN': token})
+                       env={**os.environ, 'KAGGLE_API_TOKEN': token}, timeout=300)
     if r.returncode:
         raise SystemExit('a Kaggle token does not authenticate')
     return r.stdout.strip().splitlines()[-1]
@@ -690,17 +779,46 @@ def accounts():
     return {whoami(t): t for t in re.findall(r'KGAT_[0-9A-Za-z]+', raw)}
 
 
-def kg(token, *args, check=True, env=None, timeout=None):
-    """Kaggle CLI as the account that owns `token`; returns stdout + stderr."""
-    r = subprocess.run(['kaggle', '-W', *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
-                       env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1', **(env or {})}, timeout=timeout)
+def kg(token, *args, check=True, env=None, timeout=900):
+    """Kaggle CLI as the account that owns `token`; returns stdout + stderr. The CLI has no timeout of its own: one hung
+    `kernels status` call stopped the whole scheduler for 4.5 hours (15 Nov)."""
+    try:
+        r = subprocess.run(['kaggle', '-W', *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
+                           env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1', **(env or {})}, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if check:
+            raise RuntimeError(f'kaggle {" ".join(args)} timed out after {timeout} s')
+        return f'kaggle timed out after {timeout} s'
     if check and r.returncode:
         raise RuntimeError(f'kaggle {" ".join(args)} failed:\n{r.stdout}{r.stderr}')
     return r.stdout + r.stderr
 
 
+QUOTA_PROBE = '''
+import datetime
+from kaggle.api.kaggle_api_extended import KaggleApi
+from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest
+api = KaggleApi()
+api.authenticate()
+with api.build_kaggle_client() as c:
+    g = c.kernels.kernels_api_client.get_accelerator_quota_statistics(ApiGetAcceleratorQuotaStatisticsRequest()).gpu_quota
+print((g.total_time_allowed - (g.time_used or datetime.timedelta())).total_seconds() / 3600)
+'''
+
+
+def kaggle_hours_left(token):
+    """GPU hours Kaggle reports this account has left in its quota week (fixed: it resets on Saturday 00:00 UTC; the
+    time of a running session, also one of another project, already counts), or None if the quota API cannot answer."""
+    try:
+        r = subprocess.run([sys.executable, '-c', QUOTA_PROBE], capture_output=True, text=True, timeout=120,
+                           env={**os.environ, 'KAGGLE_API_TOKEN': token, 'PYTHONUTF8': '1'})
+        return float(r.stdout.strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, IndexError, ValueError):
+        return None
+
+
 def status(token, user, slug):
-    out = kg(token, 'kernels', 'status', f'{user}/{slug}', check=False)
+    out = kg(token, 'kernels', 'status', f'{user}/{slug}', check=False, timeout=300)  # a hang reads as UNKNOWN: ask again
     m = re.search(r'KernelWorkerStatus\.([A-Z_]+)', out)
     return m.group(1) if m else 'UNKNOWN'
 
@@ -709,15 +827,18 @@ def setup(user, token):
     """Start giving a new account what the session notebooks attach: the prepared data, the CT kernels and the code
     kernel (wait_ready waits for them). Datasets upload one account after another: they share one metadata file."""
     env = {**os.environ, 'KAGGLE_API_TOKEN': token, 'KAGGLE_USER': user, 'PYTHONUTF8': '1', 'MSYS_NO_PATHCONV': '1'}
-    if f'{user}/{PREPARED}' not in kg(token, 'datasets', 'list', '--mine', check=False):
+    if dataset_version(token, user, PREPARED) is None:  # not `datasets list --mine`: it shows only the first page
         src = Path('data') / 'kaggle_prepared'
         meta = json.loads((src / 'dataset-metadata.json').read_text(encoding='utf-8'))
         (src / 'dataset-metadata.json').write_text(json.dumps(dict(meta, id=f'{user}/{PREPARED}'), indent=1), encoding='utf-8')
-        tmp = Path('data') / '.kaggle_prep_tmp'  # the CLI's resumable-upload state; a Windows path quirk needs it here
+        # the CLI's resumable-upload state (a Windows path quirk needs it here), one per account: resuming another
+        # account's upload makes CreateDataset answer 400 Bad Request
+        tmp = Path('data') / '.kaggle_prep_tmp' / user
         (tmp / '.kaggle' / 'uploads').mkdir(parents=True, exist_ok=True)
-        print(subprocess.run(['kaggle', '-W', 'datasets', 'create', '-p', str(src.resolve()), '-r', 'zip'], capture_output=True,
-                             text=True, encoding='utf-8', errors='replace', env={**env, 'TEMP': str(tmp.resolve()),
-                                                                                  'TMP': str(tmp.resolve())}).stdout[-400:])
+        r = subprocess.run(['kaggle', '-W', 'datasets', 'create', '-p', str(src.resolve()), '-r', 'zip'], capture_output=True,
+                           text=True, encoding='utf-8', errors='replace', env={**env, 'TEMP': str(tmp.resolve()),
+                                                                                'TMP': str(tmp.resolve())})
+        print(r.stdout[-300:], *[line for line in r.stderr.splitlines() if 'Error' in line][-1:])  # stderr: progress bars
     for k in range(4):
         if status(token, user, f'fedmed-ct-{k}') not in ('COMPLETE', 'RUNNING', 'QUEUED'):
             subprocess.run([sys.executable, 'kaggle_run.py', 'push', f'fedmed-ct-{k}', '--cpu', '--no-data', '--', 'python',
@@ -728,7 +849,7 @@ def setup(user, token):
 def wait_ready(user, token):
     while True:  # wait until everything a session attaches is ready
         ready = [status(token, user, k) for k in [CODE_KERNEL, *CT_KERNELS]]
-        listed = f'{user}/{PREPARED}' in kg(token, 'datasets', 'list', '--mine', check=False)
+        listed = (dataset_version(token, user, PREPARED) or ('',))[0] == 'ready'
         print(time.strftime('%H:%M'), user, dict(zip([CODE_KERNEL, *CT_KERNELS], ready)), 'prepared listed' if listed else '', flush=True)
         if any(s in ('ERROR', 'CANCEL_ACKNOWLEDGED') for s in ready):
             raise SystemExit(f'{user}: a setup kernel failed: {ready}')
@@ -768,7 +889,48 @@ def nnunet_setup(user, token):
 def push_code(user, token):
     env = {**os.environ, 'KAGGLE_API_TOKEN': token, 'KAGGLE_USER': user, 'PYTHONUTF8': '1', 'MSYS_NO_PATHCONV': '1'}
     subprocess.run([sys.executable, 'kaggle_run.py', 'push', CODE_KERNEL, '--cpu', '--no-data', '--', 'cp', '-r', '.',
-                    '/kaggle/working/code'], env=env, check=True)
+                    '/kaggle/working/code'], env=env, check=True, timeout=1800)
+
+
+def code_version():
+    """Hash of the files a code push uploads (kaggle_run.CODE), so the scheduler knows which accounts hold today's code."""
+    from kaggle_run import CODE
+    h = hashlib.sha256()
+    for name in CODE:
+        for f in sorted([Path(name)] if Path(name).is_file() else Path(name).rglob('*')):
+            if f.is_file() and '__pycache__' not in f.parts:
+                h.update(f.as_posix().encode() + b'\0' + f.read_bytes().replace(b'\r\n', b'\n'))
+    return h.hexdigest()[:12]
+
+
+CODE_VERSION = code_version()
+
+
+def needs_code(st, user, now=None):
+    """Whether this account should get today's code before its next session: Phase 2 work waits (so a free GPU can take
+    it) and its quota is not kept for nnU-Net. Waiting work is a pending Phase 2 run or an active one between sessions,
+    which may have to move here (22 Nov: with nothing pending, an evaluation stranded on an account short of quota found
+    no host with today's code). Phase 1 runs may continue on it: with the default config the new code computes exactly
+    what the old one did (checked by the tests)."""
+    now = now or time.time()
+    acc = st['accounts'].get(user, {})
+    running = {e for a in st['accounts'].values() if a.get('running') for e in a['running']['exps']}
+    waiting = lambda x, e: x['status'] == 'pending' or (x['status'] == 'active' and e not in running)
+    return (acc.get('code') != CODE_VERSION and now >= acc.get('nnunet_only_until', 0)
+            and any(EXPS[e]['phase'] == 2 and waiting(st['exps'][e], e) for e in PRIORITY))
+
+
+def update_code(st, user, token, timeout=3600):
+    """Push today's code to this account's code kernel and wait until the kernel has run, so sessions attach it."""
+    push_code(user, token)
+    time.sleep(90)  # the new version must be the one whose status we read, not the previous, already complete run
+    deadline = time.time() + timeout
+    while (s := status(token, user, CODE_KERNEL)) != 'COMPLETE':
+        if s in ('ERROR', 'CANCEL_ACKNOWLEDGED') or time.time() > deadline:
+            raise RuntimeError(f'{user}/{CODE_KERNEL}: {s} after the code push')
+        time.sleep(30)
+    st['accounts'][user]['code'] = CODE_VERSION
+    print(time.strftime('%m-%d %H:%M'), user, f'code {CODE_VERSION} pushed', flush=True)
 
 
 # ---------------------------------------------------------------- scheduler
@@ -778,7 +940,8 @@ def load_state():
     st.setdefault('accounts', {})
     st.setdefault('exps', {})
     for e in EXPS:
-        st['exps'].setdefault(e, dict(account=None, kernel=None, status='pending', errors=0, sessions=0))
+        st['exps'].setdefault(e, dict(account=None, kernel=None, status='pending', errors=0, sessions=0,
+                                      **({'hold': True} if EXPS[e]['hold'] else {})))
     return st
 
 
@@ -807,11 +970,22 @@ def gpu_hours(acc, now, ahead=0.0):
 
 
 def session_hours(acc, now):
-    """The longest session (up to 12 h, in 5-minute steps; 0 if under 2 h) that keeps every 7-day window under the quota."""
-    k = 0
-    while k < 144 and gpu_hours(acc, now, (k + 1) / 12) + (k + 1) / 12 <= QUOTA_H - 0.5:  # 0.5 h: start-up, polling
-        k += 1
+    """The longest session (up to 12 h, in 5-minute steps; 0 if under 2 h) the quota allows: the hours Kaggle reports
+    left (acc['kaggle_left'], fetched by schedule), else what keeps every 7-day window of our sessions under QUOTA_H."""
+    if acc.get('kaggle_left') is not None:
+        k = min(144, int((acc['kaggle_left'] - 0.5) * 12))  # 0.5 h: start-up, saving the output
+    else:
+        k = 0
+        while k < 144 and gpu_hours(acc, now, (k + 1) / 12) + (k + 1) / 12 <= QUOTA_H - 0.5:  # 0.5 h: start-up, polling
+            k += 1
     return k / 12 if k >= 24 else 0.0
+
+
+def quota_recheck(now):
+    """When to ask Kaggle again about an account whose quota is used up: in 30 min, but at the latest at the weekly reset
+    (Saturday 00:00 UTC), and every 5 min in the hour after it, in case Kaggle applies the reset a little late."""
+    reset = now - now % 86400 + ((5 - time.gmtime(now).tm_wday) % 7 or 7) * 86400  # the next one; tm_wday: Saturday is 5
+    return min(now + (300 if now - (reset - 7 * 86400) < 3600 else 1800), reset)
 
 
 def session_need(e):
@@ -821,7 +995,7 @@ def session_need(e):
     s = json.loads(p.read_text(encoding='utf-8')) if p.exists() else {}
     kind = EXPS[e]['kind']
     evaluating = EXPS[e]['eval'] and (s.get('trained') or e in EVAL_ONLY) and (kind != 'nnunet' or s.get('predicted'))
-    return (EVAL_HOURS[kind] if evaluating else 0.5) + 1.1
+    return ((EXPS[e]['eval_hours'] or EVAL_HOURS[kind]) if evaluating else 0.5) + 1.1
 
 
 def nnunet_home(st):
@@ -838,11 +1012,28 @@ def nn_ready(st, user, token):
     return bool(acc.get('nnunet_ready'))
 
 
+def sb_ready(st, user, token):
+    """Whether this account holds the S-B dataset packages (its fedmed-sb-* kernels finished); kept once true."""
+    acc = st['accounts'][user]
+    if not acc.get('sb_ready') and token:
+        acc['sb_ready'] = all(status(token, user, k) == 'COMPLETE' for k in SB_KERNELS)
+    return bool(acc.get('sb_ready'))
+
+
+def may_run(e, user):
+    """Whether this account may run e: no account named, that one, or one of a list (S-B: the hosts of its data)."""
+    a = EXPS[e]['account']
+    return a is None or a == user or (isinstance(a, list) and user in a)
+
+
 def pick(st, user, token=None, hours=12.0, now=None, users=None):
     """Experiments for this account's next session of `hours`. nnU-Net, the longest chain of sessions, comes first and
     takes a whole session: it continues in the account that holds its state whenever that account can run it, and
     otherwise moves to this account if this one holds its preprocessed data. Then this account's unfinished experiments
-    (their state lives here), then waiting ones by priority; two per GPU for evaluation-only experiments, one otherwise.
+    (their state lives here), then unfinished ones whose own account cannot continue them now (too little quota left
+    for their next stage, or busy with another session: start_session carries their state here; on 16 Nov twelve main
+    runs paused in short sessions would otherwise have waited days for the weekly reset), then waiting ones by
+    priority; two per GPU for evaluation-only experiments, one otherwise.
     users: the accounts the scheduler runs (an account outside them cannot run nnU-Net)."""
     now = now or time.time()
     nn, home = st['exps']['nnUNet'], nnunet_home(st)
@@ -854,12 +1045,26 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     if (nn['status'] in ('pending', 'active') and 'nnUNet' not in running and hours >= nn_need and not waits('nnUNet')
             and (home in (None, user) or not home_can) and nn_ready(st, user, token)):
         return {'nnUNet': 0}
+    if now < st['accounts'].get(user, {}).get('nnunet_only_until', 0):  # this account's quota is kept for nnU-Net
+        return {}
     fits = lambda e: e != 'nnUNet' and session_need(e) <= hours and not waits(e)  # else nothing to do in the session
     mine = [e for e in PRIORITY if fits(e) and st['exps'][e]['account'] == user and st['exps'][e]['status'] == 'active']
-    ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and EXPS[e]['account'] in (None, user)
-    free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)]
+    ready = lambda e: all(st['exps'][a]['status'] == 'done' for a in EXPS[e]['after']) and may_run(e, user)
+    current = st['accounts'].get(user, {}).get('code') == CODE_VERSION  # Phase 2 needs this account to hold today's code
+    has_data = lambda e: {'sb': sb_ready, 'nnunet': nn_ready}.get(EXPS[e]['data'], lambda *_: True)(st, user, token)
+
+    def stranded(e):
+        x = st['exps'][e]
+        home = st['accounts'].get(x.get('kernel_user') or x['account'])
+        return (x['status'] == 'active' and x['account'] != user and e not in running and may_run(e, user)
+                and (EXPS[e]['phase'] == 1 or current)
+                and (home is None or bool(home.get('running')) or session_hours(home, now) < session_need(e)))
+    moved = [e for e in PRIORITY if fits(e) and stranded(e) and has_data(e)]
+    free = [e for e in PRIORITY if fits(e) and st['exps'][e]['status'] == 'pending' and ready(e)
+            and (EXPS[e]['phase'] == 1 or current) and not st['exps'][e].get('hold')  # hold: set by hand, waits for a review
+            and hours >= EXPS[e].get('min_hours', 0) and has_data(e)]
     chosen, gpus = [], [[], []]
-    for e in mine + free:
+    for e in mine + moved + free:
         for g in gpus:
             if not g or (len(g) == 1 and g[0] in EVAL_ONLY and e in EVAL_ONLY):
                 g.append(e)
@@ -870,9 +1075,9 @@ def pick(st, user, token=None, hours=12.0, now=None, users=None):
     return {e: k for k, g in enumerate(gpus) for e in g}
 
 
-def dataset_version(token, user):
-    """(status, version number) of this account's STATE_DATASET, or None if it does not exist yet."""
-    m = re.search(r'\{.*\}', kg(token, 'datasets', 'status', f'{user}/{STATE_DATASET}', '--format', 'json', check=False))
+def dataset_version(token, user, slug=STATE_DATASET):
+    """(status, version number) of this account's dataset `slug`, or None if it does not exist yet."""
+    m = re.search(r'\{.*\}', kg(token, 'datasets', 'status', f'{user}/{slug}', '--format', 'json', check=False))
     return (json.loads(m.group(0))['status'], json.loads(m.group(0))['current_version_number']) if m else None
 
 
@@ -886,7 +1091,7 @@ def carry_state(items, toks, user, token, work=RESULTS / '_carry'):
     up.mkdir()
     for e, src_user, kernel in items:
         kg(toks[src_user], 'kernels', 'output', f'{src_user}/{kernel}', '-p', str(work / 'out'), '--file-pattern',
-           rf'^results/{e}/(?!.*(checkpoint_best\.pth|\.tmp)$)', check=False, timeout=3 * 3600)  # nnU-Net's best: unused
+           rf'^results/{e}/(?!.*(checkpoint_best\.pth|\.tmp)$)', check=False, timeout=DOWNLOAD_TIMEOUT)  # nnU-Net's best: unused
         src = work / 'out' / 'results' / e
         info = json.loads((src / 'status.json').read_text(encoding='utf-8')) if (src / 'status.json').exists() else {}
         if kernel not in info.get('sessions', []) or (EXPS[e]['kind'] == 'nnunet' and not any(src.rglob('checkpoint_*.pth'))):
@@ -912,12 +1117,29 @@ def carry_state(items, toks, user, token, work=RESULTS / '_carry'):
     print(time.strftime('%m-%d %H:%M'), user, f'carried over: {note} ({size / 1e9:.2f} GB, version {got[1]})', flush=True)
 
 
+def account_ready(user, token):
+    """Whether this account holds what a session attaches: the code and CT kernels' outputs and the prepared dataset."""
+    return (all(status(token, user, k) == 'COMPLETE' for k in [CODE_KERNEL, *CT_KERNELS])
+            and (dataset_version(token, user, PREPARED) or ('',))[0] == 'ready')
+
+
 def start_session(st, user, token, toks=None):
     acc = st['accounts'].setdefault(user, dict(next=1, running=None, cooldown=0))
+    if not acc.get('ready'):  # a new account: only once `setup` has finished there (kept once true)
+        acc['ready'] = account_ready(user, token)
+        if not acc['ready']:
+            print(time.strftime('%m-%d %H:%M'), user, 'not set up yet (kaggle_notebook.py setup); next look in 30 min', flush=True)
+            acc['cooldown'] = time.time() + 1800
+            return False
     hours = session_hours(acc, time.time())
     if not hours:
-        acc['cooldown'] = time.time() + 1800  # quota used up: look again when more of the past week has aged out
+        acc['cooldown'] = quota_recheck(time.time())  # quota used up: look again soon, and right at the weekly reset
         return False
+    if needs_code(st, user):  # Phase 2 waits: today's code first, so either GPU of this session can take it
+        try:
+            update_code(st, user, token)
+        except Exception as err:  # never block this account's Phase 1 work: Phase 2 just waits for the next try
+            print(time.strftime('%m-%d %H:%M'), user, f'code update failed, Phase 2 waits: {err}', flush=True)
     gpu_of = pick(st, user, token, hours, users=toks)
     if not gpu_of:
         return False
@@ -967,7 +1189,7 @@ def finish_session(st, user, token):
     if tmp.exists():
         shutil.rmtree(tmp)
     kg(token, 'kernels', 'output', f"{user}/{run['kernel']}", '-p', str(tmp), '--file-pattern', r'^results/(?!.*(state\.pt|\.pth)$)',
-       check=False)
+       check=False, timeout=DOWNLOAD_TIMEOUT)
     log = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in tmp.glob('*.log')) if tmp.exists() else ''
     if not log:  # the CLI fetches the session log last: without it the download broke off and must not read as lost work
         raise RuntimeError(f"{user}/{run['kernel']}: the output download is incomplete")
@@ -1053,10 +1275,11 @@ def schedule(once=False):
             if acc['running']:
                 ok &= guarded(st, finish_session, user, token)
         save_state(st)
-        for user, token in toks.items():
-            acc = st['accounts'][user]
-            if not acc['running'] and time.time() > acc['cooldown']:
-                ok &= guarded(st, start_session, user, token, toks)
+        idle = [u for u in toks if not st['accounts'][u]['running'] and time.time() > st['accounts'][u]['cooldown']]
+        for user in idle:  # before any start: pick() weighs the quota of nnU-Net's own account too
+            st['accounts'][user]['kaggle_left'] = kaggle_hours_left(toks[user])
+        for user in idle:
+            ok &= guarded(st, start_session, user, toks[user], toks)
             save_state(st)
         left = [e for e, x in st['exps'].items() if x['status'] not in ('done', 'failed')]
         if not left and not any(a['running'] for a in st['accounts'].values()):
@@ -1121,7 +1344,8 @@ def show_status():
     for user, acc in st['accounts'].items():
         used = gpu_hours(acc, now) + ((now - acc['running']['pushed']) / 3600 if acc['running'] else 0)
         print(user, 'running', acc['running'], 'cooldown until', time.strftime('%m-%d %H:%M', time.localtime(acc['cooldown'])),
-              f'| GPU hours in the last 7 days {used:.1f} of {QUOTA_H:.0f}', '| nnU-Net data' if acc.get('nnunet_ready') else '')
+              f'| GPU hours in the last 7 days {used:.1f} of {QUOTA_H:.0f}', '| nnU-Net data' if acc.get('nnunet_ready') else '',
+              f"| Kaggle: {acc['kaggle_left']:.1f} h left at the last start" if acc.get('kaggle_left') is not None else '')
     print('nnU-Net state lives in', nnunet_home(st))
 
 

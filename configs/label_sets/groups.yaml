@@ -1,0 +1,11 @@
+# Anatomical groups of the 117 TotalSegmentator v3 structures (each structure in exactly one group; checked by
+# tests/test_sanity.py). Label-set files for scenario S-A combine them per site.
+musculoskeletal: [skull, clavicula_*, scapula_*, humerus_*, sternum, costal_cartilages, rib_*, vertebrae_*, sacrum, hip_*,
+                  femur_*, gluteus_*, iliopsoas_*, autochthon_*]
+neuro: [brain, spinal_cord]
+thorax: [heart, atrial_appendage_left, lung_*, trachea, esophagus, thyroid_gland]
+thoracic_vessels: [aorta, pulmonary_vein, superior_vena_cava, brachiocephalic_trunk, brachiocephalic_vein_*,
+                   subclavian_artery_*, common_carotid_artery_*]
+abdomen: [liver, spleen, kidney_left, kidney_right, kidney_cyst_*, pancreas, gallbladder, stomach, duodenum, small_bowel,
+          colon, urinary_bladder, adrenal_gland_*, prostate]
+abdominal_vessels: [portal_vein_and_splenic_vein, inferior_vena_cava, iliac_artery_*, iliac_vena_*]

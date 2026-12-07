@@ -1,0 +1,5 @@
+site,SB_fedclasp_agent_s2
+amos,0.3940 ± 0.0579 (n=40)
+kits23,0.5435 ± 0.2166 (n=40)
+pediatric,0.3489 ± 0.0730 (n=39)
+totalseg,0.2411 ± 0.0898 (n=40)

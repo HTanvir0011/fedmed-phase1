@@ -1,0 +1,59 @@
+[{"stream_name":"stdout","time":0.602843269,"data":"ROOT =  | PREPARED = \n"}
+,{"stream_name":"stdout","time":0.637863584,"data":"Tue Nov  3 17:11:24 2026       \n"}
+,{"stream_name":"stdout","time":0.637883461,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":0.63788846,"data":"| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n"}
+,{"stream_name":"stdout","time":0.637892607,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":0.637896664,"data":"| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"}
+,{"stream_name":"stdout","time":0.637900587,"data":"| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"}
+,{"stream_name":"stdout","time":0.637904245,"data":"|                                         |                        |               MIG M. |\n"}
+,{"stream_name":"stdout","time":0.637908266,"data":"|=========================================+========================+======================|\n"}
+,{"stream_name":"stdout","time":0.693363959,"data":"|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":0.693384211,"data":"| N/A   54C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":0.693388879,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":0.693392826,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":0.693421174,"data":"|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":0.693424928,"data":"| N/A   55C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":0.693428576,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":0.693432218,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":0.694320172,"data":"\n"}
+,{"stream_name":"stdout","time":0.694336005,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":0.694340308,"data":"| Processes:                                                                              |\n"}
+,{"stream_name":"stdout","time":0.694344044,"data":"|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n"}
+,{"stream_name":"stdout","time":0.69434773,"data":"|        ID   ID                                                               Usage      |\n"}
+,{"stream_name":"stdout","time":0.694351343,"data":"|=========================================================================================|\n"}
+,{"stream_name":"stdout","time":0.698478806,"data":"|  No running processes found                                                             |\n"}
+,{"stream_name":"stdout","time":0.698497362,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":16.271377342,"data":"running: python benchmark.py --set model.checkpoint=facebook/sam-vit-base --prompts 16 --steps 20\n"}
+,{"stream_name":"stderr","time":38.688809489,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":43.650027468,"data":"\rLoading weights:   0%|          | 0/314 [00:00\u003c?, ?it/s]\rLoading weights:  83%|████████▎ | 262/314 [00:00\u003c00:00, 2618.69it/s]\rLoading weights: 100%|██████████| 314/314 [00:00\u003c00:00, 2683.38it/s]\n"}
+,{"stream_name":"stdout","time":61.759178665,"data":"{\n"}
+,{"stream_name":"stdout","time":61.759209334,"data":" \"lora\": \"dual\",\n"}
+,{"stream_name":"stdout","time":61.759214103,"data":" \"rank\": 8,\n"}
+,{"stream_name":"stdout","time":61.759218411,"data":" \"adapted_modules\": 36,\n"}
+,{"stream_name":"stdout","time":61.75922226,"data":" \"trainable_params\": 1032192,\n"}
+,{"stream_name":"stdout","time":61.759226071,"data":" \"prompts\": 16,\n"}
+,{"stream_name":"stdout","time":61.759230287,"data":" \"amp\": \"torch.float16\",\n"}
+,{"stream_name":"stdout","time":61.759234206,"data":" \"grad_checkpointing\": true,\n"}
+,{"stream_name":"stdout","time":61.759237848,"data":" \"train_s_per_step\": 0.626,\n"}
+,{"stream_name":"stdout","time":61.759241389,"data":" \"infer_s_per_slice\": 0.192,\n"}
+,{"stream_name":"stdout","time":61.759245127,"data":" \"peak_gpu_gib\": 1.37,\n"}
+,{"stream_name":"stdout","time":61.75924865,"data":" \"env\": {\n"}
+,{"stream_name":"stdout","time":61.759252182,"data":"  \"python\": \"3.13.16\",\n"}
+,{"stream_name":"stdout","time":61.759256078,"data":"  \"platform\": \"Linux-6.18.55+-x86_64-with-glibc2.39\",\n"}
+,{"stream_name":"stdout","time":61.75925998,"data":"  \"torch\": \"2.11.0+cu130\",\n"}
+,{"stream_name":"stdout","time":61.759265334,"data":"  \"cuda\": \"13.0\",\n"}
+,{"stream_name":"stdout","time":61.759273178,"data":"  \"transformers\": \"5.21.0\",\n"}
+,{"stream_name":"stdout","time":61.75927589,"data":"  \"simpleitk\": \"2.5.6\",\n"}
+,{"stream_name":"stdout","time":61.759278412,"data":"  \"numpy\": \"2.1.3\",\n"}
+,{"stream_name":"stdout","time":61.759280805,"data":"  \"scipy\": \"1.16.3\",\n"}
+,{"stream_name":"stdout","time":61.759283216,"data":"  \"gpu\": \"Tesla T4\",\n"}
+,{"stream_name":"stdout","time":61.759285709,"data":"  \"gpu_mem_gb\": 14.6\n"}
+,{"stream_name":"stdout","time":61.759288231,"data":" }\n"}
+,{"stream_name":"stdout","time":61.759308847,"data":"}\n"}
+,{"stream_name":"stderr","time":68.114822308,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":68.11484809,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":68.315060405,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":68.315091935,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":69.057636403,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":69.923548401,"data":"[NbConvertApp] Writing 307771 bytes to __results__.html\n"}
+]

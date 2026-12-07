@@ -1,0 +1,22 @@
+evaluated seeds: {'SA_fedclasp': [0, 1, 2], 'SA3D_fedavg': [0, 1, 2], 'SA3D_condist': [0, 1, 2]}
+
+SA3D_fedavg: FedCLASP auto 0.3049 ± 0.0128, 3D 0.5600 ± 0.0024 (Dice per patient, per seed)
+
+SA3D_condist: FedCLASP auto 0.3049 ± 0.0128, 3D 0.5662 ± 0.0046 (Dice per patient, per seed)
+
+auto FedCLASP − 3D, structures: overall
+                                          patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SA_fedclasp − SA3D_fedavg (seeds 0,1,2)      109.0          0.3049      0.5600      -0.2551     -0.2775      -0.2319           0.0       0.0
+SA_fedclasp − SA3D_condist (seeds 0,1,2)     109.0          0.3049      0.5662      -0.2613     -0.2836      -0.2380           0.0       0.0
+
+auto FedCLASP − 3D, structures: not annotated
+                                          patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SA_fedclasp − SA3D_fedavg (seeds 0,1,2)       96.0          0.2782      0.5064      -0.2281     -0.2500      -0.2072           0.0       0.0
+SA_fedclasp − SA3D_condist (seeds 0,1,2)      96.0          0.2782      0.5071      -0.2288     -0.2498      -0.2082           0.0       0.0
+
+auto FedCLASP − 3D, structures: annotated
+                                          patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SA_fedclasp − SA3D_fedavg (seeds 0,1,2)      103.0           0.327      0.6030      -0.2760     -0.3010      -0.2542           0.0       0.0
+SA_fedclasp − SA3D_condist (seeds 0,1,2)     103.0           0.327      0.6077      -0.2807     -0.3052      -0.2593           0.0       0.0
+
+criterion 3 (non-inferior overall, margin 0.02, and better on not-annotated structures): {'SA3D_fedavg': 'NOT met', 'SA3D_condist': 'NOT met'} -> overall: NOT met (or not all arms in yet)

@@ -1,20 +1,35 @@
-# FedMed-LoRA on TotalSegmentator v3
+# FedMed-LoRA and FedCLASP: federated SAM for whole-body CT
 
-A reproduction and adaptation of **FedMed-LoRA** (Zhou et al., *Complex & Intelligent Systems*, 2026,
-[doi:10.1007/s40747-026-02548-1](https://doi.org/10.1007/s40747-026-02548-1)): a frozen SAM image encoder with two
-LoRA paths, one on the attention Q/V projections and one on both MLP linears, plus optional factor-wise FedAvg.
-The paper validated the method on FLARE22 and Synapse abdominal CT. Here it runs on
-**TotalSegmentator v3.0.0** (1939 CTs, all **117 structures**). Nothing in this repository is a paper result.
+Phase 1 reproduces **FedMed-LoRA** (Zhou et al., *Complex & Intelligent Systems*, 2026,
+[doi:10.1007/s40747-026-02548-1](https://doi.org/10.1007/s40747-026-02548-1)), a frozen SAM image encoder with LoRA
+on the attention Q/V projections and both MLP linears, on **TotalSegmentator v3.0.0** (1,939 CTs, all **117
+structures**). Phase 2 builds **FedCLASP**, a federated self-prompting SAM for partially labelled CT, and benchmarks it
+against 11 baselines and two federated 3D nnU-Nets in a simulated and a real federation.
 
-## Status (2026-11-03)
+**Start with [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)**: status, rules, data, methods, results and infrastructure.
+
+## Status (2026-12-02)
 
 | Item | State |
 |---|---|
-| Code | Implemented. 11 tests pass on synthetic data (`python -m pytest tests`); GPU smoke test passed on the real SAM ViT-B |
-| SAM weights | `checkpoints/sam-vit-base` = `facebook/sam-vit-base` @ `70c1a07f894e…`, `model.safetensors` sha256 `892c410e…c579` |
-| Data | `Totalsegmentator_dataset_v300.zip` downloading to `data/totalseg_v3/` (MD5-checked against Zenodo), then uploaded as the private Kaggle dataset `shadmanshahriarmahi/totalsegmentator-v3` |
-| Dataset audit (Phase 1) | **Not run yet.** It needs the data: `prepare_data.py` writes `data/prepared/audit.md` |
-| Training / results | **None yet.** No metric in this repo comes from a real run |
+| Experiments | All finished (Phase 1, Phase 2, revision diagnostics and controls, 3D baselines), three seeds each |
+| Paper | Springer Nature package in `paper_springer/` (manuscript, supplement, LaTeX zip, cover letter); author details still to fill |
+| Tests | 94 pytest tests (`python -m pytest tests --basetemp <writable dir>`) |
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `*.py` (root), `fedmed_lora/` | Training, evaluation, data preparation, Kaggle scheduler, nnU-Net, analysis scripts (kept at the root: imports and the Kaggle code bundle use these paths) |
+| `configs/` | Hyperparameters, run matrices, label sets |
+| `tests/` | pytest suite |
+| `results/phase1/<run>/` | Every run's config, training summary, evaluation tables and figures (all phases; weights and NIfTI excluded) |
+| `results/phase2_*/` | Analysis outputs: summary tables, decomposition, error categories, gradients, S-B evaluations |
+| `paper_springer/` | Paper sources, figure and table scripts, notes, submission package |
+| `docs/` | Proposals and summaries (PDF); `docs/archive/` older drafts |
+| `tools/scratchpad_archive/` | Helper scripts used during the runs (Kaggle side kernels, watchers, extra analyses) |
+
+Not in git: `data/`, `checkpoints/`, model weights (`*.pt`), NIfTI volumes and the Kaggle token file.
 
 ## Architecture
 
@@ -51,8 +66,9 @@ adapted projections, and it is checked in the tests.
 | `kaggle_run.py` | Runs any of the above as a private Kaggle script kernel and pulls the outputs |
 | `kaggle_notebook.py` | Builds and runs the Phase 1 experiments as Kaggle notebooks (cell by cell, figures, results folder) |
 | `fetch_ct.py` | Copies the CT volumes from the remote zip into Kaggle kernel outputs |
+| `fetch_sb.py` | Scenario S-B data (KiTS23, Pediatric-CT-SEG) fetched inside Kaggle CPU kernels and kept resampled to 1.5 mm, so a dataset fits a kernel's 20 GB output |
 | `totalseg_predict.py` | TotalSegmentator 2.18 (released nnU-Net) label maps for the test scans, in our class ids |
-| `nnunet_prepare.py` | Our own nnU-Net (ResEnc-M) on our split: plan, preprocess in parts, assemble, train, predict |
+| `nnunet_prepare.py` | Our own nnU-Net (ResEnc-M) on our split: plan, preprocess in parts, assemble, train, predict (test CTs above 20M voxels in overlapping parts, joined) |
 | `phase1_summary.py` | Executed summary notebook over every finished Phase 1 experiment (tables, figures, tests) |
 | `fedmed_lora/` | `data.py` (I/O, preprocessing, prompts), `model.py` (LoRA injection), `metrics.py`, `utils.py` |
 | `configs/default.yaml` | Every hyperparameter, with `[paper]` marking values the article reports |
@@ -189,6 +205,37 @@ Every run uses the same split, preprocessing, prompt policy, stopping rule and e
 Each evaluation appends a row to `runs/results.csv` with trainable parameters, training hours, peak GPU memory,
 volume-level macro Dice and NSD (3 mm), per-patient mean Dice, slice-pair Dice and NSD, and HD95. Every trained model
 runs with seeds 0, 1 and 2 (`train.seed`); report mean ± SD.
+
+## Phase 2: FedCLASP (federated, partial labels, automatic)
+
+Design and rationale: `docs/FedCLASP_Proposal.pdf`. Every option is off by default, so Phase 1 runs are unchanged.
+
+| Option | Effect |
+|---|---|
+| `model.class_tokens=117`, `model.decoder_lora_rank=4` | one learnable token per structure, appended to its prompt; LoRA on Q/V of the 7 decoder attentions |
+| `prompt.mix={tight: .4, shift: .2, loose: .2, none: .2}`, `prompt.shift_px=20` | training prompts of mixed quality: tight, shifted, the structure's 3D box, or none (token alone) |
+| `federated.label_sets=configs/label_sets/sa_p1.yaml` | partial labels: each site trains and validates only on the structures it annotates (any `--mode`) |
+| `federated.aggregate=label_aware` | each class token averaged over the sites that annotate that class only |
+| `federated.reweight=true` | each class's loss scaled by 1 / its annotated share (unbiased shared update) |
+| `model.presence=true`, `train.lambda_presence=1` | a presence head: each class token (detached: the head never moves the tokens) attends over the slice's image embedding and gives one logit per structure, trained on every structure the site annotates (unannotated: unknown, no loss); mask losses only on prompts with a target |
+| `model.locate=true`, `train.lambda_locate=1` | with the presence head: also a coarse 64 x 64 mask per structure (query x pixel features, MaskFormer-style), trained on every annotated structure's share of each grid cell; automatic mode prompts SAM with the box of this coarse mask |
+| `model.presence_queries=true`, `train.head_lr_mult=3` | the presence head's own learnable per-class queries, added to the detached class tokens (averaged per class over the sites that annotate it, like the tokens); the head's learning rate times `head_lr_mult` |
+| `federated.distill=0.5`, `federated.distill_conf=0.9` | the round's global model distils the structures a site does not annotate (with a presence head: only those it finds with presence > 0.9, never "absent") |
+| `federated.local=["*.A"]`, `model.freeze=["*.B"]` | factors kept at each site (personalised models: FedSA-LoRA, IAT) or frozen at a seeded value (FFA-LoRA) |
+| `prompt.absent_per_slice=4` | naive baseline: unannotated structures trained as absent |
+| `evaluate.py --prompts auto`, `--set prompt.presence_threshold=0.5` | automatic segmentation (self-prompting); needs class tokens; with a presence head only structures above the threshold are decoded, from the box of their coarse mask (model.locate) or of their class token's mask alone |
+| `--set prompt.coarse_floor=0.05`, `prompt.auto_3d=true` | automatic mode skips a structure whose coarse mask peaks under the floor (its box would land on noise); auto_3d boxes each structure from its coarse masks stacked over the slices (needs model.locate) |
+| `federated.score_site_labels=true` | evaluation (scenario S-B, `configs/phase2_sb_runs.yaml`): a scan is scored only on the structures its own dataset labels (`federated.label_sets`); predictions of the others have no reference there |
+| `train.keep=last` | train exactly `train.max_steps` with no early stopping and keep the final model as best.pt (the per-site models too), so every arm is scored after the same budget |
+
+The S-A run matrix (every arm, seed and evaluation) is `configs/phase2_sa_runs.yaml`; label protocols and anatomical
+groups are in `configs/label_sets/`. For example, FedCLASP on S-A, seed 0:
+
+    python train.py --out runs/SA_fedclasp_s0 --mode federated --set model.class_tokens=117 model.decoder_lora_rank=4 \
+        "prompt.mix={tight: 0.4, shift: 0.2, loose: 0.2, none: 0.2}" prompt.shift_px=20 \
+        federated.label_sets=configs/label_sets/sa_p1.yaml federated.aggregate=label_aware federated.reweight=true \
+        federated.distill=0.5 train.seed=0
+    python evaluate.py --run runs/SA_fedclasp_s0 --prompts auto oracle box3d
 
 ## What the paper states vs. what this implementation chose
 

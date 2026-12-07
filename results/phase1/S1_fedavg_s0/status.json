@@ -1,0 +1,16 @@
+{
+ "experiment": "S1_fedavg_s0",
+ "steps": 78000,
+ "best validation Dice": 0.8874,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s002",
+  "fedmed-s003",
+  "fedmed-s008"
+ ],
+ "error": null
+}

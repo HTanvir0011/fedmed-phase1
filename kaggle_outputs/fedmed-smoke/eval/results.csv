@@ -1,0 +1,4 @@
+run,lora,rank,mode,split,volumes,trainable_params,train_hours,peak_gpu_gb,dice_volume_macro,dice_subject_mean,dice_pairs,hd95_volume_macro_mm,hd95_pairs_mm
+smoke,dual,8,oracle,test,3,1032192,0.059,1.37,0.6739,0.7093,0.6862,5.37,6.56
+smoke,dual,8,shift20,test,3,1032192,0.059,1.37,0.5161,0.5916,0.4923,6.22,8.8
+smoke,dual,8,box3d,test,3,1032192,0.059,1.37,0.4077,0.415,0.2954,18.49,28.98

@@ -1,0 +1,64 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  47%|████▋     | 148/314 [00:00<00:00, 1472.53it/s]Loading weights:  94%|█████████▍| 296/314 [00:00<00:00, 1176.69it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 1219.40it/s]
+1/60 s2061: 346 slices, 379s
+2/60 s0109: 303 slices, 704s
+3/60 s2130: 73 slices, 771s
+4/60 s1105: 407 slices, 1191s
+5/60 s0705: 301 slices, 1518s
+6/60 s1634: 105 slices, 1622s
+7/60 s1803: 1160 slices, 2878s
+8/60 s1255: 193 slices, 3113s
+9/60 s1645: 136 slices, 3401s
+10/60 s1170: 311 slices, 3667s
+11/60 s0153: 299 slices, 3971s
+12/60 s1908: 74 slices, 4043s
+13/60 s1273: 465 slices, 4538s
+14/60 s1754: 73 slices, 4603s
+15/60 s1578: 115 slices, 4743s
+16/60 s1312: 91 slices, 4850s
+17/60 s0480: 328 slices, 5186s
+18/60 s1769: 160 slices, 5363s
+19/60 s1310: 461 slices, 5821s
+20/60 s1090: 439 slices, 6288s
+21/60 s1430: 122 slices, 6413s
+22/60 s1364: 413 slices, 6852s
+23/60 s1194: 147 slices, 6989s
+24/60 s1568: 110 slices, 7094s
+25/60 s1137: 278 slices, 7359s
+26/60 s1653: 78 slices, 7424s
+27/60 s2103: 83 slices, 7507s
+28/60 s1023: 265 slices, 7794s
+29/60 s0221: 193 slices, 7972s
+30/60 s1615: 200 slices, 8161s
+31/60 s1100: 286 slices, 8462s
+32/60 s1327: 198 slices, 8672s
+33/60 s1865: 242 slices, 8908s
+34/60 s1349: 517 slices, 9450s
+35/60 s1517: 113 slices, 9551s
+36/60 s1768: 83 slices, 9669s
+37/60 s1163: 228 slices, 9886s
+38/60 s0551: 352 slices, 10252s
+39/60 s1675: 158 slices, 10398s
+40/60 s1391: 335 slices, 10752s
+41/60 s0074: 180 slices, 10925s
+42/60 s1911: 90 slices, 11006s
+43/60 s1973: 305 slices, 11330s
+44/60 s0082: 311 slices, 11647s
+45/60 s1413: 127 slices, 11778s
+46/60 s0504: 189 slices, 11948s
+47/60 s0165: 91 slices, 12053s
+48/60 s1747: 141 slices, 12214s
+49/60 s2032: 311 slices, 12533s
+50/60 s0668: 246 slices, 12777s
+51/60 s1429: 92 slices, 12864s
+52/60 s1678: 64 slices, 12916s
+53/60 s0502: 402 slices, 13328s
+54/60 s2124: 166 slices, 13554s
+55/60 s0716: 228 slices, 13796s
+56/60 s0151: 292 slices, 14089s
+57/60 s1603: 128 slices, 14216s
+58/60 s0999: 175 slices, 14406s
+59/60 s0370: 437 slices, 14887s
+60/60 s1635: 69 slices, 14950s
+auto {'volumes': 60, 'dice_volume_macro': 0.0001905817742598064, 'nsd_volume_macro': 0.0001797301361826209, 'hd95_volume_macro_mm': 277.47795944849815, 'dice_subject_mean': 0.0009918867727947487, 'dice_subject_std': 0.005464312229223475, 'dice_subject_ci95': (1.1901160735353638e-06, 0.0026336778111869185), 'nsd_subject_mean': 0.0008789143387563235, 'missed_volumes': 83, 'false_positive_volumes': 3113, 'dice_pairs': 3.1422121003324546e-05, 'nsd_pairs': 3.267809939765574e-05, 'hd95_pairs_mm': 208.10618870800505}
+oracle {'volumes': 60, 'dice_volume_macro': 0.834240201068551, 'nsd_volume_macro': 0.924013439178911, 'hd95_volume_macro_mm': 3.9731166652146985, 'dice_subject_mean': 0.8325458130874346, 'dice_subject_std': 0.05460318043473227, 'dice_subject_ci95': (0.8186393256470594, 0.8456001355591982), 'nsd_subject_mean': 0.9265591540142827, 'missed_volumes': 2, 'false_positive_volumes': 0, 'dice_pairs': 0.8463348179581287, 'nsd_pairs': 0.8947210759669088, 'hd95_pairs_mm': 5.279340001749303}
+box3d {'volumes': 60, 'dice_volume_macro': 0.5969413056353355, 'nsd_volume_macro': 0.6766070875403474, 'hd95_volume_macro_mm': 20.472954179019652, 'dice_subject_mean': 0.6201620959954053, 'dice_subject_std': 0.07783347541239412, 'dice_subject_ci95': (0.6014823714764884, 0.640789729445856), 'nsd_subject_mean': 0.7021882460697101, 'missed_volumes': 2, 'false_positive_volumes': 0, 'dice_pairs': 0.5224807143937801, 'nsd_pairs': 0.5573448552327799, 'hd95_pairs_mm': 30.724687628732447}

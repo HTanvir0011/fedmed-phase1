@@ -1,0 +1,15 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  68%|██████▊   | 214/314 [00:00<00:00, 2134.89it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2537.13it/s]
+45 adapted modules; trainable 2,203,137 of 95,938,865 parameters; amp torch.float16
+/kaggle/working/code/train.py:314: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2100: val dice pairs 0.8199, macro 0.8055 (best 0.8199, no gain 0/5)
+step 4200: val dice pairs 0.8284, macro 0.8116 (best 0.8284, no gain 0/5)
+step 6000: val dice pairs 0.8350, macro 0.8144 (best 0.8350, no gain 0/5)
+step 8100: val dice pairs 0.8336, macro 0.8089 (best 0.8350, no gain 1/5)
+step 10200: val dice pairs 0.8368, macro 0.8157 (best 0.8368, no gain 0/5)
+{'steps': 10200, 'best_val': 0.8367513105670262, 'hours': 2.1, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2203137, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.69, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

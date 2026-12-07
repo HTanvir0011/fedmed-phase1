@@ -1,0 +1,14 @@
+[{"stream_name":"stdout","time":97.122687903,"data":"CT volumes found: 1939\n"}
+,{"stream_name":"stdout","time":97.122762209,"data":"input: /kaggle/input/datasets/sabikunnaharshorna\n"}
+,{"stream_name":"stdout","time":97.12277021,"data":"input: /kaggle/input/notebooks/sabikunnaharshorna\n"}
+,{"stream_name":"stdout","time":97.122775168,"data":"ROOT = /tmp/ct_root | PREPARED = /kaggle/input/datasets/sabikunnaharshorna/fedmed-prepared\n"}
+,{"stream_name":"stderr","time":97.130253283,"data":"/bin/sh: 1: nvidia-smi: not found\n"}
+,{"stream_name":"stdout","time":118.744716942,"data":"running: python -c 'import os; d='\"'\"'/kaggle/input/datasets/sabikunnaharshorna/fedmed-prepared/labels'\"'\"'; f=sorted(os.listdir(d)); print('\"'\"'LABELS'\"'\"', len(f), f[:3], f[-3:])'\n"}
+,{"stream_name":"stdout","time":118.828148102,"data":"LABELS 1939 ['s0000.nii', 's0001.nii', 's0002.nii'] ['s2138.nii', 's2139.nii', 's2140.nii']\n"}
+,{"stream_name":"stderr","time":121.827055888,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":121.827093389,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":122.312500832,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":122.312532169,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":123.534210446,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":124.948693759,"data":"[NbConvertApp] Writing 328916 bytes to __results__.html\n"}
+]

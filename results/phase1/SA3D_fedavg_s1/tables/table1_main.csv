@@ -1,0 +1,2 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA3D_fedavg_s1,nnunet,109,0.5396,0.6034,0.5572 ± 0.1233,0.5347–0.5808,0.5757,0.6204,52.24,477,772,,,

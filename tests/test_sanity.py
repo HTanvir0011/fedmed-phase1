@@ -3,6 +3,7 @@
     python -m pytest tests -q
 """
 import copy
+import fnmatch
 import csv
 import json
 import shutil
@@ -90,6 +91,321 @@ def test_forward_backward_shapes_loss_and_gradients():
     assert any(p.grad.abs().sum() > 0 for n, p in sam.named_parameters() if n.endswith('.A'))
 
 
+def test_class_tokens_and_decoder_lora_add_only_their_own_trainables():
+    sam, hits = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2), sam=tiny_sam())
+    dec = [m for m in sam.mask_decoder.modules() if isinstance(m, M.LoRALinear)]
+    assert len(dec) == 14  # Q and V of SAM's 7 decoder attentions (3 per two-way layer, plus the final one)
+    new = {n for n, p in sam.named_parameters() if p.requires_grad and not n.startswith('vision_encoder')}
+    assert new == {'class_tokens'} | {f'mask_decoder.{n}' for n, p in sam.mask_decoder.named_parameters() if 'lora' in n}
+    assert sam.class_tokens.shape == (6, 256)  # row 0 unused: class ids index it directly
+    assert sum(m.lora.A.numel() + m.lora.B.numel() for m in dec) == sum(2 * (m.base.in_features + m.base.out_features)
+                                                                         for m in dec)
+
+
+def test_class_token_decoding_with_and_without_boxes():
+    plain, _ = M.build_model(MCFG, sam=tiny_sam())
+    sam, _ = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2), sam=tiny_sam())
+    emb = torch.randn(1, 256, 64, 64)
+    boxes = torch.tensor([[100., 120, 400, 380], [float('nan')] * 4, [500., 500, 700, 800]])
+    classes = torch.tensor([1, 4, 2])
+    assert torch.equal(M.decode(plain, emb, boxes[[0]], classes[[0]]), M.decode(plain, emb, boxes[[0]]))  # no tokens: as before
+    out = M.decode(sam, emb, boxes, classes)
+    assert out.shape == (3, 256, 256) and torch.isfinite(out).all()
+    for k in range(3):  # prompts do not interact, whether or not their neighbours have a box
+        assert torch.allclose(out[k], M.decode(sam, emb, boxes[[k]], classes[[k]])[0], atol=1e-5)
+    assert not torch.allclose(out[1], M.decode(sam, emb, boxes[[1]], torch.tensor([3]))[0])  # the token matters
+    out.sum().backward()
+    used = sam.class_tokens.grad.abs().sum(1) > 0
+    assert used.tolist() == [False, True, True, False, True, False]  # only the prompted classes' tokens learn
+
+
+def test_presence_head_adds_only_its_own_trainables_and_scores_every_class():
+    base, _ = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2), sam=tiny_sam())
+    sam, hits = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2, presence=True), sam=tiny_sam())
+    new = ({n for n, p in sam.named_parameters() if p.requires_grad}
+           - {n for n, p in base.named_parameters() if p.requires_grad})
+    assert new and all(n.startswith('presence_head.') for n in new) and sam.presence and not base.presence
+    emb = torch.randn(1, 256, 64, 64)
+    p = M.presence(sam, emb)
+    assert p.shape == (5,) and torch.isfinite(p).all()  # one logit per class 1..5
+    p[2].backward()  # class 3's presence trains the head, never the class tokens (queries enter detached)
+    assert all(q.grad is not None for q in sam.presence_head.parameters()) and sam.class_tokens.grad is None
+    loc, _ = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2, presence=True, locate=True), sam=tiny_sam())
+    p, coarse = M.presence(loc, emb, coarse=True)
+    assert p.shape == (5,) and coarse.shape == (5, 64, 64) and M.presence(sam, emb, coarse=True)[1] is None
+    coarse[1].sum().backward()  # a coarse mask trains its own readout and the pixel features, not the tokens
+    assert loc.presence_head.mask[0].weight.grad is not None and loc.presence_head.pix[0].weight.grad is not None
+    assert loc.class_tokens.grad is None
+    with pytest.raises(AssertionError):
+        M.build_model(dict(MCFG, class_tokens=5, locate=True), sam=tiny_sam())  # locate needs the presence head
+    own, _ = M.build_model(dict(MCFG, class_tokens=5, decoder_lora_rank=2, presence=True, presence_queries=True),
+                           sam=tiny_sam())
+    assert own.presence_head.query.shape == own.class_tokens.shape and not own.presence_head.query.any()  # starts at 0
+    M.presence(own, emb)[2].backward()  # class 3's own query row learns, the shared class tokens do not
+    assert own.presence_head.query.grad.abs().sum(1).nonzero().flatten().tolist() == [3] and own.class_tokens.grad is None
+
+
+def test_head_lr_mult_scales_only_the_presence_head():
+    from types import SimpleNamespace
+    from train import Trainer
+    sam, _ = M.build_model(dict(MCFG, class_tokens=5, presence=True, locate=True, presence_queries=True), sam=tiny_sam())
+    params = [p for p in sam.parameters() if p.requires_grad]
+    opt = Trainer.optimizer(SimpleNamespace(cfg={'train': dict(lr=1e-4, weight_decay=0.01, head_lr_mult=3)},
+                                            params=params, sam=sam))
+    assert [g['lr'] for g in opt.param_groups] == pytest.approx([1e-4, 3e-4])
+    assert {id(p) for p in opt.param_groups[1]['params']} == {id(p) for p in sam.presence_head.parameters()}
+    plain = Trainer.optimizer(SimpleNamespace(cfg={'train': dict(lr=1e-4, weight_decay=0.01)}, params=params, sam=sam))
+    assert len(plain.param_groups) == 1  # default: one group, as optimiser states saved before the option
+
+
+def test_keep_last_scores_the_final_model_and_never_stops_early(tmp_path):
+    from types import SimpleNamespace
+    from train import Trainer
+    sam, _ = M.build_model(dict(MCFG), sam=tiny_sam())
+    for keep, saved, stop in (('best', [True, False, False], [False, False, True]),
+                              ('last', [True, True, True], [False, False, False])):
+        tr = SimpleNamespace(cfg={'train': dict(select_metric='dice_pairs', min_delta=0.001, patience=2, keep=keep)},
+                             best=-1.0, ref=-float('inf'), bad=0, sam=sam, out=tmp_path, step=0, hours=0.0,
+                             write=lambda **kw: None)
+        got = [(Trainer.select(tr, dict(dice_pairs=d, dice_macro=d, per_class={})), tr.saved) for d in (0.8, 0.7, 0.75)]
+        assert [s for _, s in got] == saved and [x for x, _ in got] == stop and tr.best == 0.8  # best: the best score
+
+
+def test_coarse_targets_are_class_shares_of_the_embedding_grid():
+    lab = np.zeros((128, 128), np.uint8)  # 128 px fill the 1024 frame: one grid cell = 2 x 2 pixels
+    lab[:3, :3] = 2
+    lab[100:, 100:] = 9  # beyond num_classes: background here
+    t = data.coarse_target(lab, (1024, 1024), 3)
+    assert t.shape == (3, 64, 64) and t.dtype == torch.float16
+    assert t[1, 0, 0] == 1 and t[1, 0, 1] == 0.5 and t[1, 1, 1] == 0.25 and t[1].sum() == 9 / 4
+    assert t[0].sum() == 0 and t[2].sum() == 0
+    t = data.coarse_target(lab, (1024, 600), 3)  # a slice narrower than the frame: only its part of the grid
+    assert t.shape == (3, 64, 38)
+    hu, lab = synthetic_slice(160, 192)  # >= 64 px a side: a pixel centre in every grid cell
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), dict(PCFG, locate=True, num_classes=3),
+                         np.random.default_rng(0), train=True)
+    assert s['coarse'].shape[0] == 3 and torch.allclose(s['coarse'].float().sum((1, 2)) * (16 * 16) * lab.size / (
+        s['hw'][0] * s['hw'][1]), torch.tensor([(lab == c).sum() for c in (1, 2, 3)], dtype=torch.float), rtol=0.1)
+
+
+def test_locate_loss_learns_only_where_presence_is_known():
+    from train import locate_loss
+    coarse = torch.randn(4, 64, 64, requires_grad=True)
+    target = torch.zeros(4, 40, 30)
+    target[0, 5:9, 5:9] = 1
+    target[3, 20:30, 10:20] = 1
+    ptarget = torch.tensor([1, 0, -1, 1], dtype=torch.int8)  # class 3 unknown (not annotated here, or a speck)
+    loss = locate_loss(coarse, target, ptarget)
+    loss.backward()
+    assert torch.isfinite(loss) and coarse.grad[2].abs().sum() == 0  # unknown: no gradient
+    assert coarse.grad[:, 40:].abs().sum() == 0 and coarse.grad[:, :, 30:].abs().sum() == 0  # outside the slice: none
+    assert coarse.grad[1].abs().sum() > 0  # known absent: pushed down everywhere on the slice
+    perfect = torch.nn.functional.pad(torch.where(target > 0, 30.0, -30.0), (0, 34, 0, 24))
+    assert locate_loss(perfect, target, ptarget) < 0.01 < loss
+
+
+def test_presence_targets_know_absence_only_where_the_class_is_annotated():
+    counts = np.bincount(np.repeat([0, 1, 3, 4], [50, 30, 5, 40]))  # classes 1 and 4 on the slice, 3 only a speck
+    t = data.presence_target(counts, np.array([1, 2, 3]), 5, min_px=10)
+    assert t.tolist() == [1, 0, -1, -1, -1]  # 4 and 5 are not annotated here: unknown, even though 4 shows (masked)
+    assert data.presence_target(counts, None, 5, 10).tolist() == [1, 0, -1, 1, 0]  # every class annotated
+    assert data.presence_target(counts, np.array([1, 2, 3]), 5, 10, naive=True).tolist() == [1, 0, -1, 1, 0]
+
+
+def test_presence_loss_learns_masks_from_targets_and_presence_from_known_classes():
+    from train import presence_seg_loss
+    logits, plog = torch.randn(3, 8, 8, requires_grad=True), torch.randn(4, requires_grad=True)
+    target = torch.zeros(3, 8, 8)
+    target[0, :3], target[2, 2:5] = 1, 1  # prompt 1: an empty target (a negative token prompt)
+    ptarget = torch.tensor([1, 0, -1, 1], dtype=torch.int8)  # class 3 unknown
+    loss, ce, dice, pres = presence_seg_loss(logits, plog, target, ptarget, 1.0, 1.0, 2.0)
+    assert torch.allclose(loss - 2 * pres, seg_loss(logits[[0, 2]], target[[0, 2]], 1.0, 1.0)[0])  # no mask loss on empty
+    assert torch.allclose(pres, torch.nn.functional.binary_cross_entropy_with_logits(plog[[0, 1, 3]], torch.tensor([1., 0, 1])))
+    loss.backward()
+    assert logits.grad[1].abs().sum() == 0 and plog.grad[2] == 0  # unknown presence: no gradient
+
+
+def test_presence_distillation_teaches_only_what_the_teacher_confidently_finds(monkeypatch):
+    import contextlib
+    import types
+    import train
+    asked = []
+
+    def presence(sam, emb, coarse=False):  # classes 1..7: the teacher is sure of 5, unsure of 6, finds 4 and 7 absent
+        p = torch.tensor([-4., -4, -4, -4, 4, 0, -4]) if sam == 'teacher' else torch.zeros(7, requires_grad=True)
+        return (p, None) if coarse else p
+
+    def decode(sam, emb, boxes, classes):  # every class has a large mask
+        if sam != 'teacher':
+            asked.append(sorted(classes.tolist()))
+        return torch.full((len(classes), 256, 256), 4.0, requires_grad=sam != 'teacher')
+    monkeypatch.setattr(train.M, 'presence', presence)
+    monkeypatch.setattr(train.M, 'decode', decode)
+    monkeypatch.setattr(train.M, 'embed', lambda sam, x: None)
+    tr = types.SimpleNamespace(cfg={'federated': {}}, sam=types.SimpleNamespace(presence=True), teacher='teacher',
+                               dev=torch.device('cpu'), amp=contextlib.nullcontext)
+    tr.distill_present = types.MethodType(train.Trainer.distill_present, tr)
+    kd = train.Trainer.distill_loss(tr, torch.zeros(3, 8, 8), None, [4, 5, 6, 7])
+    assert asked == [[5]] and torch.isfinite(kd)  # never "absent" (4, 7) and never what the teacher is unsure of (6)
+    tr.cfg['federated']['distill_conf'] = 0.999
+    assert train.Trainer.distill_loss(tr, torch.zeros(3, 8, 8), None, [4, 5, 6, 7]) is None  # nothing confident: no loss
+
+
+def test_presence_along_z_keeps_each_structure_one_stretch():
+    from evaluate import z_runs
+    p = np.zeros((12, 2), np.float32)
+    p[1, 0] = 0.9  # class 1: an isolated detection, then a stretch with a one-slice gap
+    p[[5, 6, 8, 9, 10], 0] = 0.9
+    p[[3, 4], 1] = 0.9  # class 2: one short stretch
+    keep = z_runs(p, 0.5, k=1)
+    assert np.flatnonzero(keep[:, 0]).tolist() == [5, 6, 7, 8, 9, 10] and keep[[3, 4], 1].all()
+    assert np.flatnonzero(z_runs(p, 0.5, k=0)[:, 0]).tolist() == [8, 9, 10]  # no smoothing: the longest raw run
+
+
+def test_automatic_mode_decodes_only_classes_the_presence_head_finds(monkeypatch):
+    import types
+    import evaluate
+    decoded = []
+
+    def decode(sam, emb, boxes, classes):  # every class predicts a large mask
+        decoded.extend(classes.tolist())
+        return torch.full((len(classes), 256, 256), 5.0)
+    monkeypatch.setattr(evaluate.M, 'decode', decode)
+    cmap = [None]
+    monkeypatch.setattr(evaluate.M, 'presence', lambda sam, emb, coarse=False: (torch.tensor([-3., 3, -3]), cmap[0]))
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)  # only class 2 is there
+    ids, logits = evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'))
+    assert ids == [2] and logits.shape == (1, 64, 64) and set(decoded) == {2}
+    assert evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'), threshold=0.99)[0] == []
+    sam.presence = False  # without a presence head: as before, every class with a large enough mask
+    assert evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'))[0] == [1, 2, 3]
+    boxes = []
+    monkeypatch.setattr(evaluate.M, 'decode', lambda sam, emb, b, c: boxes.append(b) or torch.full((len(c), 256, 256), 5.0))
+    cmap[0] = torch.full((3, 64, 64), -9.0)  # model.locate: class 2's coarse mask covers grid cells 8-15 x 16-31
+    cmap[0][1, 8:16, 16:32] = 9.0
+    cmap[0][1, 60, 60] = 9.0  # and a speck far away (under 10 % of the main region: not boxed)
+    sam.presence = True
+    ids, _ = evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'), margin=0.0)
+    assert ids == [2] and len(boxes) == 1  # no token-alone decoding: the one decode is stage 2
+    assert np.allclose(boxes[0][0].numpy(), [16 * 16, 8 * 16, 32 * 16, 16 * 16], atol=48)  # the box of the coarse region
+    cmap[0][1] = -4.0  # a near-empty coarse map (peak 0.018): a box from it would land on noise, so nothing is decoded
+    assert evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'))[0] == []
+    assert evaluate.auto_slice(sam, None, (1024, 1024), (64, 64), torch.device('cpu'), floor=0.0)[0] == [2]
+    sam.presence_head = torch.nn.Module()  # no coarse-mask head: 3D self-prompting must refuse, not run per slice
+    with pytest.raises(SystemExit, match='auto_3d'):
+        evaluate.sam_predict(sam, None, np.zeros((2, 8, 8), np.uint8), (1.0, 1.0, 1.0), ['auto'], 0, {},
+                             {'auto_3d': True}, torch.device('cpu'), None)
+
+
+def test_threshold_sweep_reproduces_automatic_mode_per_setting(monkeypatch):
+    import types
+    import evaluate
+    monkeypatch.setattr(evaluate.M, 'decode', lambda sam, emb, b, c: b[:, :1, None].repeat(1, 256, 256) / 100)  # logits
+    coarse = torch.full((3, 64, 64), -9.0)  # follow the box, so a different box gives different logits
+    coarse[0, 8:16, 16:32], coarse[1, 30:40, 30:50], coarse[2, 2:6, 2:6] = 9.0, 0.0, 9.0
+    coarse[1, 33:37, 35:45] = 4.0  # class 2: a ridge above a plateau, so the region fraction matters
+    pres = torch.tensor([2.0, 0.0, -1.0])  # presence 0.88, 0.5, 0.27
+    monkeypatch.setattr(evaluate.M, 'presence', lambda sam, emb, coarse_=False, **k: (pres, coarse))
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    dev, hw, shape = torch.device('cpu'), (1024, 1024), (64, 64)
+    sweep = {f'auto_t{t}_r{f}': (t, f) for t in (0.1, 0.3, 0.6, 0.9) for f in (0.3, 0.5, 0.7)}
+    got = evaluate.auto_variants(sam, None, hw, shape, dev, sweep)
+    for t in (0.1, 0.3, 0.6, 0.9):  # region fraction 0.5 is auto_slice's rule: identical classes and logits
+        ids, logits = evaluate.auto_slice(sam, None, hw, shape, dev, threshold=t)
+        gi, gl = got[f'auto_t{t}_r0.5']
+        assert gi == ids and (logits is None) == (gl is None) and (gl is None or torch.equal(gl, logits))
+    assert got['auto_t0.9_r0.5'] == ([], None) and got['auto_t0.1_r0.5'][0] == [1, 2, 3]
+    assert not torch.equal(got['auto_t0.1_r0.3'][1][1], got['auto_t0.1_r0.7'][1][1])  # class 2's box depends on the fraction
+    assert evaluate.variant('auto_t0.2', 0.3) == (0.2, 0.5) and evaluate.variant('auto_r0.7', 0.3) == (0.3, 0.7)
+    assert evaluate.variant('auto', 0.3) is None and evaluate.variant('auto_PB', 0.3) is None
+    assert all(evaluate.self_prompted(m) for m in ('auto', 'auto_P', 'hybrid', 'auto_t0.1_r0.3'))
+    assert not any(evaluate.self_prompted(m) for m in ('oracle', 'pred3d', 'box3d'))
+
+
+def test_hybrid_mode_takes_level_boxes_from_the_labeller_and_self_prompts_the_rest(monkeypatch):
+    import contextlib
+    import types
+    import evaluate
+    calls = []
+
+    def decode(sam, emb, boxes, classes):
+        calls.extend(int(c) for c in classes)
+        return torch.full((len(classes), 256, 256), 5.0)
+    monkeypatch.setattr(evaluate.M, 'decode', decode)
+    monkeypatch.setattr(evaluate.M, 'embed', lambda sam, image: None)
+    monkeypatch.setattr(evaluate.data, 'sam_image', lambda *a, **k: torch.zeros(3, 8, 8))
+    coarse = torch.full((3, 64, 64), -9.0)
+    coarse[:, 8:16, 16:32] = 9.0
+    monkeypatch.setattr(evaluate.M, 'presence', lambda sam, emb, coarse_=False, **k: (torch.tensor([3., 3, -3]), coarse))
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    lab = np.zeros((1, 64, 64), np.uint8)
+    box = np.zeros((1, 64, 64), np.uint8)
+    box[0, 10:20, 10:20] = 3  # the labeller finds class 3 (a "level") on the slice
+    preds = evaluate.sam_predict(sam, np.zeros((1, 64, 64)), lab, (1.0, 1.0, 1.0), ['hybrid'], 0, {'windows': []},
+                                 {'presence_threshold': 0.3, 'expand_px': 0}, torch.device('cpu'), contextlib.nullcontext,
+                                 box, torch.tensor([1, 3]))
+    # classes 1 and 3 are levels: 1, found by the presence head, is not self-prompted; 3 comes from the labeller's box
+    assert sorted(set(calls)) == [2, 3] and set(np.unique(preds['hybrid'])) <= {0, 2, 3}
+
+
+def test_automatic_mode_diagnostics_swap_in_reference_presence_and_boxes(monkeypatch):
+    import types
+    import evaluate
+    calls = []
+
+    def decode(sam, emb, boxes, classes):  # records (class, box kind) per prompt
+        calls.extend((int(c), 'ref' if float(b[0]) == 100 else 'own') for b, c in zip(boxes, classes))
+        return torch.full((len(classes), 256, 256), 5.0)
+    monkeypatch.setattr(evaluate.M, 'decode', decode)
+    coarse = torch.full((3, 64, 64), -9.0)
+    coarse[:, 8:16, 16:32] = 9.0  # every class has a coarse region (its "own" box)
+    monkeypatch.setattr(evaluate.M, 'presence',
+                        lambda sam, emb, coarse_=False, **k: (torch.tensor([-3., 3, 3]), coarse) if (coarse_ or k.get('coarse'))
+                        else torch.tensor([-3., 3, 3]))  # the head finds classes 2 and 3
+    sam = types.SimpleNamespace(class_tokens=torch.zeros(4, 8), presence=True)
+    ref = ([1, 2], torch.tensor([[100., 100, 200, 200], [100., 100, 200, 200]]))  # on the slice: classes 1 and 2
+    for mode, want in [('auto_P', {(1, 'own'), (2, 'own')}), ('auto_PB', {(1, 'ref'), (2, 'ref')}),
+                       ('auto_B', {(2, 'ref'), (3, 'own')})]:  # class 3: a false positive, decoded with its own box
+        calls.clear()
+        preds = {mode: np.zeros((1, 64, 64), np.int64)}
+        evaluate.diagnose(sam, None, (1024, 1024), (64, 64), torch.device('cpu'), ref, [mode], preds, 0, 0.3, 0.05)
+        assert set(calls) == want, mode
+        assert set(np.unique(preds[mode])) <= {0} | {c for c, _ in want}
+
+
+def test_3d_self_prompting_keeps_one_connected_structure_per_class():
+    from evaluate import boxes_3d_auto
+    prob, grid = np.zeros((6, 3), np.float32), np.zeros((6, 3, 64, 64), np.float16)
+    prob[1:6, 0] = 0.9
+    grid[1:5, 0, 10:15, 20:30] = 0.9  # class 1: one structure on slices 1-4 (grid rows 10-14, columns 20-29)
+    grid[5, 0, 50, 50] = 0.9  # and a stray on slice 5, not connected to it
+    prob[:, 1], grid[:, 1, 30:40, 30:40] = 0.2, 0.9  # class 2: presence never above the threshold
+    prob[2, 2], grid[2, 2, 5, 5:9] = 0.9, 0.3  # class 3: thin (share 0.3 at most): above half its peak still counts
+    out = boxes_3d_auto(prob, grid, 0.5, (1024, 1024), (128, 128))  # one grid cell = 2 x 2 original pixels
+    assert sorted(out) == [1, 2, 3, 4] and all(c != 2 for f in out.values() for c, _ in f)
+    assert out[1] == [(1, (40, 20, 59, 29))] and out[2][1] == (3, (10, 10, 17, 11))
+    assert boxes_3d_auto(prob, grid, 0.95, (1024, 1024), (128, 128)) == {}
+    flat, on = np.full((2, 1, 64, 64), 0.02, np.float16), np.full((2, 1), 0.9, np.float32)  # present, near-empty map
+    assert boxes_3d_auto(on, flat, 0.5, (1024, 1024), (128, 128)) == {}  # under the floor: no box at all
+    assert sorted(boxes_3d_auto(on, flat, 0.5, (1024, 1024), (128, 128), floor=0.0)) == [0, 1]
+
+
+def test_partial_labels_and_prompt_kinds():
+    hu, lab = synthetic_slice()
+    rng = np.random.default_rng(0)
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), PCFG, rng, train=True, allowed={2})
+    assert s['classes'].tolist() == [2] and s['masks'].shape[0] == 1  # class 1 is not annotated here: no prompt, no target
+    assert data.make_sample(hu, lab, (1.0, 1.0), DCFG, PCFG, rng, train=True, allowed={5}) is None
+    loose = {1: (0, 0, 47, 39), 2: (20, 20, 40, 30)}  # in-plane crops of 3D boxes
+    for kind, check in [('none', lambda b: np.isnan(b).all()), ('loose', lambda b: b[0] == 0 and b[2] >= 1000),
+                        ('tight', lambda b: np.isfinite(b).all())]:
+        s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), dict(PCFG, mix={kind: 1.0}), rng, train=True,
+                             box3d=loose)
+        assert s['boxes'].shape == (2, 4) and check(s['boxes'][0].numpy()), kind
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), dict(PCFG, mix={'none': 1.0}), rng, train=False)
+    assert np.isfinite(s['boxes'].numpy()).all()  # validation and test prompts never use the training mix
+
+
 def test_boxes_prompts_and_geometry():
     hu, lab = synthetic_slice()
     boxes = data.class_boxes(lab)
@@ -115,6 +431,130 @@ def test_fedavg_is_factorwise_weighted_mean():
     assert torch.allclose(g['x.A'], torch.full((2, 2), 4.0)) and torch.allclose(g['x.B'], torch.full((3,), 0.75))
     with pytest.raises(AssertionError):
         fedavg([a, {'x.A': torch.ones(2, 2)}], [1, 1])
+
+
+def test_annotation_weights_make_partial_label_updates_unbiased():
+    from train import annotation_weights
+    w = annotation_weights({'A': {1, 2}, 'B': {2, 3}}, {'A': 1, 'B': 3}, 4)
+    pi = np.array([0, 0.25, 1.0, 0.75, 0])  # share of the data annotated for each class
+    effective = pi * w.numpy()  # what each class contributes to the aggregated update, per unit of its own gradient
+    assert np.allclose(effective[1:4], effective[1]) and effective[4] == 0 and w[0] == 0  # every annotated class alike
+    assert np.isclose((pi[1:4] * w.numpy()[1:4]).sum() / pi[1:4].sum(), 1)  # mean weight over annotated data is 1
+
+
+def test_annotation_weights_power_interpolates_between_none_and_full():
+    from train import annotation_weights
+    args = ({'A': {1, 2}, 'B': {2, 3}}, {'A': 1, 'B': 3}, 4)
+    full, half, none = (annotation_weights(*args, power=g).numpy() for g in (1.0, 0.5, 0.0))
+    assert np.array_equal(full, annotation_weights(*args).numpy())  # gamma 1 = the paper's weights, bit for bit
+    assert np.allclose(half[1:4], np.sqrt(full[1:4])) and np.allclose(none[1:4], 1)
+    assert half[0] == none[0] == half[4] == none[4] == 0  # classes annotated nowhere stay at 0 for every gamma
+
+
+def test_label_aware_rows_average_each_class_over_its_annotators_only():
+    from train import label_aware_rows
+    old = torch.zeros(5, 2)
+    a, b = torch.full((5, 2), 1.0), torch.full((5, 2), 3.0)
+    out = label_aware_rows([a, b], old, {'A': {1, 2}, 'B': {2, 3}}, ['A', 'B'], [1, 3])
+    assert out[1].tolist() == [1, 1] and out[3].tolist() == [3, 3]  # one annotator: its token, undiluted
+    assert out[2].tolist() == [2.5, 2.5] and out[4].tolist() == [0, 0] and out[0].tolist() == [0, 0]
+
+
+def test_label_sets_resolve_patterns_and_groups(tmp_path):
+    from train import resolve_label_sets
+    names = ['background', 'rib_left_1', 'rib_right_1', 'liver', 'aorta']
+    spec = tmp_path / 'sets.yaml'
+    spec.write_text('groups:\n  bones: ["rib_*"]\nsites:\n  A: ["@bones", aorta]\n  B: ["*"]\n')
+    assert resolve_label_sets(str(spec), ['A', 'B'], names) == {'A': {1, 2, 4}, 'B': {1, 2, 3, 4}}
+    with pytest.raises(AssertionError):
+        resolve_label_sets({'A': ['liver']}, ['A', 'B'], names)  # every site needs a label set
+
+
+def test_frozen_factors_are_rebuilt_identically_and_not_trained():
+    torch.manual_seed(1)
+    a, _ = M.build_model(dict(MCFG, freeze=['*.B']), sam=tiny_sam())
+    torch.manual_seed(2)
+    b, _ = M.build_model(dict(MCFG, freeze=['*.B']), sam=tiny_sam())
+    fa, fb = dict(a.named_parameters()), dict(b.named_parameters())
+    frozen = [n for n in fa if n.endswith('.B')]
+    assert frozen and all(torch.equal(fa[n], fb[n]) and not fa[n].requires_grad for n in frozen)  # FFA-LoRA: shared B
+    assert all(p.requires_grad for n, p in fa.items() if n.endswith('.A'))
+
+
+def test_iat_regulariser_is_zero_at_lora_init_and_trains_only_shared_factors():
+    from train import SOR
+    sam, _ = M.build_model(dict(MCFG, decoder_lora_rank=2), sam=tiny_sam())
+    assert float(SOR(sam)()) == 0.0  # A starts at zero: no shared-factor direction yet (the paper's round 1)
+    torch.manual_seed(1)
+    with torch.no_grad():
+        for m in sam.modules():
+            if isinstance(m, M.LoRA):
+                m.A.normal_(0, 0.1)  # a later round: anchors are non-zero
+    sor = SOR(sam, rho=0.5)
+    with torch.no_grad():
+        for m in sam.modules():
+            if isinstance(m, M.LoRA):
+                m.A.add_(torch.randn_like(m.A) * 0.05)
+                m.B.add_(torch.randn_like(m.B) * 0.05)
+    loss = sor()
+    assert torch.isfinite(loss) and 0 < float(loss) <= len(sor.layers)
+    loss.backward()
+    for n, p in sam.named_parameters():
+        if '.lora' in n:
+            enc = n.startswith('vision_encoder')
+            shared = n.endswith('.A') if enc else n.endswith('.B')
+            assert (p.grad is not None and p.grad.abs().sum() > 0) == shared, n  # gradient only on shared factors
+
+
+def test_negatives_are_annotated_classes_absent_from_the_slice():
+    _, lab = synthetic_slice()  # classes 1 and 2 on the slice
+    assert data.absent_on_slice(lab, None, 4).tolist() == [3, 4]
+    assert data.absent_on_slice(lab, np.array([2, 4]), 4).tolist() == [4]  # 3 is not annotated here: never a negative
+    s = data.add_absent(data.make_sample(*synthetic_slice(), (1.0, 1.0), dict(DCFG, augment=False), PCFG,
+                                         np.random.default_rng(0), train=True), [3, 4])
+    assert s['masks'][2:].sum() == 0 and torch.isnan(s['boxes'][2:]).all()  # token alone, empty target
+
+
+def test_naive_baseline_trains_unannotated_classes_as_absent():
+    hu, lab = synthetic_slice()
+    s = data.make_sample(hu, lab, (1.0, 1.0), dict(DCFG, augment=False), PCFG, np.random.default_rng(0), train=True,
+                         allowed={1})
+    s = data.add_absent(s, [2])
+    assert s['classes'].tolist() == [1, 2] and s['masks'][1].sum() == 0 and torch.isnan(s['boxes'][1]).all()
+
+
+def test_label_set_files_cover_every_structure():
+    names_file = ROOT / 'data' / 'prepared' / 'classes.json'
+    if not names_file.exists():
+        pytest.skip('needs the prepared TotalSegmentator v3 data')
+    from train import resolve_label_sets
+    names = [n for n, i in sorted(json.loads(names_file.read_text()).items(), key=lambda kv: kv[1])]
+    import yaml
+    g = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'groups.yaml').read_text())
+    member = [[k for k, pats in g.items() if any(fnmatch.fnmatchcase(n, p) for p in pats)] for n in names[1:]]
+    assert all(len(m) == 1 for m in member)  # every structure in exactly one anatomical group
+    for f in ['sa_p1', 'sa_p2', 'sa_p3_rho25', 'sa_p3_rho50', 'sa_p4']:
+        sets = resolve_label_sets(str(ROOT / 'configs' / 'label_sets' / f'{f}.yaml'), ['J', 'other', 'unknown'], names)
+        assert set().union(*sets.values()) == set(range(1, len(names)))  # every structure annotated somewhere
+    p4 = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'sa_p4.yaml').read_text())['sites']
+    sb = yaml.safe_load((ROOT / 'configs' / 'label_sets' / 'sb.yaml').read_text())['sites']
+    assert p4['J'] == sb['totalseg'] == ['*']  # P4 = S-B's label structure on S-A's sites
+    assert set(p4['other']) == set(sb['amos']) and set(p4['unknown']) == set(sb['pediatric'])
+    sites = ['totalseg', 'amos', 'kits23', 'pediatric']  # S-B P2: disjoint, each external site within its real labels
+    full, p2 = (resolve_label_sets(str(ROOT / 'configs' / 'label_sets' / f'{f}.yaml'), sites, names) for f in ('sb', 'sb_p2'))
+    assert sum(map(len, p2.values())) == len(set().union(*p2.values())) == len(names) - 1
+    assert all(p2[s] <= full[s] for s in sites) and len(p2['totalseg']) == len(names) - 1 - len(set().union(
+        *(full[s] for s in sites[1:])))
+
+
+def test_largest_components_keep_one_blob_per_class():
+    from evaluate import largest_components
+    pred = np.zeros((4, 10, 10), np.uint8)
+    pred[0:3, 1:5, 1:5] = 2  # the organ
+    pred[3, 8, 8] = 2  # a stray detection of the same class
+    pred[1, 7:9, 1:3] = 3  # another class stays
+    out = largest_components(pred)
+    assert out[3, 8, 8] == 0 and (out == 2).sum() == 48 and (out == 3).sum() == 4
 
 
 def test_assign_sites_merges_small_sites_and_falls_back():
@@ -155,6 +595,37 @@ def write_sheared_nifti(path):
         struct.pack_into('<4f', hdr, off, *row)
     hdr[344:348] = b'n+1\0'
     path.write_bytes(bytes(hdr) + bytes(4) + np.zeros((6, 5, 4), '<i2').tobytes())
+
+
+def test_fetch_ct_retries_a_failed_read(tmp_path, monkeypatch):
+    import io
+    import fetch_ct
+    calls = []
+
+    class Zip:  # one CT; the mirror's first answer is a 500
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def namelist(self):
+            return ['Totalsegmentator_dataset_v300/s0001/ct.nii.gz']
+
+        def getinfo(self, name):
+            return type('Info', (), {'file_size': 4})()
+
+        def open(self, name):
+            calls.append(name)
+            if len(calls) == 1:
+                raise fetch_ct.RemoteIOError('500 Server Error')
+            return io.BytesIO(b'data')
+
+    monkeypatch.setattr(fetch_ct, 'RemoteZip', lambda url: Zip())
+    monkeypatch.setattr(fetch_ct.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(sys, 'argv', ['fetch_ct.py', '--part', '0', '--parts', '1', '--out', str(tmp_path)])
+    fetch_ct.main()
+    assert len(calls) == 2 and (tmp_path / 's0001' / 'ct.nii.gz').read_bytes() == b'data'
 
 
 def test_non_orthonormal_header_is_readable(tmp_path):
@@ -303,6 +774,97 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
     assert all((tmp_path / 'runs' / 'local' / 'sites' / f).exists() for f in ('A.pt', 'B.pt'))  # one model per site
     per_site = json.loads((tmp_path / 'runs' / 'local' / 'summary.json').read_text())['per_site']
     assert {s: v['steps'] for s, v in per_site.items()} == {'A': 2, 'B': 2}  # every site trains its own full budget
+    # partial labels: A annotates liver + aorta, B spleen + aorta; class tokens, prompt mix, label-aware aggregation,
+    # annotation reweighting and distillation from round 1 on
+    partial = [*common, 'model.class_tokens=3', 'model.decoder_lora_rank=2', 'prompt.mix={tight: 0.5, none: 0.5}',
+               'federated.label_sets={A: [liver, aorta], B: [spleen, aorta]}', 'federated.aggregate=label_aware',
+               'federated.reweight=true', 'federated.distill=0.5', 'federated.distill_after=0', 'federated.mu=0']
+    for mode in ('central', 'federated', 'local'):
+        run = tmp_path / 'runs' / f'partial_{mode}'
+        subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', mode, *partial], cwd=ROOT, check=True)
+        assert json.loads((run / 'summary.json').read_text())['steps'] >= 1
+    sites = json.loads((tmp_path / 'runs' / 'partial_federated' / 'sites.json').read_text())
+    assert sites['label_sets'] == {'A': [1, 2], 'B': [1, 3]}
+    log = [json.loads(x) for x in (tmp_path / 'runs' / 'partial_federated' / 'log.jsonl').read_text().splitlines()]
+    assert any('val_per_site' in r for r in log)  # each site validated on its own labels
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split',
+                    'test', '--prompts', 'auto', 'oracle', '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0'],
+                   cwd=ROOT, check=True)  # every class is scored at every site, also those its own site never labelled
+    auto = json.loads((tmp_path / 'runs' / 'partial_federated' / 'eval_test' / 'summary.json').read_text())['modes']
+    assert set(auto) == {'auto', 'oracle'} and auto['auto']['volumes'] == 1  # automatic: no reference box was used
+    own = tmp_path / 'runs' / 'partial_federated' / 'eval_own'  # S-B: a scan's reference holds only its site's labels
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split', 'test',
+                    '--prompts', 'auto', '--max-volumes', '2', '--save-nifti', '0', '--overlays', '0', '--out', str(own),
+                    '--set', 'federated.score_site_labels=true'], cwd=ROOT, check=True)
+    with open(own / 'metrics_volume.csv') as f:
+        rows = list(csv.DictReader(f))
+    labelled = {'A': {'liver', 'aorta'}, 'B': {'spleen', 'aorta'}}
+    assert rows and {r['site'] for r in rows} == {'A', 'B'}
+    assert all(r['structure'] in labelled[r['site']] or int(r['pred_voxels']) == 0 for r in rows)  # others: not scored
+    real = tmp_path / 'eval_real'  # S-B P2: scored on the datasets' real labels, not the (smaller) training label sets
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'partial_federated'), '--split', 'test',
+                    '--prompts', 'auto', '--skip-volumes', '1', '--save-nifti', '0', '--overlays', '0', '--out', str(real),
+                    '--set', 'federated.score_site_labels=true',
+                    'federated.score_label_sets={A: [liver, aorta, spleen], B: [spleen]}'], cwd=ROOT, check=True)
+    with open(real / 'metrics_volume.csv') as f:
+        rows2 = list(csv.DictReader(f))
+    labelled = {'A': {'liver', 'aorta', 'spleen'}, 'B': {'spleen'}}
+    assert rows2 and all(r['structure'] in labelled[r['site']] or int(r['pred_voxels']) == 0 for r in rows2)
+    with open(tmp_path / 'runs' / 'partial_federated' / 'eval_test' / 'metrics_volume.csv') as f:
+        first = {r['subject'] for r in csv.DictReader(f)}  # the scan --max-volumes 1 scored
+    skipped = {r['subject'] for r in rows2}  # --skip-volumes 1: every other test scan
+    assert len(first) == 1 and not first & skipped and {r['subject'] for r in rows} <= first | skipped
+    run = tmp_path / 'runs' / 'presence'  # presence + coarse-mask head with distillation (pilots6 recipe)
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *partial, 'model.presence=true',
+                    'model.locate=true', 'model.presence_queries=true', 'train.head_lr_mult=3'], cwd=ROOT, check=True)
+    log = [json.loads(x) for x in (run / 'log.jsonl').read_text().splitlines()]
+    assert any('presence_bce' in r and 'locate' in r for r in log)
+    assert 'presence_head.query' in torch.load(run / 'best.pt', map_location='cpu')  # the head's own class queries
+    for extra in (['prompt.presence_smooth_mm=10'], ['prompt.auto_3d=true']):
+        subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto',
+                        '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0', '--set',
+                        'prompt.presence_threshold=0.3', *extra], cwd=ROOT, check=True)
+    dx = tmp_path / 'dx'  # automatic-mode diagnostics: auto_PB = the oracle prompts + auto's largest-component step
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto', 'auto_P',
+                    'auto_B', 'auto_PB', 'oracle', '--max-volumes', '1', '--save-nifti', '1', '--overlays', '0', '--out',
+                    str(dx), '--set', 'prompt.presence_threshold=0.3'], cwd=ROOT, check=True)
+    assert set(json.loads((dx / 'summary.json').read_text())['modes']) == {'auto', 'auto_P', 'auto_B', 'auto_PB', 'oracle'}
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(next((dx / 'nifti').glob(f'*_{m}.nii.gz')))))  # noqa: E731
+    import evaluate
+    assert np.array_equal(read('auto_PB'), evaluate.largest_components(read('oracle')))
+    box = tmp_path / 'box'  # pred3d: boxes from a 3D model's label map; the reference as that map gives the oracle prompts
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'oracle', 'pred3d',
+                    '--box-dir', str(prep / 'labels'), '--max-volumes', '1', '--save-nifti', '1', '--overlays', '0',
+                    '--out', str(box), '--set', 'prompt.expand_px=0'], cwd=ROOT, check=True)
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(next((box / 'nifti').glob(f'*_{m}.nii.gz')))))  # noqa: E731
+    assert read('oracle').any() and np.array_equal(read('pred3d'), read('oracle'))
+    sw = tmp_path / 'sweep'  # revision: threshold sweep + hybrid (no rib or vertebra here: hybrid = auto), Dice only
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'auto', 'auto_t0.3',
+                    'auto_t0.05_r0.3', 'hybrid', '--box-dir', str(prep / 'labels'), '--dice-only', '--max-volumes', '1',
+                    '--save-nifti', '1', '--overlays', '0', '--out', str(sw), '--set', 'prompt.presence_threshold=0.3'],
+                   cwd=ROOT, check=True)
+    modes = json.loads((sw / 'summary.json').read_text())['modes']
+    assert set(modes) == {'auto', 'auto_t0.3', 'auto_t0.05_r0.3', 'hybrid'} and np.isnan(modes['auto']['nsd_subject_mean'])
+    read = lambda m: sitk.GetArrayFromImage(sitk.ReadImage(str(sw / 'nifti' / next(  # noqa: E731
+        f.name for f in (sw / 'nifti').glob('*.nii.gz') if f.name.endswith(f'_{m}.nii.gz')))))
+    assert (read('auto_t0.3') == read('auto')).mean() > 0.999 and (read('hybrid') == read('auto')).mean() > 0.999
+    # personalised federated LoRA (FedSA-LoRA style: up-factors A stay at each site) and the naive baseline
+    run = tmp_path / 'runs' / 'personal'
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *common, 'federated.mu=0',
+                    'federated.local=["*.A"]', 'federated.sor=1e-4'], cwd=ROOT, check=True)  # + IAT's regulariser
+    assert json.loads((run / 'sites.json').read_text())['personal'] and (run / 'sites' / 'A.pt').exists()
+    assert not torch.equal(*[torch.load(run / 'sites' / f'{c}.pt', map_location='cpu')['vision_encoder.layers.0.attn.qkv.lora_q.A']
+                             for c in 'AB'])  # each site its own A
+    subprocess.run([sys.executable, 'evaluate.py', '--run', str(run), '--split', 'test', '--prompts', 'oracle',
+                    '--max-volumes', '2', '--save-nifti', '0', '--overlays', '0'], cwd=ROOT, check=True)
+    run = tmp_path / 'runs' / 'naive'
+    subprocess.run([sys.executable, 'train.py', '--out', str(run), '--mode', 'federated', *partial,
+                    'federated.aggregate=fedavg', 'federated.reweight=false', 'federated.distill=0',
+                    'prompt.absent_per_slice=1'], cwd=ROOT, check=True)
+    assert json.loads((run / 'summary.json').read_text())['steps'] >= 1
+    assert subprocess.run([sys.executable, 'evaluate.py', '--run', str(tmp_path / 'runs' / 'central'), '--split', 'test',
+                           '--prompts', 'auto', '--max-volumes', '1', '--save-nifti', '0', '--overlays', '0'],
+                          cwd=ROOT).returncode != 0  # no class tokens: no automatic mode
     # pause at the deadline, then resume from state.pt with the same --out
     run = tmp_path / 'runs' / 'paused'
     subprocess.run([sys.executable, 'train.py', '--out', str(run), *common, 'train.max_steps=4', 'train.max_hours=1e-9'],
@@ -322,7 +884,10 @@ def test_end_to_end_train_federated_and_evaluate(dataset, tmp_path):
     summary = json.loads((run / 'eval_test' / 'summary.json').read_text())['modes']
     assert set(summary) == {'oracle', 'shift20', 'box3d'}
     assert all(0 <= s['dice_pairs'] <= 1 and s['volumes'] == 1 for s in summary.values())
-    assert (tmp_path / 'runs' / 'results.csv').read_text().count('\n') == 5  # header + 1 local row + 3 central rows
+    with open(tmp_path / 'runs' / 'results.csv') as f:
+        modes = [(r['run'], r['mode']) for r in csv.DictReader(f)]
+    assert [m for r, m in modes if r == 'central'] == ['oracle', 'shift20', 'box3d'] and ('local', 'oracle') in modes
+    assert ('partial_federated', 'auto') in modes and ('personal', 'oracle') in modes  # one row per run and mode
     # an automatic method's label maps are scored with the same metrics: the references themselves score 1
     preds = tmp_path / 'preds'
     preds.mkdir()

@@ -1,0 +1,40 @@
+
+## S-A P2 (disjoint label sets) against the main S-A arms
+               seeds        auto Dice      oracle Dice
+SA_fedclasp_p2     3  0.2471 ± 0.0097  0.8236 ± 0.0034
+SA_fedavg_p2       3  0.1952 ± 0.0068  0.8128 ± 0.0065
+SA_fedclasp        3  0.3049 ± 0.0128  0.8352 ± 0.0006
+SA_fedavg          3  0.2711 ± 0.0202  0.8330 ± 0.0006
+
+auto mode
+                               patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SA_fedclasp_p2 − SA_fedavg_p2       109          0.2471      0.1952       0.0519       0.047       0.0567           0.0       0.0
+
+auto mode — structures not annotated at the scan’s own site
+                               patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SA_fedclasp_p2 − SA_fedavg_p2       102          0.2149       0.136       0.0789      0.0665        0.091           0.0       0.0
+
+## S-B personalised baselines
+            seeds        auto Dice      oracle Dice
+SB_fedsa        3  0.3269 ± 0.0249  0.8292 ± 0.0032
+SB_iat          3  0.3512 ± 0.0423  0.8350 ± 0.0032
+SB_fedavg       3  0.4045 ± 0.0189  0.8230 ± 0.0029
+SB_fedclasp     3  0.3528 ± 0.0495  0.8207 ± 0.0029
+SB_local        3  0.5741 ± 0.0334  0.8533 ± 0.0020
+
+auto mode
+                         patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SB_fedavg − SB_fedsa          159          0.4045      0.3269       0.0777      0.0574       0.1002           0.0       0.0
+SB_fedavg − SB_iat            159          0.4045      0.3512       0.0533      0.0424       0.0654           0.0       0.0
+SB_fedavg − SB_fedclasp       159          0.4045      0.3528       0.0517      0.0458       0.0578           0.0       0.0
+
+## S-B FedSA and IAT against local training
+         seeds        auto Dice      oracle Dice
+SB_local     3  0.5741 ± 0.0334  0.8533 ± 0.0020
+SB_fedsa     3  0.3269 ± 0.0249  0.8292 ± 0.0032
+SB_iat       3  0.3512 ± 0.0423  0.8350 ± 0.0032
+
+auto mode
+                     patients  reference Dice  other Dice  mean Δ Dice  95% CI low  95% CI high  p (Wilcoxon)  p (Holm)
+SB_local − SB_fedsa       159          0.5741      0.3269       0.2473      0.2307       0.2626           0.0       0.0
+SB_local − SB_iat         159          0.5741      0.3512       0.2229      0.2041       0.2396           0.0       0.0

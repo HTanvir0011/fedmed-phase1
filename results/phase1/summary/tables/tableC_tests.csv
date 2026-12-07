@@ -1,0 +1,2 @@
+comparison,patients,mean Δ Dice,p (Wilcoxon),p (Holm)
+E3 Dual-LoRA (r = 8) − FedAvg (S1),109,0.0062,1.2785723680814605e-19,1.2785723680814605e-19

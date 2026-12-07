@@ -1,0 +1,31 @@
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  76%|███████▌  | 239/314 [00:00<00:00, 2378.13it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2589.69it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2100: val dice pairs 0.8179, macro 0.8051 (best 0.8179, no gain 0/5)
+step 4200: val dice pairs 0.8299, macro 0.8117 (best 0.8299, no gain 0/5)
+step 6000: val dice pairs 0.8317, macro 0.8105 (best 0.8317, no gain 0/5)
+step 8100: val dice pairs 0.8322, macro 0.8128 (best 0.8322, no gain 0/5)
+step 10200: val dice pairs 0.8349, macro 0.8166 (best 0.8349, no gain 0/5)
+step 12000: val dice pairs 0.8383, macro 0.8183 (best 0.8383, no gain 0/5)
+step 14100: val dice pairs 0.8412, macro 0.8209 (best 0.8412, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SA_fedclasp_agent_s0/run to continue
+1608 training subjects, 178 validation subjects
+annotated classes per site: {'J': 95, 'other': 42, 'unknown': 22}
+3 sites (one site per meta.csv `institute` value; values with < 20 test patients merged into "other"); labelled slices {'J': 282354, 'other': 77606, 'unknown': 38388}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  67%|██████▋   | 211/314 [00:00<00:00, 2081.34it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2473.63it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SA_fedclasp_agent_s0/run/state.pt at step 15600 (best 0.8412, resume 1)
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 16200: val dice pairs 0.8387, macro 0.8187 (best 0.8412, no gain 0/5)
+step 18000: val dice pairs 0.8445, macro 0.8224 (best 0.8445, no gain 0/5)
+step 20100: val dice pairs 0.8464, macro 0.8233 (best 0.8464, no gain 0/5)
+{'steps': 20100, 'best_val': 0.8464116587964926, 'hours': 4.71, 'resumes': 1, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.68, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

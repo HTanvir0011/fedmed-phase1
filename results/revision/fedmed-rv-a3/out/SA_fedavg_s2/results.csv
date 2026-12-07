@@ -1,0 +1,12 @@
+run,lora,rank,mode,split,volumes,trainable_params,train_hours,peak_gpu_gb,dice_volume_macro,dice_subject_mean,dice_pairs,nsd_volume_macro,nsd_pairs,hd95_volume_macro_mm,hd95_pairs_mm
+run,dual,8,auto_t0.1,test,109,2233345,3.352,4.62,0.2495,0.2874,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.2,test,109,2233345,3.352,4.62,0.2497,0.2879,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.3,test,109,2233345,3.352,4.62,0.2493,0.2866,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.4,test,109,2233345,3.352,4.62,0.2438,0.2815,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.5,test,109,2233345,3.352,4.62,0.2388,0.2753,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.6,test,109,2233345,3.352,4.62,0.2305,0.2641,nan,nan,nan,nan,0.0
+run,dual,8,auto_t0.7,test,109,2233345,3.352,4.62,0.2186,0.2502,nan,nan,nan,nan,0.0
+run,dual,8,auto_r0.3,test,109,2233345,3.352,4.62,0.2495,0.2875,nan,nan,nan,nan,0.0
+run,dual,8,auto_r0.7,test,109,2233345,3.352,4.62,0.2414,0.2778,nan,nan,nan,nan,0.0
+run,dual,8,pred3d,test,109,2233345,3.352,4.62,0.7875,0.7984,nan,nan,nan,nan,0.0
+run,dual,8,hybrid,test,109,2233345,3.352,4.62,0.5382,0.5521,nan,nan,nan,nan,0.0

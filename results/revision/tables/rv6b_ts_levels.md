@@ -1,0 +1,4 @@
+|                   |   scans |   ribs and vertebrae present |   missed |   right structure |   neighbouring level |   left-right twin |   another structure |   background |
+|:------------------|--------:|-----------------------------:|---------:|------------------:|---------------------:|------------------:|--------------------:|-------------:|
+| 109 test scans    |     108 |                         2993 |      0.6 |              96.4 |                  1.4 |                 0 |                   0 |          1.7 |
+| 65 held-out scans |      64 |                         1979 |      0.3 |              98.9 |                  0.6 |                 0 |                   0 |          0.3 |

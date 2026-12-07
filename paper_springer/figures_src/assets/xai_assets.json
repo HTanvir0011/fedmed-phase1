@@ -1,0 +1,17 @@
+{
+ "liver": {
+  "cls": "liver",
+  "presence": 0.9507778882980347,
+  "peak": 0.99072265625
+ },
+ "kidney": {
+  "cls": "kidney_right",
+  "presence": 0.8221890926361084,
+  "peak": 0.90966796875
+ },
+ "vertebra": {
+  "cls": "autochthon_left",
+  "presence": 0.9989474415779114,
+  "peak": 1.0
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "experiment": "SA_naive_s2",
+ "steps": 20100,
+ "best validation Dice": 0.8481,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s012"
+ ],
+ "error": null
+}

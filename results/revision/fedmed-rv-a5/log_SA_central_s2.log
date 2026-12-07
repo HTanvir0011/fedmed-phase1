@@ -1,0 +1,124 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  70%|███████   | 221/314 [00:00<00:00, 2203.33it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2341.65it/s]
+1/109 s2081: 83 slices, 32s
+2/109 s1762: 261 slices, 146s
+3/109 s1053: 278 slices, 229s
+4/109 s0230: 217 slices, 375s
+5/109 s0450: 238 slices, 496s
+6/109 s1551: 115 slices, 541s
+7/109 s0684: 97 slices, 603s
+8/109 s0423: 441 slices, 879s
+9/109 s0482: 265 slices, 1033s
+10/109 s1834: 313 slices, 1206s
+11/109 s0923: 500 slices, 1479s
+12/109 s1827: 130 slices, 1550s
+13/109 s2048: 133 slices, 1614s
+14/109 s0295: 122 slices, 1656s
+15/109 s1728: 62 slices, 1674s
+16/109 s1854: 337 slices, 1863s
+17/109 s1458: 151 slices, 1910s
+18/109 s0308: 391 slices, 2130s
+19/109 s0543: 463 slices, 2410s
+20/109 s0244: 287 slices, 2566s
+21/109 s1933: 114 slices, 2595s
+22/109 s0291: 251 slices, 2728s
+23/109 s0951: 227 slices, 2822s
+24/109 s2133: 172 slices, 2920s
+25/109 s0505: 366 slices, 3138s
+26/109 s0470: 228 slices, 3289s
+27/109 s1386: 331 slices, 3470s
+28/109 s2073: 281 slices, 3622s
+29/109 s1785: 311 slices, 3791s
+30/109 s1195: 168 slices, 3861s
+31/109 s1773: 118 slices, 3924s
+32/109 s1112: 220 slices, 4009s
+33/109 s0119: 343 slices, 4208s
+34/109 s0667: 454 slices, 4499s
+35/109 s1736: 84 slices, 4523s
+36/109 s0994: 427 slices, 4777s
+37/109 s1094: 183 slices, 4894s
+38/109 s1446: 209 slices, 4997s
+39/109 s1541: 110 slices, 5059s
+40/109 s1248: 402 slices, 5294s
+41/109 s1455: 599 slices, 5541s
+42/109 s1806: 347 slices, 5739s
+43/109 s0441: 303 slices, 5904s
+44/109 s0753: 193 slices, 6033s
+45/109 s0038: 333 slices, 6203s
+46/109 s0933: 660 slices, 6545s
+47/109 s1184: 221 slices, 6638s
+48/109 s1531: 210 slices, 6737s
+49/109 s1096: 94 slices, 6809s
+50/109 s0459: 312 slices, 6988s
+51/109 s1725: 105 slices, 7015s
+52/109 s0687: 399 slices, 7244s
+53/109 s1436: 178 slices, 7348s
+54/109 s0468: 838 slices, 7662s
+55/109 s0235: 245 slices, 7789s
+56/109 s0040: 421 slices, 8049s
+57/109 s0029: 422 slices, 8311s
+58/109 s1641: 111 slices, 8341s
+59/109 s1212: 260 slices, 8479s
+60/109 s0561: 415 slices, 8707s
+61/109 s1564: 216 slices, 8807s
+62/109 s1943: 307 slices, 8962s
+63/109 s1276: 411 slices, 9193s
+64/109 s0499: 371 slices, 9408s
+65/109 s1504: 111 slices, 9434s
+66/109 s2036: 370 slices, 9652s
+67/109 s2040: 345 slices, 9839s
+68/109 s1152: 548 slices, 10150s
+69/109 s0013: 301 slices, 10300s
+70/109 s1347: 286 slices, 10455s
+71/109 s1357: 250 slices, 10560s
+72/109 s1119: 236 slices, 10722s
+73/109 s1932: 102 slices, 10748s
+74/109 s0673: 205 slices, 10834s
+75/109 s1192: 226 slices, 10925s
+76/109 s1176: 266 slices, 11088s
+77/109 s1775: 295 slices, 11247s
+78/109 s2060: 299 slices, 11406s
+79/109 s2119: 173 slices, 11515s
+80/109 s1057: 172 slices, 11592s
+81/109 s1355: 201 slices, 11694s
+82/109 s0311: 292 slices, 11852s
+83/109 s2137: 166 slices, 11968s
+84/109 s0829: 207 slices, 12097s
+85/109 s2123: 130 slices, 12175s
+86/109 s1121: 519 slices, 12377s
+87/109 s1322: 297 slices, 12534s
+88/109 s0440: 422 slices, 12777s
+89/109 s1542: 222 slices, 12881s
+90/109 s1051: 129 slices, 12928s
+91/109 s1997: 241 slices, 13096s
+92/109 s0802: 177 slices, 13209s
+93/109 s2016: 147 slices, 13294s
+94/109 s1174: 481 slices, 13568s
+95/109 s1593: 338 slices, 13689s
+96/109 s1573: 119 slices, 13731s
+97/109 s0236: 308 slices, 13902s
+98/109 s1377: 397 slices, 14145s
+99/109 s2139: 168 slices, 14219s
+100/109 s1463: 69 slices, 14237s
+101/109 s1626: 145 slices, 14277s
+102/109 s1323: 191 slices, 14409s
+103/109 s1240: 285 slices, 14592s
+104/109 s0735: 229 slices, 14735s
+105/109 s1075: 219 slices, 14822s
+106/109 s1249: 603 slices, 15151s
+107/109 s0907: 262 slices, 15265s
+108/109 s1631: 142 slices, 15346s
+109/109 s1951: 121 slices, 15375s
+/tmp/fedmed_code/evaluate.py:568: RuntimeWarning: Mean of empty slice
+  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))
+auto_t0.1 {'volumes': 109, 'dice_volume_macro': 0.40683679088540675, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.44100639276592346, 'dice_subject_std': 0.10826278317914191, 'dice_subject_ci95': (0.42132692667413457, 0.46132417906617973), 'nsd_subject_mean': nan, 'missed_volumes': 366, 'false_positive_volumes': 835, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.2 {'volumes': 109, 'dice_volume_macro': 0.41398057594142923, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4487530502721466, 'dice_subject_std': 0.11472517528587135, 'dice_subject_ci95': (0.42764335146294574, 0.4702355488233268), 'nsd_subject_mean': nan, 'missed_volumes': 435, 'false_positive_volumes': 623, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.3 {'volumes': 109, 'dice_volume_macro': 0.4155701952118917, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.44926781036606145, 'dice_subject_std': 0.11604316646445399, 'dice_subject_ci95': (0.4276754051981999, 0.47070481215983817), 'nsd_subject_mean': nan, 'missed_volumes': 521, 'false_positive_volumes': 488, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.4 {'volumes': 109, 'dice_volume_macro': 0.41653923841344864, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4489063722686385, 'dice_subject_std': 0.11972482800786097, 'dice_subject_ci95': (0.42668820511879685, 0.47062443504382584), 'nsd_subject_mean': nan, 'missed_volumes': 590, 'false_positive_volumes': 387, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.5 {'volumes': 109, 'dice_volume_macro': 0.4132221321781313, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.44471080874327773, 'dice_subject_std': 0.12216305586312631, 'dice_subject_ci95': (0.4222402748843251, 0.46772757812315435), 'nsd_subject_mean': nan, 'missed_volumes': 711, 'false_positive_volumes': 316, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.6 {'volumes': 109, 'dice_volume_macro': 0.4031480042716037, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4327393846482251, 'dice_subject_std': 0.12208667075562686, 'dice_subject_ci95': (0.41095148968134104, 0.45477554640944257), 'nsd_subject_mean': nan, 'missed_volumes': 890, 'false_positive_volumes': 254, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_t0.7 {'volumes': 109, 'dice_volume_macro': 0.3826790664832473, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4109447194633216, 'dice_subject_std': 0.11991501143883929, 'dice_subject_ci95': (0.38849911159071127, 0.4329610942622138), 'nsd_subject_mean': nan, 'missed_volumes': 1187, 'false_positive_volumes': 187, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_r0.3 {'volumes': 109, 'dice_volume_macro': 0.40666214939755285, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4403238191492658, 'dice_subject_std': 0.11471662409189803, 'dice_subject_ci95': (0.4188002921794108, 0.4612094631493242), 'nsd_subject_mean': nan, 'missed_volumes': 463, 'false_positive_volumes': 502, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+auto_r0.7 {'volumes': 109, 'dice_volume_macro': 0.4164035870402421, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4502842906252699, 'dice_subject_std': 0.11938294304648232, 'dice_subject_ci95': (0.4275184897126515, 0.47226379543474845), 'nsd_subject_mean': nan, 'missed_volumes': 588, 'false_positive_volumes': 458, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+pred3d {'volumes': 109, 'dice_volume_macro': 0.8008137611143897, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.8122189905595196, 'dice_subject_std': 0.08956460549775737, 'dice_subject_ci95': (0.7950525689113493, 0.8289303210898562), 'nsd_subject_mean': nan, 'missed_volumes': 107, 'false_positive_volumes': 87, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}
+hybrid {'volumes': 109, 'dice_volume_macro': 0.6507613040828653, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.6625143034922447, 'dice_subject_std': 0.11475727977519264, 'dice_subject_ci95': (0.6398565916511955, 0.6832839447606748), 'nsd_subject_mean': nan, 'missed_volumes': 352, 'false_positive_volumes': 353, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}

@@ -1,0 +1,16 @@
+{
+ "experiment": "SA_fedclasp_norw_p4_s2",
+ "steps": 20100,
+ "best validation Dice": 0.8377,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s016",
+  "fedmed-s013",
+  "fedmed-s010"
+ ],
+ "error": null
+}

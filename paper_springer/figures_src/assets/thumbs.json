@@ -1,0 +1,30 @@
+{
+ "J": {
+  "id": "s0013",
+  "site": "J",
+  "z": 258,
+  "study": "ct abdomen-pelvis",
+  "age": "63.00"
+ },
+ "other": {
+  "id": "s0038",
+  "site": "other",
+  "z": 274,
+  "study": "ct neck-chest-abdomen-pelvis",
+  "age": "56.00"
+ },
+ "unknown": {
+  "id": "s1436",
+  "site": "unknown",
+  "z": 36,
+  "study": "",
+  "age": "9.00"
+ },
+ "main": {
+  "id": "s0013",
+  "site": "J",
+  "z": 258,
+  "study": "ct abdomen-pelvis",
+  "age": "63.00"
+ }
+}

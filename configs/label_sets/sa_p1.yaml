@@ -1,0 +1,9 @@
+# Scenario S-A, protocol P1 (primary endpoint): clinical departments. Sites as train.assign_sites makes them on
+# TotalSegmentator v3: J = institute J (adults, mostly Siemens); unknown = scans without an institute (the paediatric
+# group, mostly GE); other = the remaining institutes merged. Musculoskeletal and neuro labels exist at J only;
+# abdominal labels at unknown and other; thoracic labels at J and other. Every structure is annotated somewhere.
+groups: groups.yaml
+sites:
+  J: ['@musculoskeletal', '@neuro', '@thorax', '@thoracic_vessels']
+  unknown: ['@abdomen', '@abdominal_vessels']
+  other: ['@abdomen', '@abdominal_vessels', '@thorax', '@thoracic_vessels']

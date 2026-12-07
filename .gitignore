@@ -1,22 +1,63 @@
-# Whitelist: only code, configs, tests and small results are tracked. Data, the Kaggle token file and model weights
-# stay on this PC (the weights also stay in the Kaggle session outputs).
+# Whitelist: code, configs, tests, docs, the paper sources and small results are tracked. Data, the Kaggle token file,
+# model weights and large binaries stay on this PC (the weights also stay in the Kaggle session outputs).
 /*
 !/.gitignore
 !/.github/
 !/README.md
+!/PROJECT_CONTEXT.md
 !/requirements.txt
 !/*.py
+!/run_scheduler.ps1
 !/configs/
 !/fedmed_lora/
 !/tests/
+!/tools/
+!/docs/
+!/paper_springer/
 !/results/
 /results/*
 !/results/phase1/
+!/results/phase2_*/
+!/results/revision/
 /results/phase1/_*/
+# data: only the split and metadata files (the CTs and label maps stay on this PC)
+!/data/
+/data/*
+!/data/prepared/
+/data/prepared/labels/
+!/data/totalseg_v201_meta.csv
+!/data/prepared_run5.log
+# small logs of the Kaggle benchmark, smoke and nnU-Net planning kernels
+!/kaggle_outputs/
+
+# never: secrets
+*token*.txt
+*Token*.txt
+.env
+
+# large binaries and run state
 *.pt
 *.pth
+*.nii
+*.nii.gz
+*.npz
 *.state
 *.tmp
 *.lock
 __pycache__/
 .pytest_cache/
+
+# paper: build artefacts, previews, the downloaded template, local test folders
+/paper_springer/_template/
+/paper_springer/_ziptest/
+/paper_springer/**/_*.png
+/paper_springer/**/*.aux
+/paper_springer/**/*.log
+/paper_springer/**/*.out
+/paper_springer/**/*.blg
+/paper_springer/**/*.synctex.gz
+/paper_springer/**/*.build.log
+# revision: the reviewers' code package (rebuilt by revision/build_release.py) and latexdiff's working copies
+/paper_springer/revision/release/
+/paper_springer/revision/revised/diff/*
+!/paper_springer/revision/revised/diff/main_diff.pdf

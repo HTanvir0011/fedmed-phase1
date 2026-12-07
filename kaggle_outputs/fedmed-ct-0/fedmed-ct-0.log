@@ -1,0 +1,32 @@
+[{"stream_name":"stdout","time":0.793933304,"data":"CT volumes found: 0\n"}
+,{"stream_name":"stdout","time":0.793990784,"data":"ROOT =  | PREPARED = \n"}
+,{"stream_name":"stderr","time":0.799513314,"data":"/bin/sh: 1: nvidia-smi: not found\n"}
+,{"stream_name":"stdout","time":17.733479762,"data":"running: python fetch_ct.py --part 0 --parts 4 --out /kaggle/working/ct\n"}
+,{"stream_name":"stdout","time":23.518990347,"data":"1939 CTs in the zip; part 0/4 copies 485\n"}
+,{"stream_name":"stdout","time":87.361237736,"data":"25/485 0.6 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":136.85499675,"data":"50/485 0.9 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":191.693892829,"data":"75/485 1.4 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":244.741527941,"data":"100/485 1.8 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":296.343949497,"data":"125/485 2.1 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":362.500979469,"data":"150/485 2.7 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":420.438236383,"data":"175/485 3.1 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":474.503178026,"data":"200/485 3.5 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":533.584323401,"data":"225/485 3.9 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":587.5769982,"data":"250/485 4.4 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":643.587248323,"data":"275/485 4.9 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":709.115367796,"data":"300/485 5.5 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":746.30035876,"data":"325/485 5.6 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":790.189403643,"data":"350/485 5.7 GB 7 MB/s\n"}
+,{"stream_name":"stdout","time":826.464133776,"data":"375/485 5.9 GB 7 MB/s\n"}
+,{"stream_name":"stdout","time":886.138929447,"data":"400/485 6.4 GB 7 MB/s\n"}
+,{"stream_name":"stdout","time":964.644392278,"data":"425/485 7.3 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":1033.676103806,"data":"450/485 8.0 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":1116.708176928,"data":"475/485 8.9 GB 8 MB/s\n"}
+,{"stream_name":"stdout","time":1137.556040935,"data":"485/485 9.0 GB 8 MB/s\n"}
+,{"stream_name":"stderr","time":1140.415393793,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1140.415454574,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1140.878977348,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1140.879007998,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1141.989037954,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1143.544499833,"data":"[NbConvertApp] Writing 317455 bytes to __results__.html\n"}
+]

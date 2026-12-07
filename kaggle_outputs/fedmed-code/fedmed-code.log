@@ -1,0 +1,11 @@
+[{"stream_name":"stdout","time":0.971752414,"data":"CT volumes found: 0\n"}
+,{"stream_name":"stdout","time":0.971816607,"data":"ROOT =  | PREPARED = \n"}
+,{"stream_name":"stderr","time":0.977101777,"data":"/bin/sh: 1: nvidia-smi: not found\n"}
+,{"stream_name":"stdout","time":21.335340104,"data":"running: cp -r . /kaggle/working/code\n"}
+,{"stream_name":"stderr","time":23.995255702,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":23.995300317999998,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":24.43011215,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":24.430142958,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":25.578105339,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":26.899003866,"data":"[NbConvertApp] Writing 317761 bytes to __results__.html\n"}
+]

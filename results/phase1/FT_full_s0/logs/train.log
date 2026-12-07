@@ -1,0 +1,47 @@
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  68%|██████▊   | 214/314 [00:00<00:00, 2132.01it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2897.32it/s]
+2 adapted modules; trainable 93,729,252 of 93,735,728 parameters; amp torch.float16
+step 2000: val dice pairs 0.8700, macro 0.8496 (best 0.8700, no gain 0/5)
+step 4000: val dice pairs 0.8786, macro 0.8574 (best 0.8786, no gain 0/5)
+step 6000: val dice pairs 0.8833, macro 0.8613 (best 0.8833, no gain 0/5)
+step 8000: val dice pairs 0.8841, macro 0.8628 (best 0.8841, no gain 1/5)
+step 10000: val dice pairs 0.8883, macro 0.8667 (best 0.8883, no gain 0/5)
+step 12000: val dice pairs 0.8923, macro 0.8698 (best 0.8923, no gain 0/5)
+step 14000: val dice pairs 0.8911, macro 0.8690 (best 0.8923, no gain 1/5)
+step 16000: val dice pairs 0.8937, macro 0.8727 (best 0.8937, no gain 0/5)
+step 18000: val dice pairs 0.8952, macro 0.8735 (best 0.8952, no gain 0/5)
+step 20000: val dice pairs 0.8964, macro 0.8763 (best 0.8964, no gain 0/5)
+step 22000: val dice pairs 0.8953, macro 0.8755 (best 0.8964, no gain 1/5)
+step 24000: val dice pairs 0.8988, macro 0.8788 (best 0.8988, no gain 0/5)
+step 26000: val dice pairs 0.8986, macro 0.8786 (best 0.8988, no gain 1/5)
+step 28000: val dice pairs 0.9002, macro 0.8807 (best 0.9002, no gain 0/5)
+step 30000: val dice pairs 0.9014, macro 0.8811 (best 0.9014, no gain 0/5)
+step 32000: val dice pairs 0.9018, macro 0.8822 (best 0.9018, no gain 1/5)
+step 34000: val dice pairs 0.9016, macro 0.8817 (best 0.9018, no gain 2/5)
+step 36000: val dice pairs 0.9026, macro 0.8835 (best 0.9026, no gain 0/5)
+step 38000: val dice pairs 0.9035, macro 0.8837 (best 0.9035, no gain 1/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/FT_full_s0/run to continue
+1608 training subjects, 178 validation subjects
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  68%|██████▊   | 214/314 [00:00<00:00, 2138.51it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2661.26it/s]
+2 adapted modules; trainable 93,729,252 of 93,735,728 parameters; amp torch.float16
+resumed from /kaggle/working/results/FT_full_s0/run/state.pt at step 38769 (best 0.9035, resume 1)
+step 40000: val dice pairs 0.9010, macro 0.8825 (best 0.9035, no gain 2/5)
+step 42000: val dice pairs 0.9037, macro 0.8848 (best 0.9037, no gain 0/5)
+step 44000: val dice pairs 0.9040, macro 0.8853 (best 0.9040, no gain 1/5)
+step 46000: val dice pairs 0.9042, macro 0.8843 (best 0.9042, no gain 2/5)
+step 48000: val dice pairs 0.9048, macro 0.8849 (best 0.9048, no gain 0/5)
+step 50000: val dice pairs 0.9053, macro 0.8866 (best 0.9053, no gain 1/5)
+step 52000: val dice pairs 0.9059, macro 0.8867 (best 0.9059, no gain 0/5)
+step 54000: val dice pairs 0.9064, macro 0.8877 (best 0.9064, no gain 1/5)
+step 56000: val dice pairs 0.9066, macro 0.8883 (best 0.9066, no gain 2/5)
+step 58000: val dice pairs 0.9066, macro 0.8877 (best 0.9066, no gain 3/5)
+step 60000: val dice pairs 0.9050, macro 0.8852 (best 0.9066, no gain 4/5)
+step 62000: val dice pairs 0.9079, macro 0.8901 (best 0.9079, no gain 0/5)
+step 64000: val dice pairs 0.9080, macro 0.8894 (best 0.9080, no gain 1/5)
+step 66000: val dice pairs 0.9057, macro 0.8864 (best 0.9080, no gain 2/5)
+step 68000: val dice pairs 0.9074, macro 0.8883 (best 0.9080, no gain 3/5)
+step 70000: val dice pairs 0.9081, macro 0.8891 (best 0.9081, no gain 4/5)
+step 72000: val dice pairs 0.9074, macro 0.8882 (best 0.9081, no gain 5/5)
+{'steps': 72000, 'best_val': 0.9080742213787498, 'hours': 12.836, 'resumes': 1, 'stopped': 'early', 'trainable_params': 93729252, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.76, 'lora': 'full', 'rank': 8, 'mode': 'central'}

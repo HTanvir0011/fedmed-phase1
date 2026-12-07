@@ -1,0 +1,104 @@
+[{"stream_name":"stdout","time":196.888647826,"data":"CT volumes found: 1939\n"}
+,{"stream_name":"stdout","time":196.88976565,"data":"input: /kaggle/input/datasets/shadmanshahriarmahi\n"}
+,{"stream_name":"stdout","time":196.889785139,"data":"input: /kaggle/input/fedmed-ct-0/__output__.json\n"}
+,{"stream_name":"stdout","time":196.889789865,"data":"input: /kaggle/input/fedmed-ct-0/__results__.html\n"}
+,{"stream_name":"stdout","time":196.889794152,"data":"input: /kaggle/input/fedmed-ct-0/__script__.ipynb\n"}
+,{"stream_name":"stdout","time":196.889798307,"data":"input: /kaggle/input/fedmed-ct-0/__script__.py\n"}
+,{"stream_name":"stdout","time":196.889802413,"data":"input: /kaggle/input/fedmed-ct-0/ct\n"}
+,{"stream_name":"stdout","time":196.889806508,"data":"input: /kaggle/input/fedmed-ct-0/custom.css\n"}
+,{"stream_name":"stdout","time":196.889810606,"data":"input: /kaggle/input/fedmed-ct-1/__output__.json\n"}
+,{"stream_name":"stdout","time":196.889814829,"data":"input: /kaggle/input/fedmed-ct-1/__results__.html\n"}
+,{"stream_name":"stdout","time":196.88981882,"data":"input: /kaggle/input/fedmed-ct-1/__script__.ipynb\n"}
+,{"stream_name":"stdout","time":196.889865987,"data":"input: /kaggle/input/fedmed-ct-1/__script__.py\n"}
+,{"stream_name":"stdout","time":196.889919858,"data":"input: /kaggle/input/fedmed-ct-1/ct\n"}
+,{"stream_name":"stdout","time":196.889927247,"data":"input: /kaggle/input/fedmed-ct-1/custom.css\n"}
+,{"stream_name":"stdout","time":196.889931139,"data":"input: /kaggle/input/fedmed-ct-2/__output__.json\n"}
+,{"stream_name":"stdout","time":196.889934428,"data":"input: /kaggle/input/fedmed-ct-2/__results__.html\n"}
+,{"stream_name":"stdout","time":196.88993771,"data":"input: /kaggle/input/fedmed-ct-2/__script__.ipynb\n"}
+,{"stream_name":"stdout","time":196.889940935,"data":"input: /kaggle/input/fedmed-ct-2/__script__.py\n"}
+,{"stream_name":"stdout","time":196.889944199,"data":"input: /kaggle/input/fedmed-ct-2/ct\n"}
+,{"stream_name":"stdout","time":196.889947397,"data":"input: /kaggle/input/fedmed-ct-2/custom.css\n"}
+,{"stream_name":"stdout","time":196.889950664,"data":"input: /kaggle/input/fedmed-ct-3/__output__.json\n"}
+,{"stream_name":"stdout","time":196.889957166,"data":"ROOT = /tmp/ct_root | PREPARED = /kaggle/input/datasets/shadmanshahriarmahi/fedmed-prepared\n"}
+,{"stream_name":"stdout","time":196.922694019,"data":"Sat Nov  7 07:37:20 2026       \n"}
+,{"stream_name":"stdout","time":196.922719272,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":196.922722862,"data":"| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n"}
+,{"stream_name":"stdout","time":196.922737326,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":196.922741507,"data":"| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"}
+,{"stream_name":"stdout","time":196.922745418,"data":"| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"}
+,{"stream_name":"stdout","time":196.922749467,"data":"|                                         |                        |               MIG M. |\n"}
+,{"stream_name":"stdout","time":196.922753302,"data":"|=========================================+========================+======================|\n"}
+,{"stream_name":"stdout","time":196.972895385,"data":"|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":196.972914554,"data":"| N/A   42C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":196.972926782,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":196.972929728,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":196.972932063,"data":"|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":196.972934673,"data":"| N/A   45C    P8             14W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":196.972937191,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":196.972939456,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":196.973636322,"data":"\n"}
+,{"stream_name":"stdout","time":196.973647281,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":196.973654665,"data":"| Processes:                                                                              |\n"}
+,{"stream_name":"stdout","time":196.973657338,"data":"|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n"}
+,{"stream_name":"stdout","time":196.973659643,"data":"|        ID   ID                                                               Usage      |\n"}
+,{"stream_name":"stdout","time":196.973661927,"data":"|=========================================================================================|\n"}
+,{"stream_name":"stdout","time":196.975034122,"data":"|  No running processes found                                                             |\n"}
+,{"stream_name":"stdout","time":196.975045312,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":213.721511102,"data":"running: bash -c 'python train.py --set data.root=/tmp/ct_root data.prepared=/kaggle/input/datasets/shadmanshahriarmahi/fedmed-prepared model.checkpoint=facebook/sam-vit-base train.max_steps=200 train.val_every=100 train.val_slices=40 --out /kaggle/working/runs/smoke \u0026\u0026 python evaluate.py --run /kaggle/working/runs/smoke --out /kaggle/working/eval/smoke --set data.root=/tmp/ct_root data.prepared=/kaggle/input/datasets/shadmanshahriarmahi/fedmed-prepared model.checkpoint=facebook/sam-vit-base --split test --max-volumes 3'\n"}
+,{"stream_name":"stdout","time":244.693892533,"data":"1608 training subjects, 178 validation subjects\n"}
+,{"stream_name":"stderr","time":245.117478917,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":249.980555073,"data":"\rLoading weights:   0%|          | 0/314 [00:00\u003c?, ?it/s]\rLoading weights:  83%|████████▎ | 260/314 [00:00\u003c00:00, 2588.82it/s]\rLoading weights: 100%|██████████| 314/314 [00:00\u003c00:00, 2649.19it/s]\n"}
+,{"stream_name":"stdout","time":250.383639499,"data":"36 adapted modules; trainable 1,032,192 of 94,767,920 parameters; amp torch.float16\n"}
+,{"stream_name":"stderr","time":261.721811023,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":261.72184589,"data":"NiftiImageIO (0x3937a250): /tmp/ct_root/s1170/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":261.721850985,"data":"\n"}
+,{"stream_name":"stderr","time":261.727799436,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":261.727839445,"data":"NiftiImageIO (0x3937a250): /tmp/ct_root/s1170/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":261.72784572,"data":"\n"}
+,{"stream_name":"stderr","time":297.780073542,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":297.780115568,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s2000/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":297.780122268,"data":"\n"}
+,{"stream_name":"stderr","time":297.786300909,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":297.786326152,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s2000/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":297.786331556,"data":"\n"}
+,{"stream_name":"stderr","time":309.171691697,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":309.171729456,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0949/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":309.171735138,"data":"\n"}
+,{"stream_name":"stderr","time":309.177607196,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":309.177632528,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0949/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":309.1776387,"data":"\n"}
+,{"stream_name":"stderr","time":322.868899284,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":322.868938617,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0978/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":322.868944457,"data":"\n"}
+,{"stream_name":"stderr","time":322.874887255,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":322.874908899,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0978/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":322.874914506,"data":"\n"}
+,{"stream_name":"stdout","time":378.765319391,"data":"step 100: val dice pairs 0.7802, macro 0.7593 (best 0.7802)\n"}
+,{"stream_name":"stderr","time":397.558622708,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":397.558702573,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0242/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":397.558711652,"data":"\n"}
+,{"stream_name":"stderr","time":397.565120075,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":397.565142817,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0242/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":397.565149245,"data":"\n"}
+,{"stream_name":"stderr","time":443.287186772,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":443.287227167,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0353/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":443.287232542,"data":"\n"}
+,{"stream_name":"stderr","time":443.293182563,"data":"WARNING: In /tmp/SimpleITK-build/ITK/Modules/IO/NIFTI/src/itkNiftiImageIO.cxx, line 2086\n"}
+,{"stream_name":"stderr","time":443.293203618,"data":"NiftiImageIO (0x36f36d30): /tmp/ct_root/s0353/ct.nii.gz has non-orthogonal sform\n"}
+,{"stream_name":"stderr","time":443.293221527,"data":"\n"}
+,{"stream_name":"stdout","time":461.457596188,"data":"step 200: val dice pairs 0.8106, macro 0.7955 (best 0.8106)\n"}
+,{"stream_name":"stdout","time":461.517030892,"data":"{'steps': 200, 'best_val': 0.8106063618450752, 'select_metric': 'dice_pairs', 'hours': 0.059, 'peak_gpu_gb': 1.37, 'trainable_params': 1032192, 'lora': 'dual', 'rank': 8, 'mode': 'central'}\n"}
+,{"stream_name":"stderr","time":475.553174285,"data":"\rLoading weights:   0%|          | 0/314 [00:00\u003c?, ?it/s]\rLoading weights:  84%|████████▍ | 263/314 [00:00\u003c00:00, 2622.60it/s]\rLoading weights: 100%|██████████| 314/314 [00:00\u003c00:00, 2730.13it/s]\n"}
+,{"stream_name":"stdout","time":502.600221505,"data":"1/3 s2081: 83 slices, 26s\n"}
+,{"stream_name":"stdout","time":665.407653895,"data":"2/3 s1762: 261 slices, 189s\n"}
+,{"stream_name":"stdout","time":750.105282822,"data":"3/3 s1053: 278 slices, 273s\n"}
+,{"stream_name":"stdout","time":750.132340369,"data":"oracle {'volumes': 3, 'dice_volume_macro': 0.6739353132644761, 'hd95_volume_macro_mm': 5.367820920181989, 'dice_subject_mean': 0.7093310994803002, 'dice_subject_std': 0.05139261068364978, 'dice_subject_ci95': (0.6420744713122895, 0.7668175384890402), 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.6861751209417929, 'hd95_pairs_mm': 6.563935232705145}\n"}
+,{"stream_name":"stdout","time":750.132364877,"data":"shift20 {'volumes': 3, 'dice_volume_macro': 0.5161279127990779, 'hd95_volume_macro_mm': 6.222299049914434, 'dice_subject_mean': 0.5916051663611152, 'dice_subject_std': 0.09559724662089898, 'dice_subject_ci95': (0.45736461393447936, 0.672612699517012), 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.4923396014149933, 'hd95_pairs_mm': 8.80430152537556}\n"}
+,{"stream_name":"stdout","time":750.132371135,"data":"box3d {'volumes': 3, 'dice_volume_macro': 0.40766699497364417, 'hd95_volume_macro_mm': 18.485610587376062, 'dice_subject_mean': 0.4150388042964266, 'dice_subject_std': 0.05605784875422188, 'dice_subject_ci95': (0.35812438657332507, 0.49129021157009695), 'missed_volumes': 0, 'false_positive_volumes': 0, 'dice_pairs': 0.29541219596441703, 'hd95_pairs_mm': 28.982941343297107}\n"}
+,{"stream_name":"stderr","time":753.617496522,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":753.617528368,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":753.893221108,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":753.893240236,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":754.682709423,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":755.726620144,"data":"[NbConvertApp] Writing 318002 bytes to __results__.html\n"}
+]

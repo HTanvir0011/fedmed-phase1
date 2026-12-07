@@ -1,0 +1,29 @@
+{
+ "slice_z": {
+  "abdomen": 218,
+  "thorax": 331,
+  "level": 187
+ },
+ "predicted": "vertebrae_L3",
+ "truth": "vertebrae_L4",
+ "pixels": 832,
+ "presence_pred": 0.53946852684021,
+ "presence_true": 0.4584699273109436,
+ "peak_pred": 0.96240234375,
+ "peak_true": 0.884765625,
+ "abdomen_maps_of": [
+  "liver",
+  "small_bowel",
+  "stomach"
+ ],
+ "thorax_maps_of": [
+  "lung_lower_lobe_right",
+  "lung_lower_lobe_left",
+  "heart"
+ ],
+ "scan_dice": {
+  "auto": 0.3609243423735975,
+  "oracle": 0.8857915440080382,
+  "fed3d": 0.5675209595741036
+ }
+}

@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  90%|█████████ | 283/314 [00:00<00:00, 2824.56it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 3086.15it/s]
+J: 24 volumes, 20 shared structures
+other: 24 volumes, 42 shared structures
+unknown: 24 volumes, 22 shared structures
+40 site pairs over 40 structures -> /kaggle/working/out

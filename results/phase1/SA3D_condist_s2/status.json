@@ -1,0 +1,19 @@
+{
+ "experiment": "SA3D_condist_s2",
+ "steps": 0,
+ "best validation Dice": NaN,
+ "trained": true,
+ "predicted": true,
+ "evaluated": true,
+ "predictions": 109,
+ "done": true,
+ "sessions": [
+  "fedmed-s014",
+  "fedmed-s015",
+  "fedmed-s016",
+  "fedmed-s017",
+  "fedmed-s018",
+  "fedmed-s019"
+ ],
+ "error": null
+}

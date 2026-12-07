@@ -1,0 +1,4 @@
+experiment,prompts,scans,Dice macro,NSD macro,Dice per patient,95% CI,Dice slice pairs,NSD slice pairs,HD95 mm,missed,false positives,trainable params,train h,steps
+SA_fedsa_s0,auto,109,0.1597,0.1675,0.1839 ± 0.1018,0.1649–0.2039,0.2047,0.2033,82.39,2102,514,2233345,3.404,20100
+SA_fedsa_s0,oracle,109,0.7883,0.8827,0.7876 ± 0.0640,0.7756–0.7995,0.7913,0.8413,5.65,0,0,2233345,3.404,20100
+SA_fedsa_s0,box3d,109,0.5006,0.5738,0.5122 ± 0.1061,0.4936–0.5333,0.4128,0.4443,23.76,0,0,2233345,3.404,20100

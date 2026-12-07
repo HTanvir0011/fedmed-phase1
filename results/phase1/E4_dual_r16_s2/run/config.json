@@ -1,0 +1,66 @@
+{
+ "data": {
+  "root": "/tmp/ct_root",
+  "prepared": "/kaggle/input/datasets/atikahamed55/fedmed-prepared",
+  "windows": [
+   [
+    -160,
+    240
+   ],
+   [
+    -1350,
+    150
+   ],
+   [
+    -500,
+    1300
+   ]
+  ],
+  "pixel_norm": "imagenet",
+  "slices_per_volume": 8,
+  "augment": true,
+  "max_train_subjects": 0
+ },
+ "model": {
+  "checkpoint": "facebook/sam-vit-base",
+  "revision": "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f",
+  "lora": "dual",
+  "rank": 16,
+  "alpha": 16,
+  "train_decoder": false,
+  "grad_checkpointing": false
+ },
+ "prompt": {
+  "expand_px": 20,
+  "max_prompts": 16,
+  "min_pixels_train": 10
+ },
+ "train": {
+  "seed": 2,
+  "max_steps": 100000,
+  "max_hours": 0,
+  "lr": 0.0001,
+  "weight_decay": 0.01,
+  "lambda_ce": 1.0,
+  "lambda_dice": 1.0,
+  "grad_clip": 1.0,
+  "amp": "auto",
+  "num_workers": 2,
+  "log_every": 50,
+  "val_every": 2000,
+  "val_slices": 0,
+  "val_slices_per_volume": 4,
+  "select_metric": "dice_pairs",
+  "patience": 5,
+  "min_delta": 0.001,
+  "deadline": 1794654044
+ },
+ "federated": {
+  "client_key": "institute",
+  "num_clients": 4,
+  "min_test": 20,
+  "local_steps": 100,
+  "mu": 0.0
+ },
+ "mode": "central"
+}
