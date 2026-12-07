@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 MM = 1 / 25.4
 COL, FULL = 84 * MM, 174 * MM
-ROOT = Path(r'C:\RR AA')
+ROOT = Path(__file__).resolve().parents[2]  # the repository
 OUT = ROOT / 'paper_springer' / 'manuscript'
 
 NPG = dict(red='#E64B35', cyan='#4DBBD5', teal='#00A087', navy='#3C5488', salmon='#F39B7F', greyblue='#8491B4',

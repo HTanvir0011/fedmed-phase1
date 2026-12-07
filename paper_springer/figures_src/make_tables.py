@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(r'C:\RR AA')
+ROOT = Path(__file__).resolve().parents[2]  # the repository
 R = ROOT / 'results'
 NOTES = ROOT / 'paper_springer' / 'notes'
 OUT = NOTES / 'tables'

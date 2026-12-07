@@ -11,6 +11,7 @@ failed, so the paper does not claim a new state of the art).
 | `FedCLASP_Manuscript.pdf` | The compiled paper: 23 pages in Springer's two-column template (about 7,000 words of text, 9 figures, 5 tables, 63 references) |
 | `FedCLASP_LaTeX_source.zip` | Flat LaTeX source: `main.tex`, `main.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst`, `Fig1.pdf`-`Fig9.pdf`. Tested in an empty folder: compiles with the bundled `.bbl` and with `bibtex`, 0 errors, 0 undefined references, same 23 pages |
 | `FedCLASP_Supplementary_Information.pdf` | 5 pages, Tables S1-S7 (single-column `sn-jnl`) |
+| `FedCLASP_Supplementary_Code.zip` | Anonymised code, configuration, site assignment, splits and per-patient results for the reviewers (about 80 MB), built by `revision/build_release.py`; upload as supplementary material. Rebuild it after new results, before `package.py` copies it |
 | `FedCLASP_Cover_Letter.docx` | Cover letter with [placeholders] for journal, editor and authors |
 | `Figures/` | Each figure as vector PDF and as a 600-dpi PNG, for upload as separate artwork if the journal asks |
 
@@ -27,8 +28,8 @@ IEEE journal, so these 23 pages correspond to roughly 15 IEEE-style pages. The t
    names, affiliations, institutional e-mail addresses, ORCIDs (entered in the submission system), acknowledgements,
    funding, competing interests, author contributions (CRediT), code repository URL.
 3. **Ethics statement** (Declarations): a draft is given for public, de-identified data; confirm the wording.
-4. **AI-use statement** (end of Methods, "Implementation"): Springer Nature asks that use of large language models be
-   documented in the Methods. Write it in your own words.
+4. **AI-use statement**: drafted at the end of Methods ("Implementation", "Use of AI tools"); check that it matches how
+   you worked and edit it in your own words.
 5. **Commit the code** that produced the reported numbers (several files are uncommitted or untracked, see
    `notes/methods_spec.md` section 12), and add the analysis scripts in `analysis_scripts/` (criterion 3, P2/P4/compute
    controls, S-B disjoint labels and teacher check, SAM with 3D boxes, GPU hours) to the repository before you publish

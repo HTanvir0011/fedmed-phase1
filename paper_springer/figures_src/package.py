@@ -17,7 +17,9 @@ SUB.mkdir(exist_ok=True)
 
 shutil.copy(MS / 'main.pdf', SUB / 'FedCLASP_Manuscript.pdf')
 shutil.copy(SUP / 'supplementary.pdf', SUB / 'FedCLASP_Supplementary_Information.pdf')
-files = ['main.tex', 'main.bbl', 'references.bib', 'sn-jnl.cls', 'sn-mathphys-num.bst'] + FIGS
+# the anonymised code for the reviewers (revision/build_release.py), under the name the code availability statement gives
+shutil.copy(ROOT / 'revision' / 'release' / 'FedCLASP-review.zip', SUB / 'FedCLASP_Supplementary_Code.zip')
+files =['main.tex', 'main.bbl', 'references.bib', 'sn-jnl.cls', 'sn-mathphys-num.bst'] + FIGS
 with zipfile.ZipFile(SUB / 'FedCLASP_LaTeX_source.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files:
         z.write(MS / f, f)  # flat: no folders inside the zip

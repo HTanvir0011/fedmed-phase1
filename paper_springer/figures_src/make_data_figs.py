@@ -294,6 +294,12 @@ def fig8():
     bf = rd('phase2_b3f/tables/b3_pred3d.csv')
     bc = rd('phase2_b3c/tables/b3_pred3d.csv')
     steps = ['2D\nmaps', '3D\nself-\nprompt', 'FedAvg\n-3D', 'ConDist\nFL-3D', 'central\nnnU-\nNet', 'true\nboxes']
+    # revision (M4): TotalSegmentator boxes for the ribs and vertebrae only and for all structures, on all 109 test scans
+    tsf = R / 'revision/tables/rv6_sa_localiser.csv'
+    ts = pd.read_csv(tsf, header=[0, 1], index_col=[0, 1]).loc['109 test scans'] if tsf.exists() else None
+    if ts is not None:
+        steps = ['2D\nmaps', '3D\nself-\nprompt', 'Fed-\nAvg\n3D', 'Con-\nDist\nFL-3D', 'TS\nribs +\nvert.', 'TS\nall',
+                 'central\nnnU-\nNet', 'true\nboxes']
     fig, ax = plt.subplots(figsize=(fs.COL, 62 * fs.MM))
     x = np.arange(len(steps))
     lo3, hi3 = bf.loc['FedCLASP', 'SA3D_fedavg itself'], bc.loc['FedCLASP', 'SA3D_condist itself']
@@ -305,13 +311,18 @@ def fig8():
         col, mk = ARM[arm]
         v = [d4.loc[arm, 'auto per slice'], d4.loc[arm, 'auto 3D'], bf.loc[arm, 'pred3d (SA3D_fedavg boxes)'],
              bc.loc[arm, 'pred3d (SA3D_condist boxes)'], d5.loc[arm, 'pred3d'], d5.loc[arm, 'auto_PB']]
+        if ts is not None:
+            v[4:4] = [ts.loc[f'SAM, {arm}', ('all structures', m)] for m in ('TS boxes for ribs and vertebrae', 'TS boxes for all')]
         ax.plot(x, v, marker=mk, color=col, ms=4, lw=1.0, label=arm)
-    ax.set_xticks(x, steps, fontsize=6.8)
+    ax.set_xticks(x, steps, fontsize=6.8 if ts is None else 6.3)
     ax.set_xlabel('Source of the boxes given to SAM')
     ax.set_ylabel('Dice per patient')
     ax.set_ylim(0.2, 0.93)
     ax.grid(axis='y')
-    ax.legend(loc='lower right', fontsize=6.8, title='SAM trained by', title_fontsize=6.8, bbox_to_anchor=(1.0, 0.1))
+    if ts is None:
+        ax.legend(loc='lower right', fontsize=6.8, title='SAM trained by', title_fontsize=6.8, bbox_to_anchor=(1.0, 0.1))
+    else:  # between the 3D band and the nnU-Net line, clear of the TotalSegmentator points
+        ax.legend(loc='upper left', fontsize=6.5, title='SAM trained by', title_fontsize=6.5, bbox_to_anchor=(0.0, 0.89))
     fs.save(fig, 'Fig8')
 
 
@@ -338,6 +349,16 @@ def fig9():
     txt = p2.split('auto mode — all structures', 1)[1]
     d, lo, hi = delta_row('X\n' + txt, 'X\n', 'SB_fedavg_p2 − SB_fedclasp_p2')  # printed as FedAvg − FedCLASP
     rows.append(('S-B, P2: every structure at one site', -d, -hi, -lo, 'real'))
+    # revision (M7): under P2, against FedAvg given FedCLASP's compute
+    rv9 = R / 'revision/tables/rv9_p2_compute.csv'
+    t9 = pd.read_csv(rv9, index_col=[0, 1, 2]) if rv9.exists() else pd.DataFrame()
+    for scen, kind, after in (('S-A', 'sim', 'S-A, P2: every structure at one site'),
+                              ('S-B', 'real', 'S-B, P2: every structure at one site')):
+        if (scen, 'all', 'FedCLASP − FedAvg-cm-P2') in t9.index:
+            r = t9.loc[(scen, 'all', 'FedCLASP − FedAvg-cm-P2')]
+            rows.insert([x[0] for x in rows].index(after) + 1,
+                        (f'{scen}, P2: against FedAvg at equal compute', r.difference, r.lo, r.hi, kind))
+    fig.set_size_inches(fs.FULL, (52 + 7 * max(0, len(rows) - 5)) * fs.MM)
     data['fig9_deltas'] = rows
     yy = np.arange(len(rows))[::-1]
     for yi, (lab, d, lo, hi, kind) in zip(yy, rows):

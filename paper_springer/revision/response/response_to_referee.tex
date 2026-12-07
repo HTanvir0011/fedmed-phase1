@@ -1,0 +1,142 @@
+%% Point-by-point response to the referee report of 7 December 2026 (major revision).
+%% Red text in [brackets]: numbers from the evaluation and training runs launched for the revision, or details the authors
+%% must supply. Section, table and figure numbers refer to the revised manuscript.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\newcommand{\pend}[1]{\textcolor{red}{[#1]}}
+\definecolor{refgrey}{gray}{0.35}
+\newenvironment{comment}[1]{\par\medskip\noindent\textbf{#1}\par\smallskip\noindent\begingroup\color{refgrey}\itshape}{\endgroup\par\smallskip}
+\newcommand{\response}{\noindent\textbf{Response.} }
+\newcommand{\changes}{\par\smallskip\noindent\textbf{Changes.} }
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Response to the referee}\\[4pt]
+Manuscript: ``Federated adaptation of the Segment Anything Model for whole-body CT: prompted segmentation transfers, automatic localisation does not''\\
+Revised title: ``Federated adaptation of a 2D Segment Anything Model for whole-body CT: prompted segmentation transfers, slice-wise self-prompting does not''
+\end{center}
+
+We thank the referee for a careful and constructive report. The referee checked our related-work table, the plausibility of our numbers against the literature and the arithmetic of our tables, and then pointed to the places where our claims went further than our evidence. We agree with every major comment and have revised the manuscript accordingly. The main changes are:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item The title, abstract, introduction, discussion and conclusion now state that the negative result concerns a 2D ViT-B SAM that prompts itself slice by slice, and the discussion treats natively 3D promptable models as untested (Major 1).
+\item A fourth localiser, the public TotalSegmentator model, labels every rib and vertebra in 3D; SAM receives its boxes for all structures or for ribs and vertebrae only (Major 4, Section 4.4, Fig.~8, Table~S14).
+\item New analyses of the S-A sites one by one (Major 3, Table~S8), of S-B seed by seed (Major 7, Table~S10), and of label definitions and error types in S-B (Major 2, Tables~S11 and S12).
+\item A communication and server-cost table for every method, including the federated 3D models, and a threat model stated as honest-but-curious, without secure aggregation or differential privacy (Major 5, Table~6).
+\item A sensitivity analysis of the inference thresholds and of FedCLASP's training weights, with new training runs, and a compute-matched FedAvg under the disjoint-label protocol P2 in both federations (Majors 6 and 7, Tables~S4 and S9).
+\item A duplicate-patient check of TotalSegmentator, a statement on the use of AI tools, a code release with the site assignment, label mappings, splits and per-patient results, and corrections for all minor comments (Major 8, minor comments 1--15).
+\end{itemize}
+
+The new evaluations and training runs were launched for this revision; numbers that were still running when this letter was drafted are marked \pend{like this} and are filled in in the final version. Below, the referee's comments are in grey italics, followed by our response and the changes made.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section*{Major comments}
+
+\begin{comment}{Major 1 --- The central conclusion rests on a single 2D backbone with a 2D localiser.}
+The abstract and conclusion state that ``federated 3D models are currently the better automatic choice''. The experiments support this for SAM ViT-B adapted slice-wise with a per-slice coarse-map localiser. [\ldots] the claim should be weakened, or a 3D-capable SAM variant (or a 2.5D localiser using adjacent slices) should be added. At minimum, the title/abstract should make clear that the negative result is specific to 2D ViT-B self-prompting.
+\end{comment}
+\response We agree. Our evidence concerns one design, a 2D ViT-B that localises one slice at a time, and we now say so wherever the conclusion is stated. We did not add a natively 3D promptable model: adapting one to 117 structures, partial labels and two federations, with three seeds and the same diagnostics, would amount to a new study. Instead we tested the mechanism the referee identifies, 3D context for level counting, directly: a public 3D whole-body labeller now supplies SAM's boxes (Major 4). If SAM's automatic failure comes from the 2D localiser, these boxes should repair it, and they \pend{did / did not}: \pend{x}.
+\changes
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Title: ``Federated adaptation of a 2D Segment Anything Model for whole-body CT: prompted segmentation transfers, slice-wise self-prompting does not''.
+\item Abstract: Methods state the 2D, slice-by-slice adaptation and the slice-wise self-prompting head; the Conclusion now reads ``A federated 2D SAM learns prompted segmentation well, but its slice-wise self-prompting fails at localisation. For automatic whole-body segmentation, federated 3D models were the better choice in our experiments; natively 3D promptable models remain to be tested.''
+\item Introduction: contributions and closing paragraph restricted to the 2D slice-wise design.
+\item Discussion (Comparison with previous work): a new paragraph on natively 3D promptable models (SAM-Med3D), automatic 3D variants (MaskSAM, AutoProSAM) and federated 3D adaptation of SAM, stating that our results should not be extended to them. Implications and Future work: 2.5D and 3D localisers and 3D promptable models as the next test, using our protocol.
+\item Limitations and Conclusion: the negative result is stated to apply to the 2D slice-wise design only.
+\end{itemize}
+
+\begin{comment}{Major 2 --- Confounding of label-definition shift and domain shift in S-B.}
+[\ldots] S-B mixes dataset shift with systematically different label conventions (KiTS23 kidney+tumour, paediatric RT contours, AMOS mappings to background). The P4 control shows the \emph{label structure} alone does not explain the loss, but it cannot separate \emph{label definition} shift from \emph{image} domain shift. Please state explicitly which S-B failures are label-convention artefacts [\ldots] and consider an error taxonomy for S-B analogous to Figure 6.
+\end{comment}
+\response We added three analyses, each aimed at one part of the question.
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \emph{Oracle-box comparison per structure} (Table~S11a). With oracle boxes, localisation plays no part, so a federated model that falls below a dataset's local model on the same box has learnt a different mask for that structure. On organs that every dataset delineates alike, FedAvg lost little: at most 0.019 Dice on the liver, spleen and kidneys outside KiTS23. The largest losses were on the paediatric bowel (duodenum $-$0.128, small bowel $-$0.125, colon $-$0.119) and on AMOS's right adrenal gland ($-$0.107). Centralised training, which sees every dataset's images, lost on the same structures (paediatric duodenum, small bowel and colon 0.660, 0.808 and 0.772 versus 0.754, 0.855 and 0.853 for the local model). These losses therefore come from conflicting label definitions rather than from unfamiliar images. The costal cartilages, annotated only in TotalSegmentator, behave differently: they lose 0.168 in the federation but only 0.011 under centralised training, a federation effect rather than a convention conflict.
+\item \emph{KiTS23 rescored without the tumour} (Table~S11b). We re-read the original KiTS23 labels and scored the predicted kidneys against the kidney without its tumour. \pend{x\% of the kidney that FedAvg predicted lay on tumour; against the tumour-free kidney, FedCLASP and FedAvg reached x and x, so the tumour convention accounts for x of FedCLASP's 0.087 deficit on KiTS23.}
+\item \emph{An S-B error taxonomy} (Table~S12), following each automatic mask to where it lands, as in Fig.~6, with one more category: in an external dataset a mask can land on voxels that the dataset leaves unlabelled, which may belong to an organ it does not annotate (``outside the labelled structures''). \pend{Result.}
+\end{enumerate}
+\changes Methods: ``Label definitions in S-B'' and the S-B category in ``Where masks land'' (Section 3.7); the data section now says explicitly that a KiTS23 kidney includes its tumour whereas a TotalSegmentator kidney does not, and that the paediatric contours were drawn for radiotherapy planning under a different protocol. Results (Section 4.6): a new paragraph on label definitions. Supplement: Sections S11 and S12. Limitations: label-definition shift is located in a few structures but not removed.
+
+\begin{comment}{Major 3 --- The simulated federation S-A conflates site identity with label sets.}
+[\ldots] the paediatric confound (site U contributes 22 structures with 247 training scans) is never analysed separately. Please report per-site results for S-A, or justify why pooling them is safe.
+\end{comment}
+\response We now report every S-A site separately (Table~S8). FedCLASP's advantage over FedAvg appears at all three sites: $+$0.033 [0.024, 0.041] at J, $+$0.039 [0.032, 0.046] at O and $+$0.029 [0.017, 0.043] at the paediatric site U (Holm-adjusted $p<0.001$). Its deficit against compute-matched FedAvg also appears at every site ($-$0.014, $-$0.027, $-$0.017; Holm-adjusted $p\leq0.007$). Compute-matched FedAvg, FedCLASP and FedAvg rank in the same order at every site. Site U scores lowest for every method, including centralised training (0.315 versus 0.441 and 0.462) and oracle prompting (FedCLASP 0.786 versus 0.846 and 0.857), so children's scans are harder whatever the training. Pooling therefore hides no site-specific reversal. We also say in the limitations that S-A ties site and label set together by design: the per-site analysis shows consistency but cannot separate the two, which is why the P4 control and the real federation S-B remain necessary.
+\changes Results (Section 4.2): a new paragraph and a sentence on compute-matched FedAvg per site. Supplement: Section S8 and Table~S8. Limitations: the site--label-set confound.
+
+\begin{comment}{Major 4 --- The localiser-swap experiment stops short of the obvious fourth localiser.}
+[\ldots] the localiser ladder [\ldots] should include, or at least discuss, a dedicated spine/whole-body labeller. [\ldots]
+\end{comment}
+\response We added the public TotalSegmentator model (version 2.18) as a fourth localiser. It is a 3D whole-body labeller that identifies every rib and vertebra. SAM receives its boxes either for all 117 structures or for the 49 ribs and vertebrae only, keeping its own self-prompting for every other structure. The second setting tests the referee's question directly: does a commodity level-counting model make federated SAM competitive on the musculoskeletal group? The released weights may have been trained on some of our test scans, so we report all 109 test scans and the 65 that belong to the test split of the dataset's version 2.0.1 and were therefore certainly held out (TotalSegmentator alone reaches a Dice of 0.928 on these). TotalSegmentator itself put only 0.6\% of the ribs and vertebrae present in the 65 held-out scans on a neighbouring level (1.4\% on all 109), against 41.6\% for FedCLASP's slice-wise self-prompting, so a 3D labeller does remove the level confusion. \pend{With TotalSegmentator boxes FedCLASP's SAM reached x on the 65 scans (x\% of the gap) and x on all 109; with boxes for ribs and vertebrae only, x overall and x on ribs and vertebrae (0.104 with its own boxes).} The discussion now also cites the vertebra-labelling literature the referee points to (VerSe and iterative vertebra identification) and explains why a slice-wise localiser cannot count levels.
+\changes Methods (Section 3.7, Localiser swaps); Results (Section 4.4): a new paragraph; Fig.~8: two new bars \pend{figure redrawn}; Table~5, criterion C2: TotalSegmentator boxes added (not federated); Discussion: VerSe~[Sekuboyina et al.\ 2021; Liebl et al.\ 2021] and Lessmann et al.\ (2019); Supplement: Section S14 and Table~S14.
+
+\begin{comment}{Major 5 --- Privacy and communication costs are asserted, not measured.}
+[\ldots] Please add a communication-cost table (FedAvg vs FedCLASP vs personalised variants) and temper privacy claims to ``feasibility under the honest-but-curious, no-DP assumption''.
+\end{comment}
+\response We added Table~6, which gives for every federated method the shared parameters, the traffic per site and round and per run (upload and download, 32-bit floats) and the server's aggregation time. FedAvg and FedCLASP exchange the same 2,233,345 parameters: 17.9~MB per site and round and 3.6~GB per S-A run. Label-aware averaging adds no traffic and about 10~ms of server time per round, against 2~ms for FedAvg. FFA-LoRA and the personalised methods send about 24\% less. The federated 3D nnU-Net models exchange all 62.9 million weights in each of 500 rounds, 754~GB per run, 210 times as much as FedCLASP. Federating all 93.7 million SAM weights would have needed 151~GB. This sharpens the paper's practical message: the 3D models' accuracy advantage in automatic mode comes at a large communication cost. On privacy, the Methods now state the threat model, an honest-but-curious server with neither secure aggregation nor differential privacy, note that updates sent in the clear can leak information about the training data, and say that our results show feasibility under this assumption, not a formal privacy guarantee.
+\changes Methods (Section 3.9): ``Communication and threat model''; Results: new Section 4.8 with Table~6; Implications and Conclusion: the communication trade-off; Limitations: ``communication cost was not measured'' removed and the threat model restated.
+
+\begin{comment}{Major 6 --- Threshold and hyperparameter provenance.}
+[\ldots] a sensitivity table for at least the presence threshold and the reweighting weight is required.
+\end{comment}
+\response We added a sensitivity analysis in two parts (Table~S9). First, we repeated automatic inference on the test set with presence thresholds from 0.1 to 0.7 and with region fractions $f$ of 0.3 and 0.7 in $\min(f, f\,m_c)$, for FedCLASP, FedAvg, compute-matched FedAvg and centralised training. This sweep was run after the main analysis and was not used to choose any setting. Second, we retrained FedCLASP with three seeds for each changed setting: teacher threshold 0.7 instead of 0.9, distillation weight 0.25 and 1.0 instead of 0.5, and a weaker reweighting. For the last, Eq.~5 now has an exponent, $w_c=(\bar\pi/\pi_c)^\gamma$: $\gamma=1$ is the original rule, $\gamma=0$ is FedCLASP without reweighting, and we added $\gamma=0.5$ in both federations. \pend{Results: automatic Dice changed by at most x across presence thresholds and x across region fractions; the best test-set threshold, x, would have added x; the ranking of the methods was the same at every setting. The retrained variants moved FedCLASP by at most x; with $\gamma=0.5$ in S-B, FedCLASP reached x against FedAvg's 0.417.}
+\changes Methods (Sections 3.4 and 3.5): Eq.~5 with $\gamma$ and the provenance of each setting; Results (Section 4.2): a new paragraph; Supplement: Section S9 and Table~S9; Limitations: settings varied one at a time.
+
+\begin{comment}{Major 7 --- Statistical power and seed variance in S-B.}
+FedCLASP's S-B SD across seeds is 0.063 [\ldots] please report per-seed per-dataset results [\ldots] and discuss whether the S-B ordering of FedCLASP variants is stable across seeds. Also clarify why the compute-matched FedAvg control was not run for P2 [\ldots]
+\end{comment}
+\response \emph{Seeds.} Table~S10 gives every S-B method per seed and per dataset, with its rank within the seed, and paired comparisons within each seed. FedCLASP was below FedAvg in every seed: by 0.020 [0.016, 0.024], 0.099 [0.089, 0.108] and 0.040 [0.034, 0.046]. It was also below on every dataset in every seed, except TotalSegmentator in seed 2 ($+$0.003). FedCLASP without reweighting lay between FedCLASP and FedAvg in every seed, both differences with confidence intervals below zero. Among the five non-personalised federated methods, FedCLASP ranked last in all three seeds. The large SD comes from a shared seed effect: seed 1 was the weakest seed for every method except centralised training, mostly because of KiTS23, where even local training fell from 0.649 and 0.667 to 0.493. The ordering of the FedCLASP variants is therefore stable across seeds. The statistics section now states that our bootstrap intervals resample patients but not seeds, which is why we added the within-seed comparisons.
+
+\emph{Compute-matched FedAvg under P2.} We designed the P2 control to ask whether the partial-label machinery works when sites share no labels, and did not anticipate that compute would matter there too. The referee is right that the claim needs the control. Under P2, FedCLASP's training took 1.36 times as long as FedAvg's on S-A and 1.35 times on S-B. We therefore trained FedAvg for 27,300 and 27,000 steps, three seeds each. \pend{Results: on S-A, FedCLASP's advantage became x [x, x] overall and x [x, x] on structures annotated only elsewhere; on S-B, x [x, x] and x [x, x].}
+\changes Methods (Sections 3.6 and 3.8); Results (Sections 4.2 and 4.6); Table~4 caption; Supplement: Table~S4 (new rows) and Section S10 with Table~S10; Limitations: three seeds.
+
+\begin{comment}{Major 8 --- Reproducibility and editorial completeness.}
+[\ldots] releasing the site-assignment scripts, label mappings, split files and per-patient results \emph{at review time} should be a condition of acceptance. I also ask the authors to state whether the TotalSegmentator ``one scan = one patient'' assumption was checked for duplicate patients, since it affects the bootstrap CIs.
+\end{comment}
+\response \emph{Release.} The code for data preparation, federated training, evaluation, failure analysis and statistics is submitted with the revised manuscript as an anonymised archive for the reviewers (FedCLASP\_Supplementary\_Code.zip), together with the configuration files, the site assignment, the label mappings of all four datasets, the split files, the list of candidate duplicate scans and the per-patient results behind every table. Its README lists which script computes which analysis, and the code availability statement refers to the archive.
+
+\emph{Duplicate patients.} TotalSegmentator has no patient identifiers, so we tested the assumption with an anatomical fingerprint: the volumes of the bones that a scan covers completely, which do not change between examinations of an adult (Supplementary Section S13). A pair of scans counted as a candidate duplicate when it shared at least ten such bones, 80\% of them agreed in volume within 4\%, and sex and age did not contradict it. Pairs from two different institutions, which cannot be one patient, estimate the chance rate. Of 599,063 comparable pairs, 24 were candidates: 19 within one institution, where 3.8 were expected by chance, so about 15 pairs are probably scans of one patient. Two test scans had a candidate twin among the training scans. Without them, every S-A comparison changed by at most 0.002 Dice: FedCLASP minus FedAvg $+$0.033 [0.028, 0.039] instead of $+$0.034, and minus compute-matched FedAvg $-$0.019 instead of $-$0.018.
+
+\emph{Editorial completeness.} The statement on the use of AI tools is in Section 3.9, and all placeholders are replaced (minor comment 1).
+\changes Methods (Section 3.2): the duplicate check; Data and code availability statements; Section 3.9: use of AI tools; Supplement: Section S13 and Table~S13.
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section*{Minor comments}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+\item \textit{\color{refgrey}Replace all [TODO] placeholders.} Done: author names and affiliations, acknowledgements, funding, competing interests, ethics wording and author contributions \pend{authors to supply before submission}, code availability (Major 8) and the statement on AI tools (Section 3.9).
+\item \textit{\color{refgrey}``Mann--Whitneyp = 0.006''.} Rewritten so that the test name and the $p$-values no longer run together: ``(one-sided Mann--Whitney test, $p=0.006$ and $p=0.014$)''.
+\item \textit{\color{refgrey}``42\% of ribs and vertebrae'' versus 41.6\% of the structures present.} The abstract and Section 4.3 now both say ``41.6\% of the ribs and vertebrae present''.
+\item \textit{\color{refgrey}Table 1: verify Kim et al.\ and Wan et al.\ against the full papers.} Kim et al.\ checked against the full text: eight public abdominal CT datasets covering seven organs, seven of them for training and BTCV as external test set; the entry now says so. The full text of Wan et al.\ (FedIOD) is not open access and we could not obtain it; its row follows the abstract and the authors' released code, which trains three single-organ clients (liver, kidney, pancreas). The caption states this. \pend{Authors: confirm with institutional access.}
+\item \textit{\color{refgrey}NSD in Table 4.} Added: automatic NSD, mean $\pm$ SD over seeds, for every S-B method. To keep the table within the page, the oracle-Dice SDs (all $\leq$0.003) moved to the caption.
+\item \textit{\color{refgrey}Fig.~6a percentages.} The plotted categories add up to 100\% per row up to rounding (99.9--100.0\%); the remainder, at most 0.1\%, is masks on the left--right counterpart of the intended structure, which is not drawn. Numbers are printed only on segments of at least 7\%, so the printed numbers of a row do not add up to 100. The caption now explains both.
+\item \textit{\color{refgrey}Cite the TotalSegmentator v3.0.0 release.} Added: the Zenodo record of version 3.0.0 (\url{https://doi.org/10.5281/zenodo.22688904}), cited with the paper in Section 3.2, which now explains how the release differs from the 104 structures and 1,204 scans of the original paper, and in the data availability statement.
+\item \textit{\color{refgrey}SAM-Med2D formatted as a journal citation.} The four arXiv preprints in the reference list now cite their arXiv identifier and link and no DOI, so none of them reads like a journal article.
+\item \textit{\color{refgrey}Sequential simulation in the limitations.} Added: ``The federation was simulated sequentially in one process, so network latency, slow sites and site dropout were not modelled'' (Limitations; also in Section 3.9).
+\item \textit{\color{refgrey}``eleven federated, personalised and partial-label baselines''.} Now ``eleven other 2D methods (centralised, local, federated, personalised and partial-label training)'' in the abstract and the introduction; with FedCLASP these are the twelve 2D methods of the contributions.
+\item \textit{\color{refgrey}Eq.~4: weight of the Dice term.} Now stated: the cell-wise cross-entropy has weight 10 and the Dice term weight 1, and the text explains why.
+\item \textit{\color{refgrey}Fig.~7 caption.} The caption now gives the colour scale and says what the white outlines are. A coarse map is a colour overlay whose opacity rises linearly with its probability, from transparent at 0 to 80\% (85\% in row c) at 1. In rows (a) and (b) the white outlines are the reference contours of the same three structures. In row (c) the white outline belongs to a different structure, the vertebra that the predicted map actually covers.
+\item \textit{\color{refgrey}KiTS23: 489 cases.} Checked against the KiTS23 repository: the public training release has 489 cases, and the challenge's test cases are not public. Section 3.2 now says ``the 489 cases of the public KiTS23 training release''.
+\item \textit{\color{refgrey}Local above centralised in Table 4.} Added to Section 4.6. Each S-B test scan is scored only on its own dataset's structures, so a local model learns exactly the images and label conventions it is scored against. A pooled model must also serve three other datasets and reconcile their conventions, which the new label-definition analysis (Major 2) quantifies.
+\item \textit{\color{refgrey}``FedAvg won by 0.053''.} Now ``in the real federation FedAvg exceeded FedCLASP by 0.053''.
+\end{enumerate}
+
+%% ---------------------------------------------------------------------------------------------------------------
+\section*{Other changes}
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Section 3.6 attributed FedCLASP's slower training steps to ``its head and teacher pass''. All 2D methods share the head, so the cause is the teacher pass alone, as Supplementary Section S1 already stated; corrected.
+\item Supplementary numbering: the two tables of Section S6 were separate floats, so in the compiled supplement the gradient-alignment table was numbered S8 although the main text cited it as Table~S7. They are now one table with parts (a) and (b), and the gradient-alignment table is Table~S7 as cited.
+\item Supplementary Table~S2: the footnote on the public TotalSegmentator model now says that its training data \emph{may} include some of our test scans, and gives its Dice on the 65 scans that were certainly held out (0.928). 44 of our 109 test scans are not part of the dataset's version 2.0.1 at all, so the earlier statement that it ``was trained on data that include part of this test set'' could not be confirmed.
+\item Total compute: \pend{x} GPU-hours including the revision.
+\end{itemize}
+
+\end{document}
