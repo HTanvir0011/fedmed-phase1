@@ -91,26 +91,18 @@
    "nnunet_ready": true
   },
   "jahidhashan10": {
-   "next": 18,
+   "next": 19,
    "running": {
-    "kernel": "fedmed-s017",
+    "kernel": "fedmed-s018",
     "exps": [
      "SB_fedavg_cm_p2_s0",
      "SB_fedclasp_g05_s0"
     ],
-    "pushed": 1796582820.9033437,
+    "pushed": 1796619815.9354875,
     "hours": 12.0
    },
    "cooldown": 1796416255.083905,
    "gpu_log": [
-    [
-     1795851587.1354072,
-     1795887550.7427578
-    ],
-    [
-     1795888050.0279622,
-     1795918286.272991
-    ],
     [
      1795918337.8203743,
      1795933491.0445132
@@ -122,10 +114,14 @@
     [
      1796320212.3346314,
      1796340612.3346314
+    ],
+    [
+     1796582820.9033437,
+     1796619763.1704996
     ]
    ],
    "nnunet_ready": true,
-   "kaggle_left": 30.0,
+   "kaggle_left": 24.986677777777775,
    "nnunet_only_until": 1795219200,
    "code": "f35fd2aaed86",
    "ready": true,
@@ -437,7 +433,7 @@
    "next": 9,
    "running": null,
    "cooldown": 1796614847.691762,
-   "kaggle_left": 25.049287315555556,
+   "kaggle_left": 24.7040106575,
    "code": "45272b847cf0",
    "ready": true,
    "gpu_log": [
@@ -481,7 +477,7 @@
    "next": 11,
    "running": null,
    "cooldown": 1796614847.691762,
-   "kaggle_left": 25.055726033055556,
+   "kaggle_left": 24.709272177777777,
    "code": "45272b847cf0",
    "ready": true,
    "gpu_log": [
@@ -2239,19 +2235,23 @@
   },
   "SB_fedavg_cm_p2_s0": {
    "account": "jahidhashan10",
-   "kernel": null,
+   "kernel": "fedmed-s017",
    "status": "active",
    "errors": 0,
-   "sessions": 0,
-   "hold": false
+   "sessions": 1,
+   "hold": false,
+   "kernel_user": "jahidhashan10",
+   "carry": false
   },
   "SB_fedclasp_g05_s0": {
    "account": "jahidhashan10",
-   "kernel": null,
+   "kernel": "fedmed-s017",
    "status": "active",
    "errors": 0,
-   "sessions": 0,
-   "hold": false
+   "sessions": 1,
+   "hold": false,
+   "kernel_user": "jahidhashan10",
+   "carry": false
   },
   "SB_fedavg_cm_p2_s1": {
    "account": "atikahamed55",

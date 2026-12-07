@@ -1,0 +1,24 @@
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 9, 'kits23': 4, 'pediatric': 7, 'totalseg': 97}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  67%|██████▋   | 209/314 [00:00<00:00, 2086.44it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2718.62it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:373: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.7894, macro 0.7699 (best 0.7894, no gain 0/5)
+step 4000: val dice pairs 0.8042, macro 0.7788 (best 0.8042, no gain 0/5)
+step 6000: val dice pairs 0.8098, macro 0.7840 (best 0.8098, no gain 0/5)
+step 8000: val dice pairs 0.8107, macro 0.7836 (best 0.8107, no gain 0/5)
+step 10000: val dice pairs 0.8118, macro 0.7844 (best 0.8118, no gain 0/5)
+step 12000: val dice pairs 0.8160, macro 0.7880 (best 0.8160, no gain 0/5)
+step 14000: val dice pairs 0.8202, macro 0.7906 (best 0.8202, no gain 0/5)
+step 16000: val dice pairs 0.8229, macro 0.7942 (best 0.8229, no gain 0/5)
+step 18000: val dice pairs 0.8262, macro 0.7975 (best 0.8262, no gain 0/5)
+step 20000: val dice pairs 0.8272, macro 0.7953 (best 0.8272, no gain 0/5)
+step 22000: val dice pairs 0.8305, macro 0.7976 (best 0.8305, no gain 0/5)
+step 24000: val dice pairs 0.8316, macro 0.8008 (best 0.8316, no gain 0/5)
+step 26000: val dice pairs 0.8324, macro 0.8021 (best 0.8324, no gain 0/5)
+step 27200: val dice pairs 0.8310, macro 0.7984 (best 0.8324, no gain 0/5)
+{'steps': 27200, 'best_val': 0.8323853812666032, 'hours': 4.694, 'resumes': 0, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 4.65, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

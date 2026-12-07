@@ -1,0 +1,14 @@
+{
+ "experiment": "SB_fedavg_cm_p2_s0",
+ "steps": 27200,
+ "best validation Dice": 0.8324,
+ "trained": true,
+ "predicted": false,
+ "evaluated": false,
+ "predictions": "",
+ "done": false,
+ "sessions": [
+  "fedmed-s017"
+ ],
+ "error": null
+}

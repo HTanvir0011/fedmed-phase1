@@ -1,0 +1,12 @@
+,,all structures,all structures,all structures,all structures,all structures,all structures,ribs and vertebrae,ribs and vertebrae,ribs and vertebrae,ribs and vertebrae,ribs and vertebrae,ribs and vertebrae
+,,own boxes,TS boxes for ribs and vertebrae,TS boxes for all,true boxes,"% of gap, TS boxes for ribs and vertebrae","% of gap, TS boxes for all",own boxes,TS boxes for ribs and vertebrae,TS boxes for all,true boxes,"% of gap, TS boxes for ribs and vertebrae","% of gap, TS boxes for all"
+109 test scans,"SAM, FedCLASP",0.305,0.572,0.801,0.822,52.0,96.0,0.104,0.801,0.816,0.844,94.0,96.0
+109 test scans,"SAM, FedAvg",0.271,0.538,0.798,0.82,49.0,96.0,0.088,0.775,0.811,0.838,92.0,96.0
+109 test scans,"SAM, FedAvg (compute-matched)",0.323,0.58,0.802,,,,0.133,0.798,0.815,,,
+109 test scans,"SAM, Centralised",0.418,0.647,0.813,0.834,55.0,95.0,0.225,0.818,0.827,0.856,94.0,95.0
+109 test scans,TotalSegmentator alone,0.885,,,,,,0.909,,,,,
+65 held-out scans,"SAM, FedCLASP",0.321,0.596,0.834,0.841,53.0,99.0,0.12,0.846,0.858,0.87,97.0,99.0
+65 held-out scans,"SAM, FedAvg",0.281,0.561,0.832,0.839,50.0,99.0,0.093,0.819,0.855,0.865,94.0,99.0
+65 held-out scans,"SAM, FedAvg (compute-matched)",0.343,0.608,0.837,,,,0.147,0.844,0.86,,,
+65 held-out scans,"SAM, Centralised",0.446,0.676,0.848,0.853,56.0,99.0,0.264,0.863,0.872,0.883,97.0,98.0
+65 held-out scans,TotalSegmentator alone,0.928,,,,,,0.958,,,,,
