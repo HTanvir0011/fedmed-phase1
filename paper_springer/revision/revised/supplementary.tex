@@ -422,7 +422,7 @@ FedCLASP was below FedAvg in every seed and, except for TotalSegmentator in seed
 \section*{S11 Label definitions in S-B}
 
 \begin{table}[!htbp]
-\caption{Label definitions in S-B. (a) Oracle-box Dice per structure on each dataset's test scans (three seeds pooled): for each dataset, the three structures on which FedAvg falls furthest below the dataset's local model, and the liver, spleen and kidneys. Oracle boxes remove localisation errors, so a federated model below the local model on the same box has learnt a different mask. (b) KiTS23 kidneys scored against the kidney with and without its tumour, in automatic mode}\label{tab:s11}
+\caption{Label definitions in S-B. (a) Oracle-box Dice per structure on each dataset's test scans (three seeds pooled): for each dataset, the three structures on which FedAvg falls furthest below the dataset's local model, and the liver, spleen and kidneys. Oracle boxes remove localisation errors, so a federated model below the local model on the same box has learnt a different mask. (b) KiTS23 kidneys in automatic mode, scored against the kidney with its tumour (the KiTS23 convention) and with the tumour left out of prediction and reference; tumour predicted as kidney: share of the tumour's voxels that the model labelled kidney. Per patient the mean over the sides with a kidney; mean $\pm$ SD over three seeds; the difference is paired over patients, seeds averaged, with a 95\% bootstrap CI}\label{tab:s11}
 \footnotesize\setlength{\tabcolsep}{2.6pt}
 %% <rv:S11a>
 \begin{tabular*}{\textwidth}{@{\extracolsep\fill}llcccccc@{}}
@@ -461,11 +461,23 @@ TotalSegmentator & costal cartilages & 86 & 0.781 & 0.770 & 0.613 & 0.635 & $-$0
 %% </rv:S11a>
 \par\medskip
 %% <rv:S11b>
-\pend{Table S11b to be filled from the KiTS23 rescoring (kits\_no\_tumour.csv): Dice against kidney with tumour, Dice against kidney without tumour, share of the predicted kidney on tumour, for local, centralised, FedAvg and FedCLASP training.}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccc@{}}
+\toprule
+(b) KiTS23 (98 test scans) & \twoline{Dice, kidney\\with tumour} & \twoline{Dice, tumour\\left out} & \twoline{Tumour predicted\\as kidney (\%)}\\
+\midrule
+Local & 0.739 $\pm$ 0.112 & 0.731 $\pm$ 0.113 & 75.0 $\pm$ 10.1\\
+Centralised & 0.891 $\pm$ 0.004 & 0.895 $\pm$ 0.003 & 80.7 $\pm$ 1.5\\
+FedAvg & 0.780 $\pm$ 0.069 & 0.788 $\pm$ 0.060 & 59.1 $\pm$ 14.1\\
+FedCLASP & 0.669 $\pm$ 0.163 & 0.678 $\pm$ 0.158 & 47.2 $\pm$ 20.0\\
+FedAvg $-$ FedCLASP {[}95\% CI{]} & 0.110 [0.100, 0.122] & 0.110 [0.099, 0.122] & \\
+\botrule
+\end{tabular*}
 %% </rv:S11b>
 \end{table}
 
-With oracle boxes the federated models lost little on organs that every dataset delineates alike, and most on the paediatric bowel and the AMOS right adrenal gland, where centralised training lost as well (Table~\ref{tab:s11}a); the full table for all structures is part of the code release. The costal cartilages, annotated only in TotalSegmentator, lost in the federation but hardly under centralised training. \pend{Text on the KiTS23 rescoring.}
+With oracle boxes the federated models lost little on organs that every dataset delineates alike, and most on the paediatric bowel and the AMOS right adrenal gland, where centralised training lost as well (Table~\ref{tab:s11}a); the full table for all structures is part of the code release. The costal cartilages, annotated only in TotalSegmentator, lost in the federation but hardly under centralised training.
+
+In KiTS23 the reference kidney includes its tumour, whereas the other three datasets leave it out. The tumour made up a median 14\% (interquartile range 5--27\%) of a kidney with a tumour. The federated models labelled less of the tumour as kidney than local or centralised training (Table~\ref{tab:s11}b). Leaving the tumour out of both prediction and reference, however, changed every model's Dice by less than 0.01, and FedAvg's lead over FedCLASP on the KiTS23 kidneys was 0.110 with and without the tumour. The tumour convention therefore explains none of FedCLASP's deficit on KiTS23. FedCLASP placed 96\% of the KiTS23 kidneys on the right structure, against 98\% for FedAvg (Section~S12), so the deficit lies mostly in the quality of its kidney masks, and it varied strongly between seeds (Section~S10).
 
 \section*{S12 Where automatic masks land in S-B}
 
@@ -473,11 +485,46 @@ With oracle boxes the federated models lost little on organs that every dataset 
 \caption{Where automatic masks land in S-B, as a percentage of the structures present in each scan (three seeds), per dataset. ``Outside the labelled structures'': on voxels that the dataset leaves unlabelled, which may belong to a structure the dataset does not annotate}\label{tab:s12}
 \footnotesize
 %% <rv:S12>
-\pend{Table S12 to be filled from the S-B confusion analysis (phase2\_confusion.py collect on the saved S-B label maps): right structure, another structure, outside the labelled structures, missed; FedCLASP, FedAvg, local and centralised training; per dataset.}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llrcccccccc@{}}
+\toprule
+Dataset & Model & $n$ & \twoline{Right\\structure} & \twoline{Neighb.\\level} & \twoline{Left-right\\twin} & \twoline{Another\\structure} & \twoline{Outside\\labelled} & Missed & \twoline{False alarms\\per scan}\\
+\midrule
+All & Local & 9,702 & 70.1 & 13.2 & 0.1 & 5.5 & 5.3 & 5.8 & 1.72\\
+ & Central & 9,702 & 66.1 & 12.2 & 0.1 & 5.8 & 3.9 & 11.9 & 1.16\\
+ & FedAvg & 9,702 & 46.7 & 9.9 & 0.1 & 14.2 & 5.9 & 23.1 & 1.10\\
+ & FedCLASP & 9,702 & 45.4 & 10.8 & 0.0 & 13.8 & 5.7 & 24.2 & 1.16\\
+\addlinespace[2pt]
+TotalSeg. & Local & 7,521 & 66.4 & 17.0 & 0.1 & 6.4 & 4.7 & 5.5 & 4.60\\
+ & Central & 7,521 & 63.6 & 15.8 & 0.1 & 6.1 & 3.5 & 10.9 & 3.28\\
+ & FedAvg & 7,521 & 42.7 & 12.8 & 0.1 & 14.8 & 4.8 & 24.7 & 3.14\\
+ & FedCLASP & 7,521 & 42.2 & 13.9 & 0.1 & 14.2 & 4.1 & 25.6 & 3.32\\
+\addlinespace[2pt]
+AMOS & Local & 830 & 92.4 & 0.0 & 0.0 & 1.0 & 6.1 & 0.4 & 0.14\\
+ & Central & 830 & 76.3 & 0.0 & 0.0 & 2.7 & 8.0 & 13.1 & 0.11\\
+ & FedAvg & 830 & 58.0 & 0.0 & 0.0 & 12.0 & 14.2 & 15.9 & 0.10\\
+ & FedCLASP & 830 & 55.1 & 0.0 & 0.0 & 10.0 & 18.2 & 16.7 & 0.09\\
+\addlinespace[2pt]
+Pediatric & Local & 1,082 & 81.7 & 0.0 & 0.2 & 3.8 & 4.6 & 9.7 & 0.41\\
+ & Central & 1,082 & 74.6 & 0.0 & 0.0 & 7.9 & 4.1 & 13.3 & 0.38\\
+ & FedAvg & 1,082 & 60.1 & 0.0 & 0.0 & 15.3 & 8.1 & 16.5 & 0.33\\
+ & FedCLASP & 1,082 & 54.1 & 0.0 & 0.0 & 17.2 & 8.9 & 19.8 & 0.32\\
+\addlinespace[2pt]
+KiTS23 & Local & 269 & 59.5 & 0.0 & 0.1 & 3.2 & 20.9 & 16.2 & 0.44\\
+ & Central & 269 & 71.3 & 0.0 & 0.0 & 0.4 & 0.4 & 28.0 & 0.01\\
+ & FedAvg & 269 & 70.5 & 0.0 & 0.0 & 0.4 & 0.6 & 28.5 & 0.02\\
+ & FedCLASP & 269 & 69.5 & 0.0 & 0.0 & 0.6 & 1.4 & 28.5 & 0.02\\
+\botrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\textwidth}
+\footnotesize
+$n$: structures present per seed. False alarms: structures that the scan\textquoteright s dataset labels, absent from the scan but predicted. Local: the model of the scan\textquoteright s own dataset.
+\end{minipage}
 %% </rv:S12>
 \end{table}
 
-\pend{Text on the S-B error taxonomy.}
+FedCLASP and FedAvg had almost the same error profile (Table~\ref{tab:s12}). Compared with local and centralised training, they segmented 19--25 percentage points fewer structures correctly; the difference went mostly to missed structures (23--24\% against 6--12\%) and to masks on another labelled structure (14\% against 6\%). Both were at least as frequent on the TotalSegmentator scans, whose label definitions all 117 classes follow, as on the external datasets' scans, so label conventions do not explain them. Masks at a neighbouring rib or vertebra level occur only in TotalSegmentator, the one dataset that labels them, and were no more frequent in the federation than in local or centralised training. Masks outside the labelled structures, the category in which a label-convention artefact would appear, rose in the federation only in AMOS (FedAvg 14\%, FedCLASP 18\%, against 6\% and 8\%) and Pediatric-CT-SEG (8\% and 9\%, against 4--5\%); such a mask may lie on an organ that the dataset does not annotate, so these shares bound the artefacts from above. In KiTS23 centralised and federated training missed every kidney cyst, which account for the 28\% missed, and placed 96--99\% of the kidneys on the right structure. Together with Section~S11, label-convention artefacts in S-B are confined to the paediatric bowel, AMOS's right adrenal gland and at most this share of masks outside the labelled structures in AMOS and Pediatric-CT-SEG; the KiTS23 tumour convention is not among them.
 
 \section*{S13 Duplicate-patient check}
 
