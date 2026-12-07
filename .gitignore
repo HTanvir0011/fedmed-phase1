@@ -18,6 +18,7 @@
 /results/*
 !/results/phase1/
 !/results/phase2_*/
+!/results/revision/
 /results/phase1/_*/
 
 # never: secrets
@@ -47,3 +48,7 @@ __pycache__/
 /paper_springer/**/*.blg
 /paper_springer/**/*.synctex.gz
 /paper_springer/**/*.build.log
+# revision: the reviewers' code package (rebuilt by revision/build_release.py) and latexdiff's working copies
+/paper_springer/revision/release/
+/paper_springer/revision/revised/diff/*
+!/paper_springer/revision/revised/diff/main_diff.pdf

@@ -1,0 +1,48 @@
+[{"stream_name":"stdout","time":91.069506913,"data":"CT volumes found: 1939\n"}
+,{"stream_name":"stdout","time":91.069623132,"data":"input: /kaggle/input/datasets/asirintisarsami\n"}
+,{"stream_name":"stdout","time":91.069631127,"data":"input: /kaggle/input/notebooks/asirintisarsami\n"}
+,{"stream_name":"stdout","time":91.069635184,"data":"ROOT = /tmp/ct_root | PREPARED = /kaggle/input/datasets/asirintisarsami/fedmed-prepared\n"}
+,{"stream_name":"stdout","time":91.10170573,"data":"Mon Dec  7 00:00:44 2026       \n"}
+,{"stream_name":"stdout","time":91.101726485,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":91.101731526,"data":"| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n"}
+,{"stream_name":"stdout","time":91.101736176,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":91.101740766,"data":"| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"}
+,{"stream_name":"stdout","time":91.101745022,"data":"| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"}
+,{"stream_name":"stdout","time":91.101749496,"data":"|                                         |                        |               MIG M. |\n"}
+,{"stream_name":"stdout","time":91.101753766,"data":"|=========================================+========================+======================|\n"}
+,{"stream_name":"stdout","time":91.157036147,"data":"|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":91.157054548,"data":"| N/A   49C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":91.157060265,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":91.157065476,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":91.157070691,"data":"|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":91.157075914,"data":"| N/A   52C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":91.157081121,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":91.157086328,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":91.157842149,"data":"\n"}
+,{"stream_name":"stdout","time":91.157856323,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":91.157860739,"data":"| Processes:                                                                              |\n"}
+,{"stream_name":"stdout","time":91.157865863,"data":"|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n"}
+,{"stream_name":"stdout","time":91.157871098,"data":"|        ID   ID                                                               Usage      |\n"}
+,{"stream_name":"stdout","time":91.157876347,"data":"|=========================================================================================|\n"}
+,{"stream_name":"stdout","time":91.159292907,"data":"|  No running processes found                                                             |\n"}
+,{"stream_name":"stdout","time":91.159307944,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":107.767331804,"data":"running: bash -c 'B=$(dirname \"$(find /kaggle/input -path \"*/boxes/*.nii*\" | head -1)\"); mkdir -p /tmp/boxes; for f in \"$B\"/*; do case \"$f\" in *.gz) cp \"$f\" /tmp/boxes/;; *) gzip -1 -c \"$f\" \u003e \"/tmp/boxes/$(basename \"$f\").gz\";; esac; done; echo \"boxes: $(ls /tmp/boxes | wc -l) from $B\"; ev() { R=$(dirname \"$(find /kaggle/input -path \"*/$1/run/config.json\" | head -1)\"); CUDA_VISIBLE_DEVICES=$2 python evaluate.py --run \"$R\" --split test --overlays 0 --workers 2 --out /kaggle/working/out/$1 --results /kaggle/working/out/$1/results.csv --box-dir /tmp/boxes --prompts auto_t0.1 auto_t0.2 auto_t0.3 auto_t0.4 auto_t0.5 auto_t0.6 auto_t0.7 auto_r0.3 auto_r0.7 pred3d hybrid --dice-only --save-nifti 0 --set data.root=/tmp/ct_root data.prepared=/kaggle/input/datasets/asirintisarsami/fedmed-prepared \u003e /kaggle/working/log_$1.log 2\u003e\u00261; echo \"$1 exit $?\"; }; mkdir -p /kaggle/working/out; (ev SA_central_s2 0) \u0026 (ev SA_fedavg_cm_s0 1) \u0026 wait; tail -n 3 /kaggle/working/log_*.log'\n"}
+,{"stream_name":"stdout","time":173.948983145,"data":"boxes: 109 from /kaggle/input/datasets/asirintisarsami/fedmed-rv-a5-ckpt/boxes\n"}
+,{"stream_name":"stdout","time":14491.446579657,"data":"SA_fedavg_cm_s0 exit 0\n"}
+,{"stream_name":"stdout","time":15593.004645853,"data":"SA_central_s2 exit 0\n"}
+,{"stream_name":"stdout","time":15593.006864033,"data":"==\u003e /kaggle/working/log_SA_central_s2.log \u003c==\n"}
+,{"stream_name":"stdout","time":15593.006884996,"data":"auto_r0.7 {'volumes': 109, 'dice_volume_macro': 0.4164035870402421, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.4502842906252699, 'dice_subject_std': 0.11938294304648232, 'dice_subject_ci95': (0.4275184897126515, 0.47226379543474845), 'nsd_subject_mean': nan, 'missed_volumes': 588, 'false_positive_volumes': 458, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":15593.006892406,"data":"pred3d {'volumes': 109, 'dice_volume_macro': 0.8008137611143897, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.8122189905595196, 'dice_subject_std': 0.08956460549775737, 'dice_subject_ci95': (0.7950525689113493, 0.8289303210898562), 'nsd_subject_mean': nan, 'missed_volumes': 107, 'false_positive_volumes': 87, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":15593.006899056,"data":"hybrid {'volumes': 109, 'dice_volume_macro': 0.6507613040828653, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.6625143034922447, 'dice_subject_std': 0.11475727977519264, 'dice_subject_ci95': (0.6398565916511955, 0.6832839447606748), 'nsd_subject_mean': nan, 'missed_volumes': 352, 'false_positive_volumes': 353, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":15593.006904519,"data":"\n"}
+,{"stream_name":"stdout","time":15593.006908614,"data":"==\u003e /kaggle/working/log_SA_fedavg_cm_s0.log \u003c==\n"}
+,{"stream_name":"stdout","time":15593.006914679,"data":"auto_r0.7 {'volumes': 109, 'dice_volume_macro': 0.26323898486556113, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.3009516506471909, 'dice_subject_std': 0.10620713858965294, 'dice_subject_ci95': (0.2817648136876348, 0.32062380952611796), 'nsd_subject_mean': nan, 'missed_volumes': 1498, 'false_positive_volumes': 252, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":15593.006923255,"data":"pred3d {'volumes': 109, 'dice_volume_macro': 0.7919964035198254, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.8029351835047174, 'dice_subject_std': 0.08719696199167223, 'dice_subject_ci95': (0.7858387629961461, 0.8191376254964273), 'nsd_subject_mean': nan, 'missed_volumes': 107, 'false_positive_volumes': 88, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":15593.006937748,"data":"hybrid {'volumes': 109, 'dice_volume_macro': 0.562515035583802, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.5742545259050549, 'dice_subject_std': 0.11911128339077512, 'dice_subject_ci95': (0.5511440602931656, 0.5958673996898656), 'nsd_subject_mean': nan, 'missed_volumes': 555, 'false_positive_volumes': 209, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stderr","time":15595.123374224,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":15595.123422621,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":15595.366554331,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":15595.36657685,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":15596.146345815,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":15597.120517706,"data":"[NbConvertApp] Writing 395971 bytes to __results__.html\n"}
+]

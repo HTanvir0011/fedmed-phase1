@@ -1,0 +1,2 @@
+run,lora,rank,mode,split,volumes,trainable_params,train_hours,peak_gpu_gb,dice_volume_macro,dice_subject_mean,dice_pairs,nsd_volume_macro,nsd_pairs,hd95_volume_macro_mm,hd95_pairs_mm
+run,dual,8,auto,test,338,2233345,3.863,4.61,0.3568,0.5477,nan,nan,nan,nan,0.0

@@ -1,0 +1,31 @@
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 14, 'kits23': 4, 'pediatric': 16, 'totalseg': 117}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  62%|██████▏   | 195/314 [00:00<00:00, 1933.41it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2351.13it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.7957, macro 0.7756 (best 0.7957, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SB_fedclasp_agent_s1/run to continue
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 14, 'kits23': 4, 'pediatric': 16, 'totalseg': 117}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  71%|███████   | 223/314 [00:00<00:00, 2228.40it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2940.62it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SB_fedclasp_agent_s1/run/state.pt at step 3200 (best 0.7957, resume 1)
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 4000: val dice pairs 0.8050, macro 0.7840 (best 0.8050, no gain 0/5)
+step 6000: val dice pairs 0.8095, macro 0.7874 (best 0.8095, no gain 0/5)
+step 8000: val dice pairs 0.8170, macro 0.7941 (best 0.8170, no gain 0/5)
+step 10000: val dice pairs 0.8192, macro 0.7958 (best 0.8192, no gain 0/5)
+step 12000: val dice pairs 0.8175, macro 0.7934 (best 0.8192, no gain 0/5)
+step 14000: val dice pairs 0.8165, macro 0.7894 (best 0.8192, no gain 0/5)
+step 16000: val dice pairs 0.8215, macro 0.7959 (best 0.8215, no gain 0/5)
+step 18000: val dice pairs 0.8233, macro 0.7961 (best 0.8233, no gain 0/5)
+step 20000: val dice pairs 0.8216, macro 0.7950 (best 0.8233, no gain 0/5)
+{'steps': 20000, 'best_val': 0.8233020438530055, 'hours': 4.384, 'resumes': 1, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.49, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

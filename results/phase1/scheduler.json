@@ -1,9 +1,17 @@
 {
  "accounts": {
   "shadmanshahriarmahi": {
-   "next": 17,
-   "running": null,
-   "cooldown": 1796205327.9652972,
+   "next": 18,
+   "running": {
+    "kernel": "fedmed-s017",
+    "exps": [
+     "SA_fedavg_cm_p2_s1",
+     "SA_fedclasp_g05_s1"
+    ],
+    "pushed": 1796615054.0257215,
+    "hours": 12.0
+   },
+   "cooldown": 1796614847.691762,
    "gpu_log": [
     [
      1795238858.6852753,
@@ -34,20 +42,24 @@
      1795957030.6044188
     ]
    ],
-   "kaggle_left": 1.6366227777777778,
-   "code": "cf1dbaf80547",
+   "kaggle_left": 25.656180833333334,
+   "code": "f35fd2aaed86",
    "ready": true,
    "nnunet_ready": true
   },
   "sabikunnaharshorna": {
-   "next": 20,
-   "running": null,
-   "cooldown": 1795860996.7523036,
-   "gpu_log": [
-    [
-     1795356372.2944975,
-     1795401372.2944975
+   "next": 22,
+   "running": {
+    "kernel": "fedmed-s021",
+    "exps": [
+     "SA_fedclasp_kd025_s1",
+     "SA_fedclasp_kd1_s1"
     ],
+    "pushed": 1796615156.1186612,
+    "hours": 12.0
+   },
+   "cooldown": 1796614847.691762,
+   "gpu_log": [
     [
      1795675692.211088,
      1795692066.8364635
@@ -67,30 +79,30 @@
     [
      1796037636.6214492,
      1796047791.2597926
+    ],
+    [
+     1796320110.6341345,
+     1796339610.6341345
     ]
    ],
-   "kaggle_left": 5.434356388888889,
-   "code": "8c27cc6b901a",
+   "kaggle_left": 25.087060833333332,
+   "code": "f35fd2aaed86",
    "ready": true,
    "nnunet_ready": true
   },
   "jahidhashan10": {
-   "next": 16,
-   "running": null,
-   "cooldown": 1796141754.4496195,
+   "next": 18,
+   "running": {
+    "kernel": "fedmed-s017",
+    "exps": [
+     "SB_fedavg_cm_p2_s0",
+     "SB_fedclasp_g05_s0"
+    ],
+    "pushed": 1796582820.9033437,
+    "hours": 12.0
+   },
+   "cooldown": 1796416255.083905,
    "gpu_log": [
-    [
-     1795275915.3811297,
-     1795317796.6682765
-    ],
-    [
-     1795318592.9753695,
-     1795350065.8645606
-    ],
-    [
-     1795356473.154786,
-     1795379573.154786
-    ],
     [
      1795851587.1354072,
      1795887550.7427578
@@ -106,24 +118,32 @@
     [
      1795966181.612317,
      1795989426.064139
+    ],
+    [
+     1796320212.3346314,
+     1796340612.3346314
     ]
    ],
    "nnunet_ready": true,
-   "kaggle_left": 5.672381388888889,
+   "kaggle_left": 30.0,
    "nnunet_only_until": 1795219200,
-   "code": "8c27cc6b901a",
+   "code": "f35fd2aaed86",
    "ready": true,
    "sb_ready": true
   },
   "parveztohin": {
-   "next": 16,
-   "running": null,
-   "cooldown": 1795811673.2555296,
-   "gpu_log": [
-    [
-     1795356572.8969965,
-     1795401572.8969965
+   "next": 18,
+   "running": {
+    "kernel": "fedmed-s017",
+    "exps": [
+     "SA_fedclasp_conf07_s1",
+     "SA_fedavg_cm_p2_s2"
     ],
+    "pushed": 1796615259.287363,
+    "hours": 12.0
+   },
+   "cooldown": 1796614847.691762,
+   "gpu_log": [
     [
      1795710219.2101784,
      1795720680.9165642
@@ -135,17 +155,29 @@
     [
      1796012897.710197,
      1796045057.0904148
+    ],
+    [
+     1796356755.574262,
+     1796374086.5614755
     ]
    ],
    "nnunet_ready": true,
-   "kaggle_left": 11.06723361111111,
-   "code": "8c27cc6b901a",
+   "kaggle_left": 25.244724722222223,
+   "code": "f35fd2aaed86",
    "ready": true
   },
   "tanvirmdmh": {
-   "next": 14,
-   "running": null,
-   "cooldown": 1796205332.1368728,
+   "next": 15,
+   "running": {
+    "kernel": "fedmed-s014",
+    "exps": [
+     "SA_fedclasp_g05_s2",
+     "SA_fedclasp_kd025_s2"
+    ],
+    "pushed": 1796615361.0332994,
+    "hours": 12.0
+   },
+   "cooldown": 1796614847.691762,
    "gpu_log": [
     [
      1795239070.181824,
@@ -165,35 +197,23 @@
     ]
    ],
    "nnunet_ready": false,
-   "kaggle_left": 1.2640162544444444,
-   "code": "8c27cc6b901a",
+   "kaggle_left": 25.587366944444444,
+   "code": "f35fd2aaed86",
    "ready": true
   },
   "tipusultanprince12": {
-   "next": 15,
-   "running": null,
-   "cooldown": 1796018400,
+   "next": 17,
+   "running": {
+    "kernel": "fedmed-s016",
+    "exps": [
+     "SA_fedclasp_kd1_s2",
+     "SA_fedclasp_conf07_s2"
+    ],
+    "pushed": 1796615464.641381,
+    "hours": 12.0
+   },
+   "cooldown": 1796614847.691762,
    "gpu_log": [
-    [
-     1795239179.3751116,
-     1795251946.9544384
-    ],
-    [
-     1795252539.2132907,
-     1795291976.8893042
-    ],
-    [
-     1795292008.6637573,
-     1795316034.6187198
-    ],
-    [
-     1795318884.8928907,
-     1795338066.3350368
-    ],
-    [
-     1795356767.9718447,
-     1795378967.9718447
-    ],
     [
      1795851897.9671626,
      1795888498.5249162
@@ -201,34 +221,26 @@
     [
      1795888871.0431979,
      1795904030.1715524
+    ],
+    [
+     1796321350.0035944,
+     1796330350.0035944
     ]
    ],
    "nnunet_ready": false,
-   "kaggle_left": 2.5099558333333336,
-   "code": "cf1dbaf80547",
+   "kaggle_left": 23.383665555555556,
+   "code": "f35fd2aaed86",
    "ready": true,
    "sb_ready": true
   },
   "figemini": {
-   "next": 13,
+   "next": 14,
    "running": null,
-   "cooldown": 1795968953.3682399,
+   "cooldown": 1796614847.691762,
    "nnunet_only_until": 1795219200,
-   "kaggle_left": 17.441233055555553,
+   "kaggle_left": 22.992046666666667,
    "nnunet_ready": true,
    "gpu_log": [
-    [
-     1795239480.1708653,
-     1795268630.325192
-    ],
-    [
-     1795269258.8806324,
-     1795302189.2949147
-    ],
-    [
-     1795356967.712311,
-     1795401967.712311
-    ],
     [
      1795675992.1189651,
      1795689143.9928918
@@ -240,35 +252,23 @@
     [
      1795888054.6148107,
      1795915704.3546913
+    ],
+    [
+     1796332268.9929001,
+     1796362271.078021
     ]
    ],
    "ready": true,
-   "code": "8c27cc6b901a",
+   "code": "510b872eb909",
    "sb_ready": true
   },
   "rashidhasina": {
-   "next": 15,
+   "next": 16,
    "running": null,
-   "cooldown": 1796018400,
-   "kaggle_left": 2.8127808333333335,
+   "cooldown": 1796614847.691762,
+   "kaggle_left": 23.505399166666667,
    "nnunet_ready": false,
    "gpu_log": [
-    [
-     1795240462.183104,
-     1795254953.6139736
-    ],
-    [
-     1795269366.7493398,
-     1795308822.5483928
-    ],
-    [
-     1795308860.0782244,
-     1795326562.5488522
-    ],
-    [
-     1795419222.4207144,
-     1795453524.6485245
-    ],
     [
      1795676093.8751593,
      1795691386.0054915
@@ -284,32 +284,24 @@
     [
      1795890699.585795,
      1795906174.688339
+    ],
+    [
+     1796333125.4324367,
+     1796343025.4324367
     ]
    ],
-   "code": "cf1dbaf80547",
+   "code": "510b872eb909",
    "ready": true,
    "sb_ready": true
   },
   "ishtiaqueahmed354": {
-   "next": 11,
+   "next": 12,
    "running": null,
-   "cooldown": 1795811673.2882419,
+   "cooldown": 1796614847.691762,
    "nnunet_only_until": 1794614400,
-   "kaggle_left": 25.841366666666666,
+   "kaggle_left": 25.38745972222222,
    "nnunet_ready": true,
    "gpu_log": [
-    [
-     1795240779.2660308,
-     1795242064.9700196
-    ],
-    [
-     1795242081.7192068,
-     1795251239.3231394
-    ],
-    [
-     1795255257.268161,
-     1795280978.0713975
-    ],
     [
      1795721966.2133274,
      1795724769.3233774
@@ -317,79 +309,75 @@
     [
      1795724986.529716,
      1795734991.9529927
+    ],
+    [
+     1796360921.6960294,
+     1796373318.778454
     ]
    ],
-   "code": "cf1dbaf80547",
+   "code": "510b872eb909",
    "ready": true
   },
   "asirintisarsami": {
-   "next": 9,
+   "next": 10,
    "running": null,
-   "cooldown": 1795811673.2696896,
-   "kaggle_left": 7.143433055555556,
+   "cooldown": 1796614847.691762,
+   "kaggle_left": 25.667312222222222,
    "nnunet_ready": false,
    "gpu_log": [
-    [
-     1795239279.7790196,
-     1795264060.8815155
-    ],
     [
      1795710319.3863492,
      1795721897.5164733
+    ],
+    [
+     1796356807.77551,
+     1796360795.7144356
     ]
    ],
-   "code": "8c27cc6b901a",
+   "code": "510b872eb909",
    "ready": true
   },
   "atikahamed55": {
-   "next": 16,
-   "running": null,
-   "cooldown": 1796018400,
-   "kaggle_left": 2.8356261111111114,
+   "next": 19,
+   "running": {
+    "kernel": "fedmed-s018",
+    "exps": [
+     "SB_fedavg_cm_p2_s1",
+     "SA_fedclasp_conf07_s0"
+    ],
+    "pushed": 1796611145.2503407,
+    "hours": 12.0
+   },
+   "cooldown": 1796416255.3270788,
+   "kaggle_left": 22.234137777777775,
    "nnunet_ready": false,
    "gpu_log": [
     [
-     1795239379.373478,
-     1795268573.4974437
+     1796321354.1866624,
+     1796331554.1866624
     ],
     [
-     1795269152.4104986,
-     1795297622.9477806
-    ],
-    [
-     1795340096.4685996,
-     1795368132.6861527
-    ],
-    [
-     1795418854.1424794,
-     1795459029.9917805
-    ],
-    [
-     1795675891.3220093,
-     1795690776.6059685
-    ],
-    [
-     1795690998.3240087,
-     1795697180.4123366
-    ],
-    [
-     1795852127.5676641,
-     1795888663.953113
-    ],
-    [
-     1795888875.422674,
-     1795916456.6686165
+     1796582928.5298562,
+     1796611129.9128602
     ]
    ],
-   "code": "cf1dbaf80547",
+   "code": "f35fd2aaed86",
    "ready": true,
    "sb_ready": true
   },
   "tanvirhossin24231e14": {
-   "next": 15,
-   "running": null,
-   "cooldown": 1796205333.3650913,
-   "kaggle_left": 1.641839722222222,
+   "next": 16,
+   "running": {
+    "kernel": "fedmed-s015",
+    "exps": [
+     "SB_fedavg_cm_p2_s2",
+     "SB_fedclasp_g05_s2"
+    ],
+    "pushed": 1796583031.2249484,
+    "hours": 12.0
+   },
+   "cooldown": 1796416255.5680344,
+   "kaggle_left": 30.0,
    "nnunet_ready": true,
    "gpu_log": [
     [
@@ -421,33 +409,25 @@
      1795971971.2794068
     ]
    ],
-   "code": "cf1dbaf80547",
+   "code": "f35fd2aaed86",
    "ready": true,
    "sb_ready": true
   },
   "redoyahmmed": {
-   "next": 13,
+   "next": 14,
    "running": null,
-   "cooldown": 1796018400.0,
-   "kaggle_left": 30.0,
-   "code": "45272b847cf0",
+   "cooldown": 1796614847.691762,
+   "kaggle_left": 23.041813055555558,
+   "code": "510b872eb909",
    "ready": true,
    "gpu_log": [
     [
-     1795239871.0130181,
-     1795255050.1187356
-    ],
-    [
-     1795255362.3726642,
-     1795300362.3726642
-    ],
-    [
-     1795306746.8659654,
-     1795325746.5476031
-    ],
-    [
      1795738007.6719306,
      1795750762.7749352
+    ],
+    [
+     1796356861.7696266,
+     1796382211.8729832
     ]
    ],
    "sb_ready": true,
@@ -456,8 +436,8 @@
   "mdfuadurrahmansojib": {
    "next": 9,
    "running": null,
-   "cooldown": 1796205333.4863753,
-   "kaggle_left": 2.4931216666666667,
+   "cooldown": 1796614847.691762,
+   "kaggle_left": 25.161816379999998,
    "code": "45272b847cf0",
    "ready": true,
    "gpu_log": [
@@ -500,8 +480,8 @@
   "rafidasharminlubna": {
    "next": 11,
    "running": null,
-   "cooldown": 1796205333.4919868,
-   "kaggle_left": 1.9676405555555556,
+   "cooldown": 1796614847.691762,
+   "kaggle_left": 25.16810803027778,
    "code": "45272b847cf0",
    "ready": true,
    "gpu_log": [
@@ -526,33 +506,21 @@
    "nnunet_ready": false
   },
   "fazlasaimtanoor": {
-   "next": 8,
-   "running": null,
-   "cooldown": 1796205333.4964302,
-   "kaggle_left": 1.6372563888888887,
+   "next": 10,
+   "running": {
+    "kernel": "fedmed-s009",
+    "exps": [
+     "SA_fedclasp_kd025_s0",
+     "SA_fedclasp_kd1_s0"
+    ],
+    "pushed": 1796610461.8428411,
+    "hours": 12.0
+   },
+   "cooldown": 1796416255.689736,
+   "kaggle_left": 22.449606666666668,
    "ready": true,
-   "code": "cf1dbaf80547",
+   "code": "f35fd2aaed86",
    "gpu_log": [
-    [
-     1795721258.7829719,
-     1795734451.1905024
-    ],
-    [
-     1795734657.0450666,
-     1795748432.2853732
-    ],
-    [
-     1795748743.5419881,
-     1795790800.0220535
-    ],
-    [
-     1795790961.668097,
-     1795832961.668097
-    ],
-    [
-     1795853055.924084,
-     1795892482.4056327
-    ],
     [
      1795892511.181702,
      1795937511.181702
@@ -560,6 +528,10 @@
     [
      1795941586.7755876,
      1795965507.2170453
+    ],
+    [
+     1796583133.0590222,
+     1796610449.5346522
     ]
    ],
    "nnunet_ready": true
@@ -2204,6 +2176,227 @@
    "hold": false,
    "kernel_user": "jahidhashan10",
    "carry": false
+  },
+  "SA_fedclasp_agent_s0": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s016",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "hold": false,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_agent_s1": {
+   "account": "parveztohin",
+   "kernel": "fedmed-s016",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "hold": false,
+   "kernel_user": "parveztohin",
+   "carry": false
+  },
+  "SA_fedclasp_agent_s2": {
+   "account": "ishtiaqueahmed354",
+   "kernel": "fedmed-s011",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "hold": false,
+   "kernel_user": "ishtiaqueahmed354",
+   "carry": false
+  },
+  "SB_fedclasp_agent_s0": {
+   "account": "figemini",
+   "kernel": "fedmed-s013",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "hold": false,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SB_fedclasp_agent_s1": {
+   "account": "figemini",
+   "kernel": "fedmed-s013",
+   "status": "done",
+   "errors": 0,
+   "sessions": 2,
+   "hold": false,
+   "kernel_user": "figemini",
+   "carry": false
+  },
+  "SB_fedclasp_agent_s2": {
+   "account": "redoyahmmed",
+   "kernel": "fedmed-s013",
+   "status": "done",
+   "errors": 0,
+   "sessions": 3,
+   "hold": false,
+   "kernel_user": "redoyahmmed",
+   "carry": false
+  },
+  "SB_fedavg_cm_p2_s0": {
+   "account": "jahidhashan10",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0,
+   "hold": false
+  },
+  "SB_fedclasp_g05_s0": {
+   "account": "jahidhashan10",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0,
+   "hold": false
+  },
+  "SB_fedavg_cm_p2_s1": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s017",
+   "status": "active",
+   "errors": 0,
+   "sessions": 1,
+   "hold": false,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_fedclasp_g05_s1": {
+   "account": "atikahamed55",
+   "kernel": "fedmed-s017",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "hold": false,
+   "kernel_user": "atikahamed55",
+   "carry": false
+  },
+  "SB_fedavg_cm_p2_s2": {
+   "account": "tanvirhossin24231e14",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0,
+   "hold": false
+  },
+  "SB_fedclasp_g05_s2": {
+   "account": "tanvirhossin24231e14",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0,
+   "hold": false
+  },
+  "SA_fedavg_cm_p2_s0": {
+   "account": "fazlasaimtanoor",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "fazlasaimtanoor",
+   "carry": false
+  },
+  "SA_fedclasp_g05_s0": {
+   "account": "fazlasaimtanoor",
+   "kernel": "fedmed-s008",
+   "status": "done",
+   "errors": 0,
+   "sessions": 1,
+   "kernel_user": "fazlasaimtanoor",
+   "carry": false
+  },
+  "SA_fedclasp_kd025_s0": {
+   "account": "fazlasaimtanoor",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_kd1_s0": {
+   "account": "fazlasaimtanoor",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_conf07_s0": {
+   "account": "atikahamed55",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedavg_cm_p2_s1": {
+   "account": "shadmanshahriarmahi",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_g05_s1": {
+   "account": "shadmanshahriarmahi",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_kd025_s1": {
+   "account": "sabikunnaharshorna",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_kd1_s1": {
+   "account": "sabikunnaharshorna",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_conf07_s1": {
+   "account": "parveztohin",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedavg_cm_p2_s2": {
+   "account": "parveztohin",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_g05_s2": {
+   "account": "tanvirmdmh",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_kd025_s2": {
+   "account": "tanvirmdmh",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_kd1_s2": {
+   "account": "tipusultanprince12",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
+  },
+  "SA_fedclasp_conf07_s2": {
+   "account": "tipusultanprince12",
+   "kernel": null,
+   "status": "active",
+   "errors": 0,
+   "sessions": 0
   }
  }
 }

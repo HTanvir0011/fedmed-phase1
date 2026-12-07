@@ -1,0 +1,42 @@
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 14, 'kits23': 4, 'pediatric': 16, 'totalseg': 117}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  86%|████████▌ | 270/314 [00:00<00:00, 2687.74it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2740.54it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 2000: val dice pairs 0.7950, macro 0.7798 (best 0.7950, no gain 0/5)
+step 4000: val dice pairs 0.7991, macro 0.7834 (best 0.7991, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SB_fedclasp_agent_s2/run to continue
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 14, 'kits23': 4, 'pediatric': 16, 'totalseg': 117}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  77%|███████▋  | 243/314 [00:00<00:00, 2425.19it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2496.76it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SB_fedclasp_agent_s2/run/state.pt at step 5200 (best 0.7991, resume 1)
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 6000: val dice pairs 0.8109, macro 0.7888 (best 0.8109, no gain 0/5)
+step 8000: val dice pairs 0.8142, macro 0.7953 (best 0.8142, no gain 0/5)
+paused at the deadline; run train.py again with --out /kaggle/working/results/SB_fedclasp_agent_s2/run to continue
+2411 training subjects, 293 validation subjects
+annotated classes per site: {'amos': 14, 'kits23': 4, 'pediatric': 16, 'totalseg': 117}
+4 sites (one site per meta.csv `dataset` value; values with < 20 test patients merged into "other"); labelled slices {'totalseg': 398348, 'amos': 47045, 'kits23': 30251, 'pediatric': 65733}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/314 [00:00<?, ?it/s]Loading weights:  87%|████████▋ | 272/314 [00:00<00:00, 2718.62it/s]Loading weights: 100%|██████████| 314/314 [00:00<00:00, 2827.73it/s]
+45 adapted modules; trainable 2,233,345 of 95,969,073 parameters; amp torch.float16
+resumed from /kaggle/working/results/SB_fedclasp_agent_s2/run/state.pt at step 9200 (best 0.8142, resume 2)
+/kaggle/working/code/train.py:370: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  **({'locate': float(loc)} if presence and coarse is not None else {}))
+step 10000: val dice pairs 0.8178, macro 0.7964 (best 0.8178, no gain 0/5)
+step 12000: val dice pairs 0.8188, macro 0.7958 (best 0.8188, no gain 0/5)
+step 14000: val dice pairs 0.8204, macro 0.7983 (best 0.8204, no gain 0/5)
+step 16000: val dice pairs 0.8249, macro 0.8012 (best 0.8249, no gain 0/5)
+step 18000: val dice pairs 0.8240, macro 0.7999 (best 0.8249, no gain 0/5)
+step 20000: val dice pairs 0.8256, macro 0.8042 (best 0.8256, no gain 0/5)
+{'steps': 20000, 'best_val': 0.82557316338628, 'hours': 4.524, 'resumes': 2, 'stopped': 'max_steps', 'trainable_params': 2233345, 'select_metric': 'dice_pairs', 'peak_gpu_gb': 5.49, 'lora': 'dual', 'rank': 8, 'mode': 'federated'}

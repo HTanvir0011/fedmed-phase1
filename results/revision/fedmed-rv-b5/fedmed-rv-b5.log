@@ -1,0 +1,52 @@
+[{"stream_name":"stdout","time":118.456939003,"data":"CT volumes found: 3087\n"}
+,{"stream_name":"stdout","time":118.45700254,"data":"input: /kaggle/input/datasets/rashidhasina\n"}
+,{"stream_name":"stdout","time":118.457009472,"data":"input: /kaggle/input/notebooks/rashidhasina\n"}
+,{"stream_name":"stdout","time":118.457013959,"data":"ROOT = /tmp/ct_root | PREPARED = /kaggle/input/datasets/rashidhasina/fedmed-prepared\n"}
+,{"stream_name":"stdout","time":118.488826464,"data":"Sun Dec  6 18:59:24 2026       \n"}
+,{"stream_name":"stdout","time":118.488863345,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":118.488890218,"data":"| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n"}
+,{"stream_name":"stdout","time":118.488894077,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":118.488897709,"data":"| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"}
+,{"stream_name":"stdout","time":118.488901171,"data":"| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"}
+,{"stream_name":"stdout","time":118.48890493,"data":"|                                         |                        |               MIG M. |\n"}
+,{"stream_name":"stdout","time":118.488910149,"data":"|=========================================+========================+======================|\n"}
+,{"stream_name":"stdout","time":118.543500815,"data":"|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":118.543521385,"data":"| N/A   48C    P8              9W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":118.543525863,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":118.543531123,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":118.543538225,"data":"|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":118.54354069,"data":"| N/A   49C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":118.543543129,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":118.543545642,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":118.544073997,"data":"\n"}
+,{"stream_name":"stdout","time":118.54408191,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":118.54408561,"data":"| Processes:                                                                              |\n"}
+,{"stream_name":"stdout","time":118.544089127,"data":"|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n"}
+,{"stream_name":"stdout","time":118.544092677,"data":"|        ID   ID                                                               Usage      |\n"}
+,{"stream_name":"stdout","time":118.544102438,"data":"|=========================================================================================|\n"}
+,{"stream_name":"stdout","time":118.545856727,"data":"|  No running processes found                                                             |\n"}
+,{"stream_name":"stdout","time":118.545869657,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":134.785088483,"data":"running: bash -c 'python -c \"import fetch_sb; from pathlib import Path; fetch_sb.merge('\"'\"'/tmp/sb'\"'\"', '\"'\"'/tmp/ct_root'\"'\"', '\"'\"'/kaggle/input/datasets/rashidhasina/fedmed-prepared'\"'\"', sorted(set(p.parents[1] for p in Path('\"'\"'/kaggle/input'\"'\"').glob('\"'\"'**/sb/prepared/subjects.csv'\"'\"'))))\"; echo \"merged: $(ls /tmp/sb/root | wc -l) scans\"; ev() { R=$(dirname \"$(find /kaggle/input -path \"*/$1/run/config.json\" | head -1)\"); CUDA_VISIBLE_DEVICES=$2 python evaluate.py --run \"$R\" --split test --overlays 0 --workers 2 --out /kaggle/working/out/$1 --results /kaggle/working/out/$1/results.csv --prompts auto --dice-only --save-nifti 400 --set data.root=/tmp/sb/root data.prepared=/tmp/sb/prepared \u003e /kaggle/working/log_$1.log 2\u003e\u00261; echo \"$1 exit $?\"; }; mkdir -p /kaggle/working/out; (ev SB_central_s1 0) \u0026 (ev SB_local_s1 1) \u0026 wait; tail -n 3 /kaggle/working/log_*.log; git clone -q --depth 1 https://github.com/neheller/kits23 /tmp/kits23; python phase2_confusion.py collect --prepared /tmp/sb/prepared --inputs /kaggle/working/out --out /kaggle/working/conf; python phase2_confusion.py kits --prepared /tmp/sb/prepared --inputs /kaggle/working/out --kits /tmp/kits23 --out /kaggle/working/conf'\n"}
+,{"stream_name":"stdout","time":292.665646057,"data":"{'train': 2411, 'val': 293, 'test': 339} subjects in /tmp/sb/root\n"}
+,{"stream_name":"stdout","time":295.396324384,"data":"merged: 3043 scans\n"}
+,{"stream_name":"stdout","time":22932.834922549,"data":"SB_central_s1 exit 0\n"}
+,{"stream_name":"stdout","time":22935.336212237,"data":"SB_local_s1 exit 0\n"}
+,{"stream_name":"stdout","time":22935.341670828,"data":"==\u003e /kaggle/working/log_SB_central_s1.log \u003c==\n"}
+,{"stream_name":"stdout","time":22935.341697279,"data":"/tmp/fedmed_code/evaluate.py:568: RuntimeWarning: Mean of empty slice\n"}
+,{"stream_name":"stdout","time":22935.341704211,"data":"  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))\n"}
+,{"stream_name":"stdout","time":22935.341716542,"data":"auto {'volumes': 338, 'dice_volume_macro': 0.381554674921544, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.5575923238158793, 'dice_subject_std': 0.18434699300307517, 'dice_subject_ci95': (0.5389092220153902, 0.5789066515392101), 'nsd_subject_mean': nan, 'missed_volumes': 1221, 'false_positive_volumes': 363, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":22935.34172597,"data":"\n"}
+,{"stream_name":"stdout","time":22935.341734922,"data":"==\u003e /kaggle/working/log_SB_local_s1.log \u003c==\n"}
+,{"stream_name":"stdout","time":22935.341738621,"data":"/tmp/fedmed_code/evaluate.py:568: RuntimeWarning: Mean of empty slice\n"}
+,{"stream_name":"stdout","time":22935.341742073,"data":"  macro = lambda key: float(np.nanmean([np.nanmean([r[key] for r in v]) for v in per_class.values()]))\n"}
+,{"stream_name":"stdout","time":22935.341745773,"data":"auto {'volumes': 338, 'dice_volume_macro': 0.44345719045955806, 'nsd_volume_macro': nan, 'hd95_volume_macro_mm': nan, 'dice_subject_mean': 0.5413511670933931, 'dice_subject_std': 0.21182311339972418, 'dice_subject_ci95': (0.5187975131211335, 0.5646388231275209), 'nsd_subject_mean': nan, 'missed_volumes': 595, 'false_positive_volumes': 501, 'dice_pairs': nan, 'nsd_pairs': nan, 'hd95_pairs_mm': 0.0}\n"}
+,{"stream_name":"stdout","time":23130.871701377,"data":"SB_central_s1 SB_central_s1 339 scans\n"}
+,{"stream_name":"stdout","time":23235.346524136,"data":"SB_local_s1 SB_local_s1 339 scans\n"}
+,{"stream_name":"stdout","time":23374.272506768,"data":"kits: 98 scans, 392 rows\n"}
+,{"stream_name":"stderr","time":23377.361100327,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":23377.36114428,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":23377.604679423,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":23377.60471029,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":23378.457526224,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":23379.576902914,"data":"[NbConvertApp] Writing 402627 bytes to __results__.html\n"}
+]

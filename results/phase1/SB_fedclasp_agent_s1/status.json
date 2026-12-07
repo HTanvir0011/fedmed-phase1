@@ -1,0 +1,15 @@
+{
+ "experiment": "SB_fedclasp_agent_s1",
+ "steps": 20000,
+ "best validation Dice": 0.8233,
+ "trained": true,
+ "predicted": false,
+ "evaluated": true,
+ "predictions": "",
+ "done": true,
+ "sessions": [
+  "fedmed-s015",
+  "fedmed-s013"
+ ],
+ "error": null
+}

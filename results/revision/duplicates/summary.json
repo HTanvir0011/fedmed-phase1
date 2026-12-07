@@ -1,0 +1,14 @@
+{
+ "scans": 1939,
+ "scans with >= 10 complete bones": 1290,
+ "comparable pairs": 599063,
+ "comparable pairs, same institute": 258182,
+ "candidates": 24,
+ "candidates, same institute": 19,
+ "candidates, different institutes (chance)": 5,
+ "chance rate per comparable pair": 1.4667875299591353e-05,
+ "expected chance candidates among same-institute pairs": 3.786981380599095,
+ "candidates within our splits": 24,
+ "candidates across train/val and test": 6,
+ "test scans with a candidate twin in train or val": 2
+}
